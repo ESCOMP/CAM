@@ -2521,12 +2521,18 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
     my $emis_ver = get_default_value('emis_data_ver');
     $emis_ver = 'cam6' unless ($emis_ver);
     my %verhash = ('ver'=>$emis_ver);
+    # Biomass burning (*_bb_srf_file) files may use a different dataset version
+    # (e.g. 'cmip7_smoothed'), set by emis_bb_data_ver; defaults to emis_data_ver.
+    my $emis_bb_ver = get_default_value('emis_bb_data_ver');
+    $emis_bb_ver = $emis_ver unless ($emis_bb_ver);
+    my %bbverhash = ('ver'=>$emis_bb_ver);
     my $first = 1;
     my $pre = "";
     my $val = "";
 
     foreach my $id (sort keys %species) {
-        my $rel_filepath = get_default_value($id, \%verhash);
+        my $vh = ($id =~ /_bb_srf_file$/) ? \%bbverhash : \%verhash;
+        my $rel_filepath = get_default_value($id, $vh);
         next unless ($rel_filepath);
         my $abs_filepath = set_abs_filepath($rel_filepath, $inputdata_rootdir);
         $val .= $pre . quote_string("$species{$id} -> " . $abs_filepath);
@@ -2551,7 +2557,8 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
                           'SVOC_an_srf_file'    => '16.650D0',
                           'SVOC_bb_srf_file'    => '16.650D0');
         foreach my $id (sort keys %soae_fctrs) {
-            my $rel_filepath = get_default_value($id, \%verhash);
+            my $vh = ($id =~ /_bb_srf_file$/) ? \%bbverhash : \%verhash;
+            my $rel_filepath = get_default_value($id, $vh);
             next unless ($rel_filepath);
             my $abs_filepath = set_abs_filepath($rel_filepath, $inputdata_rootdir);
             $val .= $pre . quote_string("SOAE -> $soae_fctrs{$id}*" . $abs_filepath);

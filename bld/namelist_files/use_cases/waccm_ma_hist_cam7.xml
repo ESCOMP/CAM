@@ -15,6 +15,9 @@
 
 <!-- CMIP7 per-species emissions files are set in namelist_defaults_cam.xml (ver="cmip7") -->
 <emis_data_ver>cmip7</emis_data_ver>
+<!-- smoothed BB4CMIP7 biomass burning emissions for t0ma and t4ma chem -->
+<emis_bb_data_ver chem="waccm_ma_mam5">cmip7_smoothed</emis_bb_data_ver>
+<emis_bb_data_ver chem="waccm_t4ma_mam5">cmip7_smoothed</emis_bb_data_ver>
 
 <ext_frc_type>INTERP_MISSING_MONTHS</ext_frc_type>
 
