@@ -912,7 +912,7 @@ my @aerosources = ();
 # and commas) that will be assigned to the namelist variable rad_climate.
 my $radval = "'A:Q:H2O'";
 
-if ((chem_has_species($cfg, 'O2') and chem_has_species($cfg, 'CO2')) and !$chem_rad_passive) {
+if (chem_has_species($cfg, 'O2') and chem_has_species($cfg, 'CO2') and ($chem !~ /geoschem/) and !$chem_rad_passive) {
     $radval .= ",'A:O2:O2','A:CO2:CO2'";
 }
 elsif (($chem =~ /trop_strat/ or $chem =~ /geoschem/) and !$chem_rad_passive) {
