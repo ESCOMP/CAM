@@ -2315,7 +2315,7 @@ if ($chem eq 'trop_mam3') {
     }
 }
 
-# CMIP6 emissions
+# CMIP6 (cam6) and CMIP7 (cam7) emissions
 if ($phys =~ /cam6/ or $phys =~ /cam7/) {
 
     # OASISS (ocean) DMS emissions
@@ -2511,9 +2511,24 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
         }
     }
 
-    # Note, this section might need to be modified if cam7 values
-    #   diverge from cam6 values
+    # cam6 uses the CMIP6 defaults (ver="cam6"); cam7 uses the CMIP7 defaults (ver="cam7"), which are on
+    # the f09 lat-lon grid so they can be regridded to any grid that has no native CMIP7 files.
+    # CMIP7 splits the CMIP6 "anthro-ag-ship" so4_a1/num_a1 surface files into agriculture+solvents+waste
+    # (so4_a1_ag, num_a1_ag) and international shipping (so4_a1_sh, num_a1_sh), and has no SO2
+    # ag-ship-res or DMS biomass-burning files.  The vertical emissions below use the same %verhash.
     my %verhash = ('ver'=>'cam6');
+    if ($phys =~ /cam7/) {
+        %verhash = ('ver'=>'cam7');
+        delete $species{'so2_ag_sh_file'};
+        delete $species{'dms_bb_srf_file'};
+        if (exists $species{'so4_a1_an_srf_file'}) {
+            delete $species{'so4_a1_an_srf_file'};
+            %species = (%species,
+                        'so4_a1_ag_srf_file' => 'so4_a1',
+                        'so4_a1_sh_srf_file' => 'so4_a1',
+                        'num_a1_ag_srf_file' => 'num_a1' );
+        }
+    }
     my $first = 1;
     my $pre = "";
     my $val = "";
