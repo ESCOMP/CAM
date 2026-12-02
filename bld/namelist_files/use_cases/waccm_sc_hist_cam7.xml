@@ -31,9 +31,6 @@
 <solar_parms_data_file>atm/cam/solar/SolarForcingCMIP7-4.6_18491230-20240101_sumEPP_c20250630.nc</solar_parms_data_file>
 
 <!-- upper atmos forcings -->
-<waccm_forcing_type>INTERP_MISSING_MONTHS</waccm_forcing_type>
-
-<!-- upper atmos forcings -->
 <waccm_forcing_type    > INTERP_MISSING_MONTHS                                   </waccm_forcing_type>
 <waccm_forcing_file    > SCWACCM_forcing_zm_L70_1849-2015_CMIP6ensAvg_c181011.nc </waccm_forcing_file>
 <waccm_forcing_datapath> atm/waccm/waccm_forcing                                 </waccm_forcing_datapath>
@@ -51,7 +48,7 @@
 <prescribed_strataero_type        > SERIAL                                                                    </prescribed_strataero_type>
 
 <!-- Prescribed oxidants for aerosol chemistry -->
-<tracer_cnst_datapath > atm/cam/tracer_cnst'                                       </tracer_cnst_datapath>
+<tracer_cnst_datapath > atm/cam/tracer_cnst                                        </tracer_cnst_datapath>
 <tracer_cnst_file     > tracer_cnst_halons_3D_L70_1849-2015_CMIP6ensAvg_c180927.nc </tracer_cnst_file>
 <tracer_cnst_specifier> 'O3','OH','NO3','HO2','HALONS'                             </tracer_cnst_specifier>
 <tracer_cnst_type     > INTERP_MISSING_MONTHS                                      </tracer_cnst_type>

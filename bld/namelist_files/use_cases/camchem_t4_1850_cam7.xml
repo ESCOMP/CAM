@@ -109,4 +109,6 @@
  'dgnumwet3','dgnumwet5', 'CO2', 'H', 'NO', 'O'
 </fincl7>
 
+<sim_year>1850</sim_year>
+
 </namelist_defaults>
