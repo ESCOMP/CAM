@@ -16,9 +16,9 @@
 </flbc_list>
 
 <!-- CMIP7 per-species emissions files are set in namelist_defaults_cam.xml (ver="cmip7") -->
-<emis_data_ver>cmip7</emis_data_ver>
+<emis_data_ver hgrid="ne30np4" npg="3">cmip7</emis_data_ver>
 <!-- smoothed BB4CMIP7 biomass burning emissions -->
-<emis_bb_data_ver>cmip7_smoothed</emis_bb_data_ver>
+<emis_bb_data_ver hgrid="ne30np4" npg="3">cmip7_smoothed</emis_bb_data_ver>
 
 <ext_frc_type>CYCLICAL</ext_frc_type>
 <ext_frc_cycle_yr>1850</ext_frc_cycle_yr>
@@ -28,8 +28,6 @@
 
 <csw_time_type>CYCLICAL</csw_time_type>
 <csw_cycle_yr>1850</csw_cycle_yr>
-
-<dust_emis_fact hgrid="ne30np4">2.3D0</dust_emis_fact>
 
 <lght_no_prd_factor hgrid="ne30np4">2.0D0</lght_no_prd_factor>
 

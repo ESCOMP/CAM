@@ -13,15 +13,13 @@
 </flbc_list>
 
 <!-- CMIP7 per-species emissions files are set in namelist_defaults_cam.xml (ver="cmip7") -->
-<emis_data_ver>cmip7</emis_data_ver>
+<emis_data_ver hgrid="ne30np4" npg="3">cmip7</emis_data_ver>
 
 <ext_frc_type>INTERP_MISSING_MONTHS</ext_frc_type>
 
 <srf_emis_type>INTERP_MISSING_MONTHS</srf_emis_type>
 
 <csw_time_type>SERIAL</csw_time_type>
-
-<dust_emis_fact hgrid="ne30np4">2.3D0</dust_emis_fact>
 
 <!-- Solar data -->
 <solar_data_type>SERIAL</solar_data_type>
