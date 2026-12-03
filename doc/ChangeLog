@@ -1,5 +1,60 @@
 ===============================================================
 
+Tag name: cam6_4_226
+Originator(s): fvitt
+Date: 3 Dec 2026
+One-line Summary: Use prognostic O2 in RRTMGP for MTt1s and MTt4s
+Github PR URL: https://github.com/ESCOMP/CAM/pull/1786
+
+Purpose of changes (include the issue number and title text for each relevant GitHub issue):
+
+  Include prognostic O2 in the rad_climate namelist setting if the chemistry prognoses O2.
+  Issue #1758: Use prognostic O2 in RRTMGP for MTt4s
+
+Describe any changes made to build system: N/A
+
+Describe any changes made to the namelist:
+ Default rad_climate namelist includes 'A:O2:O2' for MTt4s and MTt4s compsets so that
+ advected O2 is used in RRTMGP
+
+List any changes to the defaults for the boundary datasets: N/A
+
+Describe any substantial timing or memory changes: N/A
+
+Code reviewed by: cacraigucar
+
+List all files eliminated: N/A
+
+List all files added and what they do: N/A
+
+List all existing files that have been modified, and describe the changes:
+
+M       bld/build-namelist
+ - key off of 'O2' and 'CO2' in chemical mechanism for including
+   'A:O2:O2','A:CO2:CO2' in rad_climate namelist setting
+
+If there were any failures reported from running test_driver.sh on any test
+platform, and checkin with these failures has been OK'd by the gatekeeper,
+then copy the lines from the td.*.status files for the failed tests to the
+appropriate machine below.  All failed tests must be justified.
+
+derecho/intel/aux_cam:
+  DIFF ERP_Ld3.ne30pg3_ne30pg3_mt233.FHISTC_MTt4s.derecho_intel.cam-outfrq1d_aoa
+  DIFF SMS_D_Ln9.ne30pg3_ne30pg3_mt233.1850_CAM70%MT%CT4S2_CLM60%SP_CICE%PRES_DOCN%DOM_MOSART_SGLC_SWAV_SESP.derecho_intel.cam-outfrq9s
+  DIFF SMS_D_Ln9_P1280x1.ne30pg3_ne30pg3_mt233.FHISTC_MTt1s.derecho_intel.cam-outfrq9s_Leung_dust
+  - expected baseline differences due to inclusion of 'A:O2:O2' in rad_climate
+
+derecho/nvhpc/aux_cam: All PASS
+
+izumi/nag/aux_cam: All PASS
+
+izumi/gnu/aux_cam: All PASS
+
+Summarize any changes to answers: larger than roundoff for MTt1s and MTt4s compsets
+
+===============================================================
+===============================================================
+
 Tag name: cam6_4_225
 Originator(s): JulioTBacmeister, PeterHjortLauritzen, jimmielin
 Date: Nov 20, 2026
