@@ -1,20 +1,20 @@
 ===============================================================
 
 Tag name: cam6_4_2xx
-Originator(s): pel
+Originator(s): pel, kgohil
 Date: <merge date>
-One-line Summary: Broadcast clubb_l_stability_correct_tau_zm as mpi_logical
-Github PR URL: https://github.com/ESCOMP/CAM/pull/1768
+One-line Summary: Average graupel cloud fraction into cldfgrau_grid under subcolumns
+Github PR URL: https://github.com/ESCOMP/CAM/pull/1771
 
 Purpose of changes (include the issue number and title text for each relevant GitHub issue):
 
-  Fixing issue https://github.com/ESCOMP/CAM/issues/1767 -
-  clubb_l_stability_correct_tau_zm broadcast with mpi_real8 instead of
-  mpi_logical (8 bytes into a 4-byte logical). Use mpi_logical, removing
-  undefined behavior on receiving ranks.
+  Fixing issue https://github.com/ESCOMP/CAM/issues/1770 - cam7 subcolumn
+  averaging puts graupel cloud fraction into cldfsnow_grid. Average cldfgrau
+  into cldfgrau_grid so radiation sees the correct snow and graupel cloud
+  fractions in subcolumn runs.
 
-  Found by an AI code audit of CAM (Claude, claude-fable-5); fix authored
-  with AI assistance and reviewed/confirmed by a human.
+  Found and fixed by Kanishk Gohil while reviewing the AI code audit of CAM
+  (Claude, claude-fable-5).
 
 Describe any changes made to build system: none
 
@@ -24,7 +24,7 @@ List any changes to the defaults for the boundary datasets: none
 
 Describe any substantial timing or memory changes: none
 
-Code reviewed by: Adam Herrington
+Code reviewed by: pel
 
 List all files eliminated: none
 
@@ -32,9 +32,8 @@ List all files added and what they do: none
 
 List all existing files that have been modified, and describe the changes:
 
-M src/physics/cam/clubb_intr.F90
-  - mpi_bcast datatype mpi_real8 -> mpi_logical for
-    clubb_l_stability_correct_tau_zm
+M src/physics/cam7/micro_pumas_cam.F90
+  - average cldfgrau into cldfgrau_grid (was cldfsnow_grid)
 
 derecho/intel/aux_cam: <fill at merge>
 
@@ -44,7 +43,12 @@ izumi/nag/aux_cam: <fill at merge>
 
 izumi/gnu/aux_cam: <fill at merge>
 
-Summarize any changes to answers: bit-for-bit
+Summarize any changes to answers:
+- what code configurations: subcolumn microphysics with graupel
+  (use_subcol_microp and micro_mg_version > 2); all others bit-for-bit
+- what platforms/compilers: all
+- nature of change: larger than roundoff where active (radiation snow/graupel
+  cloud fractions were swapped/stale)
 
 
 ===============================================================
