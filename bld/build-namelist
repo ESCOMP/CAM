@@ -1789,6 +1789,7 @@ if ($chem =~ /waccm_sc/) {
     add_default($nl, 'nlte_use_aliarms', 'val'=>".false.");
     add_default($nl, 'h2orates');
     add_default($nl, 'solar_parms_data_file');
+    if ($chem =~ /_mam/) { add_default($nl, 'flbc_file'); }
 }
 if ($chem =~ /ghg_mam4/) {
     add_default($nl, 'h2orates');
@@ -2347,8 +2348,10 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
       # Surface emission datasets:
       %species = (%species,
                   'so4_a1_an_srf_file'  => 'so4_a1',
+                  'so4_a1_sh_srf_file'  => 'so4_a1',
                   'so4_a1_bb_srf_file'  => 'so4_a1',
                   'so4_a2_an_srf_file'  => 'so4_a2',
+                  'num_a1_an_srf_file'  => 'num_a1',
                   'num_a1_sh_srf_file'  => 'num_a1',
                   'num_a1_bb_srf_file'  => 'num_a1',
                   'num_a2_an_srf_file'  => 'num_a2',
@@ -2511,15 +2514,26 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
         }
     }
 
-    # Note, this section might need to be modified if cam7 values
-    #   diverge from cam6 values
-    my %verhash = ('ver'=>'cam6');
+    # The emissions dataset version selects which set of per-species files is used
+    # (the 'ver' attribute in namelist_defaults_cam.xml).  A use case may set
+    # emis_data_ver (e.g. 'cmip7'); the default is the CMIP6 'cam6' set.
+    # Species with no file for the selected version and grid are omitted.
+    my $emis_ver = get_default_value('emis_data_ver');
+    $emis_ver = 'cam6' unless ($emis_ver);
+    my %verhash = ('ver'=>$emis_ver);
+    # Biomass burning (*_bb_srf_file) files may use a different dataset version
+    # (e.g. 'cmip7_smoothed'), set by emis_bb_data_ver; defaults to emis_data_ver.
+    my $emis_bb_ver = get_default_value('emis_bb_data_ver');
+    $emis_bb_ver = $emis_ver unless ($emis_bb_ver);
+    my %bbverhash = ('ver'=>$emis_bb_ver);
     my $first = 1;
     my $pre = "";
     my $val = "";
 
     foreach my $id (sort keys %species) {
-        my $rel_filepath = get_default_value($id, \%verhash);
+        my $vh = ($id =~ /_bb_srf_file$/) ? \%bbverhash : \%verhash;
+        my $rel_filepath = get_default_value($id, $vh);
+        next unless ($rel_filepath);
         my $abs_filepath = set_abs_filepath($rel_filepath, $inputdata_rootdir);
         $val .= $pre . quote_string("$species{$id} -> " . $abs_filepath);
         if ($first) {
@@ -2543,7 +2557,9 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
                           'SVOC_an_srf_file'    => '16.650D0',
                           'SVOC_bb_srf_file'    => '16.650D0');
         foreach my $id (sort keys %soae_fctrs) {
-            my $rel_filepath = get_default_value($id, \%verhash);
+            my $vh = ($id =~ /_bb_srf_file$/) ? \%bbverhash : \%verhash;
+            my $rel_filepath = get_default_value($id, $vh);
+            next unless ($rel_filepath);
             my $abs_filepath = set_abs_filepath($rel_filepath, $inputdata_rootdir);
             $val .= $pre . quote_string("SOAE -> $soae_fctrs{$id}*" . $abs_filepath);
             if ($first) {
@@ -2582,7 +2598,7 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
         %species = (%species,
                     'no2_ar_ext_file'    => 'NO2',
                     'so2_ar_ext_file'    => 'SO2' );
-    } elsif ($chem =~ /ghg_mam/) {
+    } elsif ($chem =~ /ghg_mam/ or $chem =~ /waccm_sc_mam/) {
         %species = (%species,
                     'bc_a4_ar_ext_file'  => 'bc_a4',
                     'num_a4_ar_ext_file' => 'num_a4',
@@ -2621,6 +2637,7 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
     $val = "";
     foreach my $id (sort keys %species) {
         my $rel_filepath = get_default_value($id, \%verhash);
+        next unless ($rel_filepath);
         my $abs_filepath = set_abs_filepath($rel_filepath, $inputdata_rootdir);
         $val .= $pre . quote_string("$species{$id} -> " . $abs_filepath);
         if ($first) {
@@ -2968,6 +2985,11 @@ if (($chem =~ /waccm_ma/ or $chem =~ /waccm_tsmlt/ or $chem =~ /waccm_t4ma/) and
     $ubc_ver = 'waccmchem';
 } elsif ($chem =~ /waccm_sc/ or ($model_top eq "ht" and $chem =~ /ghg_mam/)) {
     $ubc_ver = 'waccmsc';
+} elsif ($chem =~ /trop_strat/ and $model_top eq "lt") {
+    $ubc_ver = 'camchem';
+    add_default($nl, 'exo_coldens_file');
+    add_default($nl, 'ubc_file_path');
+    add_default($nl, 'ubc_file_input_type', 'val'=>'CYCLICAL');
 }
 if (defined $ubc_ver) {
     add_default($nl, 'ubc_specifier', 'ver'=>$ubc_ver);
