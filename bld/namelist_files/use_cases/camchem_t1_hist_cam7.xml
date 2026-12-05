@@ -14,7 +14,10 @@
 </flbc_list>
 
 <!-- CMIP7 per-species emissions files are set in namelist_defaults_cam.xml (ver="cmip7") -->
-<emis_data_ver hgrid="ne30np4" npg="3">cmip7</emis_data_ver>
+<emis_data_ver>cmip7</emis_data_ver>
+<!-- biomass burning: BB4CMIP7-2-1 (unsmoothed) on ne30pg3; only smoothed BB4CMIP7 files exist on other grids (0.9x1.25) -->
+<emis_bb_data_ver hgrid="ne30np4" npg="3">cmip7</emis_bb_data_ver>
+<emis_bb_data_ver>cmip7_smoothed</emis_bb_data_ver>
 
 <ext_frc_type>INTERP_MISSING_MONTHS</ext_frc_type>
 
@@ -42,7 +45,7 @@
 <ndens                             >      2,       2,      2,       2,       2,       1,        2</ndens>
 <avgflag_pertape                   >    'A',     'A',    'A',     'I',     'A',     'I',      'I'</avgflag_pertape>
 
-<fincl5>
+<fincl5 hgrid="ne30np4">
  'Uzm','Vzm','Wzm','THzm', 'VTHzm','WTHzm','UVzm','UWzm'
 </fincl5>
 

@@ -14,10 +14,10 @@
 </flbc_list>
 
 <!-- CMIP7 per-species emissions files are set in namelist_defaults_cam.xml (ver="cmip7") -->
-<emis_data_ver hgrid="ne30np4" npg="3">cmip7</emis_data_ver>
-<!-- smoothed BB4CMIP7 biomass burning emissions for t0ma and t4ma chem -->
-<emis_bb_data_ver chem="waccm_ma_mam5" hgrid="ne30np4" npg="3">cmip7_smoothed</emis_bb_data_ver>
-<emis_bb_data_ver chem="waccm_t4ma_mam5" hgrid="ne30np4" npg="3">cmip7_smoothed</emis_bb_data_ver>
+<emis_data_ver>cmip7</emis_data_ver>
+<!-- other chem: BB4CMIP7-2-1 (unsmoothed) only for WAt1ma on ne30pg3 -->
+<emis_bb_data_ver chem="waccm_tsmlt_mam5" hgrid="ne30np4" npg="3">cmip7</emis_bb_data_ver>
+<emis_bb_data_ver>cmip7_smoothed</emis_bb_data_ver>
 
 <ext_frc_type>INTERP_MISSING_MONTHS</ext_frc_type>
 
@@ -55,7 +55,7 @@
 <nhtfrq                            >      0,     -24,    -24,      -3,       0,      -2,     -120</nhtfrq>
 <avgflag_pertape                   >    'A',     'A',    'A',     'I',     'A',     'I',      'I'</avgflag_pertape>
 
-<fincl5>
+<fincl5 hgrid="ne30np4">
  'Uzm','Vzm','Wzm','THzm', 'VTHzm','WTHzm','UVzm','UWzm'
 </fincl5>
 

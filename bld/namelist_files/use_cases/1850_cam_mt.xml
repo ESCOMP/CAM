@@ -36,9 +36,9 @@
 <tracer_cnst_filelist >   ''   </tracer_cnst_filelist>
 
 <!-- CMIP7 per-species emissions files are set in namelist_defaults_cam.xml (ver="cmip7") -->
-<emis_data_ver hgrid="ne30np4" npg="3">cmip7</emis_data_ver>
+<emis_data_ver>cmip7</emis_data_ver>
 <!-- smoothed BB4CMIP7 biomass burning emissions -->
-<emis_bb_data_ver hgrid="ne30np4" npg="3">cmip7_smoothed</emis_bb_data_ver>
+<emis_bb_data_ver>cmip7_smoothed</emis_bb_data_ver>
 
 <!-- External forcing -->
 <ext_frc_type>      CYCLICAL   </ext_frc_type>
