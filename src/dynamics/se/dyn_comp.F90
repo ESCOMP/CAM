@@ -1566,7 +1566,11 @@ subroutine read_inidat(dyn_in)
    do m_cnst = 1, pcnst
       if (cnst_read_iv(m_cnst) .and. .not. cnst_is_a_water_species(cnst_name(m_cnst))) then
          if (dyn_field_exists(fh_ini, trim(cnst_name(m_cnst)), required=.false.)) then
-            call check_file_layout(fh_ini, elem, dyn_cols, 'ncdata', .true.)
+            ! As for the state fields above, SCAM reads one column and skips
+            ! the check that the file's grid matches the model grid.
+            if (.not. single_column) then
+               call check_file_layout(fh_ini, elem, dyn_cols, 'ncdata', .true.)
+            end if
             exit
          end if
       end if
@@ -2224,6 +2228,8 @@ end function dyn_field_exists
 
 subroutine read_dyn_field_2d(fieldname, fh, dimname, buffer)
 
+   use dyn_grid, only: elem
+
    ! Dummy arguments
    character(len=*),  intent(in)    :: fieldname
    type(file_desc_t), intent(inout) :: fh
@@ -2233,11 +2239,34 @@ subroutine read_dyn_field_2d(fieldname, fh, dimname, buffer)
    ! Local variables
    logical                  :: found
    real(r8)                 :: fillvalue
+   integer                  :: ie, k, idx
+   real(r8)                 :: colbuf2d(npsq,1)
    !----------------------------------------------------------------------------
 
    buffer = 0.0_r8
-   call infld(trim(fieldname), fh, dimname, 1, npsq, 1, nelemd, buffer,    &
-        found, gridname=ini_grid_name, fillvalue=fillvalue)
+   if (scm_read_iop_column(fh, dimname, fieldname)) then
+      ! SCAM on a model grid that differs from the forcing grid: read the forcing-grid
+      ! column (SCM grid fills element 1) and give every point that column.
+      ! The SCM grid map covers one block of npsq points, so read into a
+      ! one-element buffer.
+      call infld(trim(fieldname), fh, dimname, 1, npsq, 1, 1, colbuf2d, &
+           found, gridname='SCM', fillvalue=fillvalue)
+      ! Fill only each element's unique GLL points, as a normal read does: the
+      ! callers (read_inidat, set_phis) sum the shared points over the element
+      ! edges afterwards, so a value at every point would be multiplied by the
+      ! number of elements sharing that point.
+      if (found) then
+         do ie = 1, nelemd
+            do k = 1, elem(ie)%idxP%NumUniquePts
+               idx = (elem(ie)%idxP%ja(k) - 1)*np + elem(ie)%idxP%ia(k)
+               buffer(idx,ie) = colbuf2d(idx,1)
+            end do
+         end do
+      end if
+   else
+      call infld(trim(fieldname), fh, dimname, 1, npsq, 1, nelemd, buffer, &
+           found, gridname=ini_grid_name, fillvalue=fillvalue)
+   end if
    if(.not. found) then
       call endrun('READ_DYN_FIELD_2D: Could not find '//trim(fieldname)//' field on input datafile')
    end if
@@ -2265,6 +2294,8 @@ end subroutine read_dyn_field_2d
 
 subroutine read_dyn_field_3d(fieldname, fh, dimname, buffer)
 
+   use dyn_grid, only: elem
+
    ! Dummy arguments
    character(len=*),  intent(in)    :: fieldname
    type(file_desc_t), intent(inout) :: fh
@@ -2274,11 +2305,28 @@ subroutine read_dyn_field_3d(fieldname, fh, dimname, buffer)
    ! Local variables
    logical                  :: found
    real(r8)                 :: fillvalue
+   integer                  :: ie, k, idx
+   real(r8)                 :: colbuf3d(npsq,nlev,1)
    !----------------------------------------------------------------------------
 
    buffer = 0.0_r8
-   call infld(trim(fieldname), fh, dimname, 'lev',  1, npsq, 1, nlev,         &
-        1, nelemd, buffer, found, gridname=ini_grid_name, fillvalue=fillvalue)
+   if (scm_read_iop_column(fh, dimname, fieldname)) then
+      ! See read_dyn_field_2d.
+      call infld(trim(fieldname), fh, dimname, 'lev',  1, npsq, 1, nlev,      &
+           1, 1, colbuf3d, found, gridname='SCM', fillvalue=fillvalue)
+      ! Unique GLL points only (see read_dyn_field_2d).
+      if (found) then
+         do ie = 1, nelemd
+            do k = 1, elem(ie)%idxP%NumUniquePts
+               idx = (elem(ie)%idxP%ja(k) - 1)*np + elem(ie)%idxP%ia(k)
+               buffer(idx,:,ie) = colbuf3d(idx,:,1)
+            end do
+         end do
+      end if
+   else
+      call infld(trim(fieldname), fh, dimname, 'lev',  1, npsq, 1, nlev,      &
+           1, nelemd, buffer, found, gridname=ini_grid_name, fillvalue=fillvalue)
+   end if
    if(.not. found) then
       call endrun('READ_DYN_FIELD_3D: Could not find '//trim(fieldname)//' field on input datafile')
    end if
@@ -2301,6 +2349,53 @@ subroutine read_dyn_field_3d(fieldname, fh, dimname, buffer)
    end if
 
 end subroutine read_dyn_field_3d
+
+!========================================================================================
+
+logical function scm_read_iop_column(fh, dimname, fieldname)
+
+   ! In single-column mode, decide whether a dynamics input field must be read
+   ! at the forcing-grid column through the SCM grid. That is the case when the
+   ! SCAM model grid differs from the forcing grid (the grid the case was created
+   ! at) and the file being read is on the forcing grid (e.g. ne30 ncdata/topo for
+   ! an ne3 SCAM "container" grid).
+   ! When the grids are the same, the normal read is used, as before.
+
+   use scamMod, only: forcing_ncol
+
+   type(file_desc_t), intent(inout) :: fh
+   character(len=*),  intent(in)    :: dimname
+   character(len=*),  intent(in)    :: fieldname
+
+   integer :: dims(2), model_ncol, file_ncol, dimid, ierr, err_handling
+   character(len=*), parameter :: sub = 'scm_read_iop_column'
+
+   scm_read_iop_column = .false.
+   if (.not. single_column) return
+
+   call cam_grid_dimensions(ini_grid_name, dims)
+   model_ncol = dims(1)
+   if (forcing_ncol == model_ncol) return
+
+   call pio_seterrorhandling(fh, PIO_BCAST_ERROR, err_handling)
+   ierr = pio_inq_dimid(fh, trim(dimname), dimid)
+   if (ierr /= PIO_NOERR) then
+      call endrun(sub//': dimension '//trim(dimname)//' not found for '//trim(fieldname))
+   end if
+   ierr = pio_inq_dimlen(fh, dimid, file_ncol)
+   call pio_seterrorhandling(fh, err_handling)
+
+   if (file_ncol == forcing_ncol) then
+      scm_read_iop_column = .true.
+   else if (file_ncol /= model_ncol) then
+      if (masterproc) then
+         write(iulog,*) sub, ': ', trim(fieldname), ' file columns = ', file_ncol, &
+              ', forcing grid columns = ', forcing_ncol, ', model grid columns = ', model_ncol
+      end if
+      call endrun(sub//': '//trim(fieldname)//' is on neither the forcing grid nor the model grid')
+   end if
+
+end function scm_read_iop_column
 
 !========================================================================================
 

@@ -14,7 +14,7 @@ module ncdio_atm
        pio_inq_dimid, pio_max_var_dims, io_desc_t, pio_setframe
   use shr_kind_mod,   only: r8 => shr_kind_r8
   use shr_sys_mod,    only: shr_sys_flush      ! Standardized system subroutines
-  use shr_scam_mod,   only: shr_scam_getCloseLatLon  ! Standardized system subroutines
+  use scam_column_mod, only: scam_find_column
   use spmd_utils,     only: masterproc
   use cam_abortutils, only: endrun
   use scamMod,        only: scmlat,scmlon,single_column
@@ -126,7 +126,7 @@ contains
     end if
 
     if (single_column .and. vargridname=='physgrid') then
-       vargridname='physgrid_scm'
+       vargridname = scm_read_gridname(ncid, varname, dimname1)
     end if
 
     grid_id = cam_grid_id(trim(vargridname))
@@ -320,7 +320,7 @@ contains
       end if
 
       if (single_column .and. vargridname=='physgrid') then
-         vargridname='physgrid_scm'
+         vargridname = scm_read_gridname(ncid, varname, dimname1)
       end if
 
       grid_id = cam_grid_id(trim(vargridname))
@@ -396,7 +396,7 @@ contains
           strt(1) = dim1b
           strt(2) = dim2b
           cnt = arraydimsize
-          call shr_scam_getCloseLatLon(ncid,scmlat,scmlon,closelat,closelon,latidx,lonidx)
+          call scam_find_column(ncid, (/'lon','lat'/), scmlat, scmlon, closelat, closelon, latidx, lonidx)
           if (trim(field_dnames(1)) == 'lon') then
             strt(1) = lonidx
           else
@@ -535,7 +535,7 @@ contains
 
     ! if running single column mode then we need to use scm grid to read proper column
     if (single_column .and. vargridname=='physgrid') then
-       vargridname='physgrid_scm'
+       vargridname = scm_read_gridname(ncid, varname, dimname1)
     end if
 
     grid_id = cam_grid_id(trim(vargridname))
@@ -744,7 +744,7 @@ contains
 
       ! if running single column mode then we need to use scm grid to read proper column
       if (single_column .and. vargridname=='physgrid') then
-         vargridname='physgrid_scm'
+         vargridname = scm_read_gridname(ncid, varname, dimname1)
       end if
 
       grid_id = cam_grid_id(trim(vargridname))
@@ -829,7 +829,7 @@ contains
           strt(2) = dim2b
           strt(3) = dim3b
           cnt = arraydimsize
-          call shr_scam_getCloseLatLon(ncid,scmlat,scmlon,closelat,closelon,latidx,lonidx)
+          call scam_find_column(ncid, (/'lon','lat'/), scmlat, scmlon, closelat, closelon, latidx, lonidx)
           if (trim(field_dnames(1)) == 'lon') then
             strt(1) = lonidx
           else
@@ -887,5 +887,61 @@ contains
 
   end subroutine infld_real_3d_3d
 
+
+  !-----------------------------------------------------------------------
+  !
+  ! scm_read_gridname: choose the single-column read decomposition from the
+  ! horizontal size of the file being read.  Files on the IOP file's grid
+  ! are read at the IOP column (physgrid_scm_iop); files on the SCAM model
+  ! grid are read at the model-grid column (physgrid_scm).  When the two
+  ! grids are the same the IOP column is used, as before.
+  !
+  !-----------------------------------------------------------------------
+  function scm_read_gridname(ncid, varname, dimname1) result(gname)
+    use pio,              only: var_desc_t, pio_inq_varndims, pio_inq_vardimid, &
+                                pio_inq_dimlen, PIO_MAX_VAR_DIMS
+    use cam_pio_utils,    only: cam_pio_find_var
+    use scamMod,          only: forcing_ncol, scm_model_ncol
+    use cam_grid_support, only: cam_grid_is_unstructured
+
+    type(file_desc_t), intent(inout) :: ncid
+    character(len=*),  intent(in)    :: varname
+    character(len=*),  intent(in)    :: dimname1 ! name the caller expects (used in messages only)
+    character(len=max_hcoordname_len) :: gname
+
+    type(var_desc_t) :: vardesc
+    logical          :: found
+    integer          :: ndims, ierr, len1, len2, nhoriz
+    integer          :: dimids(PIO_MAX_VAR_DIMS)
+    character(len=*), parameter :: sub = 'scm_read_gridname: '
+
+    ! The horizontal size comes from the variable's own dimensions on the file,
+    ! because the column dimension's name differs between files (ncol, ncol_d).
+    gname = 'physgrid_scm_iop'
+    call cam_pio_find_var(ncid, trim(varname), vardesc, found)
+    if (.not. found) return     ! infld reports the missing variable as before
+    ierr = pio_inq_varndims(ncid, vardesc, ndims)
+    ierr = pio_inq_vardimid(ncid, vardesc, dimids(1:ndims))
+    ierr = pio_inq_dimlen(ncid, dimids(1), len1)
+    nhoriz = len1
+    if (.not. cam_grid_is_unstructured(cam_grid_id('physgrid')) .and. ndims > 1) then
+       ! structured grid: the first two dimensions are lon, lat
+       ierr = pio_inq_dimlen(ncid, dimids(2), len2)
+       nhoriz = len1*len2
+    end if
+
+    if (nhoriz == forcing_ncol) then
+       gname = 'physgrid_scm_iop'
+    else if (nhoriz == scm_model_ncol) then
+       gname = 'physgrid_scm'
+    else
+       if (masterproc) then
+          write(iulog,*) sub, trim(varname), ' (', trim(dimname1), '): file columns = ', nhoriz, &
+               ', forcing grid columns = ', forcing_ncol, ', model grid columns = ', scm_model_ncol
+       end if
+       call endrun(sub//trim(varname)//' is on neither the forcing grid nor the model grid')
+    end if
+
+  end function scm_read_gridname
 
 end module ncdio_atm

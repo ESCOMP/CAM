@@ -764,7 +764,7 @@ subroutine define_cam_grids()
    use cam_grid_support, only: cam_grid_register, cam_grid_attribute_register
    use dimensions_mod,   only: nc
    use shr_const_mod,    only: PI => SHR_CONST_PI
-   use scamMod,          only: closeioplon,closeioplat,closeioplonidx,single_column
+   use scamMod,          only: forcing_lat_deg,forcing_lon_deg,forcing_lonidx,single_column
    ! Local variables
    integer                      :: i, ii, j, k, ie, mapind
    character(len=8)             :: latname, lonname, ncolname, areaname
@@ -934,7 +934,7 @@ subroutine define_cam_grids()
    if ( single_column) then
       allocate(pemap_scm(1))
       pemap_scm = 0_iMap
-      pemap_scm = closeioplonidx
+      pemap_scm = forcing_lonidx   ! the forcing-grid column (see scamMod)
 
       ! Map for scm grid
       allocate(grid_map_scm(3,npsq))
@@ -947,12 +947,15 @@ subroutine define_cam_grids()
          grid_map_scm(3, mapind) = pemap_scm(1)
          mapind = mapind + 1
       end do
-      latval=closeioplat
-      lonval=closeioplon
+      latval=forcing_lat_deg
+      lonval=forcing_lon_deg
 
-      lat_coord => horiz_coord_create('lat', 'ncol', 1,  &
+      ! Use the initial file's column dimension name (ncol or ncol_d) so the
+      ! SCM grid can also read 3-D fields (lev) from that file: those reads
+      ! match the grid's dimension name against the field's dimension names.
+      lat_coord => horiz_coord_create('lat', trim(ini_grid_hdim_name), 1,  &
          'latitude', 'degrees_north', 1, 1, latval, map=pemap_scm)
-      lon_coord => horiz_coord_create('lon', 'ncol', 1,  &
+      lon_coord => horiz_coord_create('lon', trim(ini_grid_hdim_name), 1,  &
          'longitude', 'degrees_east', 1, 1, lonval, map=pemap_scm)
 
       call cam_grid_register('SCM', ini_decomp_scm, lat_coord, lon_coord,         &
