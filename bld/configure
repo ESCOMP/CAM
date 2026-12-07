@@ -117,7 +117,9 @@ OPTIONS
 
   Options relevent to SCAM mode:
 
-     -camiop            Configure CAM to generate an IOP file that can be used to drive SCAM.
+     -camiop            Configure CAM to generate an IOP file that can be used to drive SCAM:
+                        sets the default inithist = 'CAMIOP' (equivalent to setting it in
+                        user_nl_cam); the run uses its configuration's normal inputs.
      -scam <iopname>    Compiles model in single column mode and configures for iop
                         [ arm95 | arm97 | atex | bomex | cgilsS11 | cgilsS12 | cgilsS6 | dycomsRF01 |
                           dycomsRF02 | gateIII | mpace | rico | sparticus | togaII | twp06 | SAS | camfrc ].
