@@ -632,6 +632,7 @@ CONTAINS
 
     ! History namelist items
     namelist /cam_history_nl/ ndens, nhtfrq, mfilt, inithist, inithist_all,    &
+         write_camiop,                                                         &
          avgflag_pertape, empty_htapes, write_nstep0, lcltod_start, lcltod_stop,&
          fincl1lonlat, fincl2lonlat, fincl3lonlat, fincl4lonlat, fincl5lonlat, &
          fincl6lonlat, fincl7lonlat, fincl8lonlat, fincl9lonlat,               &
@@ -658,6 +659,7 @@ CONTAINS
     mfilt                    = 30
     inithist                 = 'YEARLY'
     inithist_all             = .false.
+    write_camiop             = .false.
     empty_htapes             = .false.
     lcltod_start(:)          = 0
     lcltod_stop(:)           = 0
@@ -875,6 +877,7 @@ CONTAINS
     call mpi_bcast(mfilt, ptapes, mpi_integer, masterprocid, mpicom, ierr)
     call mpi_bcast(inithist,len(inithist), mpi_character, masterprocid, mpicom, ierr)
     call mpi_bcast(inithist_all,1, mpi_logical, masterprocid, mpicom, ierr)
+    call mpi_bcast(write_camiop,1, mpi_logical, masterprocid, mpicom, ierr)
     call mpi_bcast(lcltod_start, ptapes, mpi_integer, masterprocid, mpicom, ierr)
     call mpi_bcast(lcltod_stop,  ptapes, mpi_integer, masterprocid, mpicom, ierr)
     call mpi_bcast(collect_column_output, ptapes, mpi_logical, masterprocid, mpicom, ierr)
@@ -924,6 +927,9 @@ CONTAINS
     end if
     if (inithist == 'CAMIOP') then
        write_camiop=.true.
+    end if
+    if (masterproc .and. write_camiop) then
+       write(iulog,*)'CAMIOP output will be written.'
     end if
     ! separate namelist reader for the satellite history file
     call sat_hist_readnl(nlfile, hfilename_spec, mfilt, fincl, nhtfrq, avgflag_pertape)
@@ -4030,19 +4036,19 @@ end subroutine print_active_fldlst
             ierr=pio_inq_varid (tape(t)%Files(f),'ndcur   ',    tape(t)%ndcurid)
             ierr=pio_inq_varid (tape(t)%Files(f),'nscur   ',    tape(t)%nscurid)
             ierr=pio_inq_varid (tape(t)%Files(f),'nsteph  ',    tape(t)%nstephid)
-#if ( defined BFB_CAM_SCAM_IOP )
-            ! tsec is only in the instantaneous file (see h_define)
-            ierr=pio_inq_varid (tape(t)%Files(f),'tsec    ',tape(t)%tsecid)
-#endif
+            if (write_camiop) then   ! CAMIOP output (inithist = 'CAMIOP')
+               ! tsec is only in the instantaneous file (see h_define)
+               ierr=pio_inq_varid (tape(t)%Files(f),'tsec    ',tape(t)%tsecid)
+            end if
          end if
          if (f == accumulated_file_index) then
             ierr=pio_inq_varid (tape(t)%Files(f),'time_bounds',   tape(t)%tbndid)
          end if
          ierr=pio_inq_varid (tape(t)%Files(f),'date_written',  tape(t)%date_writtenid)
          ierr=pio_inq_varid (tape(t)%Files(f),'time_written',  tape(t)%time_writtenid)
-#if ( defined BFB_CAM_SCAM_IOP )
-         ierr=pio_inq_varid (tape(t)%Files(f),'bdate   ',tape(t)%bdateid)
-#endif
+         if (write_camiop) then   ! CAMIOP output (inithist = 'CAMIOP')
+            ierr=pio_inq_varid (tape(t)%Files(f),'bdate   ',tape(t)%bdateid)
+         end if
          if (.not. is_initfile(file_index=t) .and. f == instantaneous_file_index) then
            ! Don't write the GHG/Solar forcing data to the IC file.  It is never
            ! read from that file so it's confusing to have it there.
@@ -4497,9 +4503,9 @@ end subroutine print_active_fldlst
        str = 'CF-1.0'
        ierr=pio_put_att (tape(t)%Files(f), PIO_GLOBAL, 'Conventions', trim(str))
        ierr=pio_put_att (tape(t)%Files(f), PIO_GLOBAL, 'source', 'CAM')
-#if ( defined BFB_CAM_SCAM_IOP )
-       ierr=pio_put_att (tape(t)%Files(f), PIO_GLOBAL, 'CAM_GENERATED_FORCING','create SCAM IOP dataset')
-#endif
+       if (write_camiop) then   ! CAMIOP output (inithist = 'CAMIOP')
+          ierr=pio_put_att (tape(t)%Files(f), PIO_GLOBAL, 'CAM_GENERATED_FORCING','create SCAM IOP dataset')
+       end if
        ierr=pio_put_att (tape(t)%Files(f), PIO_GLOBAL, 'case',caseid)
        ierr=pio_put_att (tape(t)%Files(f), PIO_GLOBAL, 'logname',logname)
        ierr=pio_put_att (tape(t)%Files(f), PIO_GLOBAL, 'host', host)
@@ -4537,11 +4543,11 @@ end subroutine print_active_fldlst
          str = 'base date (YYYYMMDD)'
          ierr=pio_put_att (tape(t)%Files(f), tape(t)%nbdateid, 'long_name', trim(str))
 
-#if ( defined BFB_CAM_SCAM_IOP )
-         ierr=pio_def_var (tape(t)%Files(f),'bdate',PIO_INT,tape(t)%bdateid)
-         str = 'base date (YYYYMMDD)'
-         ierr=pio_put_att (tape(t)%Files(f), tape(t)%bdateid, 'long_name', trim(str))
-#endif
+         if (write_camiop) then   ! CAMIOP output (inithist = 'CAMIOP')
+            ierr=pio_def_var (tape(t)%Files(f),'bdate',PIO_INT,tape(t)%bdateid)
+            str = 'base date (YYYYMMDD)'
+            ierr=pio_put_att (tape(t)%Files(f), tape(t)%bdateid, 'long_name', trim(str))
+         end if
          ierr=pio_def_var (tape(t)%Files(f),'nbsec',PIO_INT,tape(t)%nbsecid)
          str = 'seconds of base date'
          ierr=pio_put_att (tape(t)%Files(f), tape(t)%nbsecid, 'long_name', trim(str))
@@ -4656,11 +4662,11 @@ end subroutine print_active_fldlst
          end if
 
          if (f == instantaneous_file_index) then
-#if ( defined BFB_CAM_SCAM_IOP )
-            ierr=pio_def_var (tape(t)%Files(f),'tsec ',pio_int,(/timdim/), tape(t)%tsecid)
-            str = 'current seconds of current date needed for scam'
-            ierr=pio_put_att (tape(t)%Files(f), tape(t)%tsecid, 'long_name', trim(str))
-#endif
+            if (write_camiop) then   ! CAMIOP output (inithist = 'CAMIOP')
+               ierr=pio_def_var (tape(t)%Files(f),'tsec ',pio_int,(/timdim/), tape(t)%tsecid)
+               str = 'current seconds of current date needed for scam'
+               ierr=pio_put_att (tape(t)%Files(f), tape(t)%tsecid, 'long_name', trim(str))
+            end if
             ierr=pio_def_var (tape(t)%Files(f),'nsteph  ',pio_int,(/timdim/),tape(t)%nstephid)
             str = 'current timestep'
             ierr=pio_put_att (tape(t)%Files(f), tape(t)%nstephid, 'long_name', trim(str))
@@ -5015,10 +5021,10 @@ end subroutine print_active_fldlst
 
          ierr = pio_put_var(tape(t)%Files(f), tape(t)%nbdateid, (/nbdate/))
          call cam_pio_handle_error(ierr, 'h_define: cannot put nbdate')
-#if ( defined BFB_CAM_SCAM_IOP )
-         ierr = pio_put_var(tape(t)%Files(f), tape(t)%bdateid, (/nbdate/))
-         call cam_pio_handle_error(ierr, 'h_define: cannot put bdate')
-#endif
+         if (write_camiop) then   ! CAMIOP output (inithist = 'CAMIOP')
+            ierr = pio_put_var(tape(t)%Files(f), tape(t)%bdateid, (/nbdate/))
+            call cam_pio_handle_error(ierr, 'h_define: cannot put bdate')
+         end if
          ierr = pio_put_var(tape(t)%Files(f), tape(t)%nbsecid, (/nbsec/))
          call cam_pio_handle_error(ierr, 'h_define: cannot put nbsec')
          !
@@ -5620,10 +5626,8 @@ end subroutine print_active_fldlst
     logical :: prev              ! Label file with previous date rather than current
     logical :: duplicate         ! Flag for duplicate file name
     integer :: ierr
-#if ( defined BFB_CAM_SCAM_IOP )
     integer :: tsec             ! day component of current time
     integer :: dtime            ! seconds component of current time
-#endif
     if(present(rgnht_in)) then
       rgnht=rgnht_in
       restart=.true.
@@ -5843,15 +5847,15 @@ end subroutine print_active_fldlst
                 ierr = pio_put_var (tape(t)%Files(f),tape(t)%datesecid,(/start/),(/count1/),(/ncsec(f)/))
              end if
           end do
-#if ( defined BFB_CAM_SCAM_IOP )
-          dtime = get_step_size()
-          tsec=dtime*nstep
-          ! tsec is only in the instantaneous file (see h_define): writing it into the
-          ! accumulated file hit that file's variable with the same id (time_bounds)
-          if (pio_file_is_open(tape(t)%Files(instantaneous_file_index))) then
-             ierr = pio_put_var (tape(t)%Files(instantaneous_file_index),tape(t)%tsecid,(/start/),(/count1/),(/tsec/))
+          if (write_camiop) then   ! CAMIOP output (inithist = 'CAMIOP')
+             dtime = get_step_size()
+             tsec=dtime*nstep
+             ! tsec is only in the instantaneous file (see h_define): writing it into the
+             ! accumulated file hit that file's variable with the same id (time_bounds)
+             if (pio_file_is_open(tape(t)%Files(instantaneous_file_index))) then
+                ierr = pio_put_var (tape(t)%Files(instantaneous_file_index),tape(t)%tsecid,(/start/),(/count1/),(/tsec/))
+             end if
           end if
-#endif
           ierr = pio_put_var (tape(t)%Files(instantaneous_file_index),tape(t)%nstephid,(/start/),(/count1/),(/nstep/))
           startc(1) = 1
           startc(2) = start

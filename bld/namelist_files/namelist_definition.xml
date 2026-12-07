@@ -2265,6 +2265,13 @@ yearly, or never.  Valid values: 'NONE', '6-HOURLY', 'DAILY', 'MONTHLY',
 Default: 'YEARLY'
 </entry>
 
+<entry id="write_camiop" type="logical"  category="history"
+       group="cam_history_nl" valid_values="" >
+If true, write CAMIOP output (the fields that drive SCAM). inithist = 'CAMIOP' also
+sets it; with write_camiop, inithist can set the frequency of initial files.
+Default: FALSE
+</entry>
+
 <entry id="inithist_all" type="logical"  category="history"
        group="cam_history_nl" valid_values="" >
 If false then include only REQUIRED fields on IC file.  If true then
