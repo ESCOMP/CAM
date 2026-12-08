@@ -161,8 +161,7 @@ CONTAINS
     end if
 
     if (trim(outgrid) == 'GLL') then
-       ! Exact column geometry, so SCAM can run this column bit-for-bit on any
-       ! SE model grid (see scm_read_iop_geometry in scamMod).
+       ! exact column geometry
        call addfld ('scm_clat', horiz_only, 'A', 'radians', 'Column latitude for SCAM',  gridname=trim(outgrid))
        call add_default ('scm_clat',2,' ')
        call addfld ('scm_clon', horiz_only, 'A', 'radians', 'Column longitude for SCAM', gridname=trim(outgrid))

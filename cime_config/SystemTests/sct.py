@@ -38,10 +38,7 @@ class SCT(SystemTestsCompareTwo):
         CAM_CONFIG_OPTS = self._case1.get_value("CAM_CONFIG_OPTS")
         self._case.set_value("BFBFLAG","TRUE")
 
-        # A testmod may choose the SCAM column by setting PTS_LAT/PTS_LON.
-        # A valid PTS_LAT/PTS_LON would put the 3D run into single-column
-        # mode (scol_lat/scol_lon in nuopc.runconfig), so save the values
-        # for case two and reset case one to global.
+        # PTS_LAT/PTS_LON from a testmod are for case two; case one runs global
         pts_lat = float(self._case.get_value("PTS_LAT"))
         pts_lon = float(self._case.get_value("PTS_LON"))
         if pts_lat > -999. and pts_lon > -999.:

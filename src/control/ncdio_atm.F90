@@ -888,11 +888,8 @@ contains
 
   !-----------------------------------------------------------------------
   !
-  ! scm_read_gridname: choose the single-column read decomposition from the
-  ! horizontal size of the file being read.  Files on the IOP file's grid
-  ! are read at the IOP column (physgrid_scm_iop); files on the SCAM model
-  ! grid are read at the model-grid column (physgrid_scm).  When the two
-  ! grids are the same the IOP column is used, as before.
+  ! scm_read_gridname: SCM read decomposition for a file: the IOP column for files on
+  ! the IOP grid, the model-grid column for files on the SCAM model grid.
   !
   !-----------------------------------------------------------------------
   function scm_read_gridname(ncid, varname, dimname1) result(gname)
@@ -913,8 +910,7 @@ contains
     integer          :: dimids(PIO_MAX_VAR_DIMS)
     character(len=*), parameter :: sub = 'scm_read_gridname: '
 
-    ! The horizontal size comes from the variable's own dimensions on the file,
-    ! because the column dimension's name differs between files (ncol, ncol_d).
+    ! horizontal size from the variable's own dimensions (ncol or ncol_d)
     gname = 'physgrid_scm_iop'
     call cam_pio_find_var(ncid, trim(varname), vardesc, found)
     if (.not. found) return     ! infld reports the missing variable as before

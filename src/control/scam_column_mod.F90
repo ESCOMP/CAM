@@ -1,26 +1,9 @@
 module scam_column_mod
 
 !-------------------------------------------------------------------------------
-! Single-column (SCAM) nearest-column search.
-!
-! Given the horizontal dimension(s) of the field a caller is about to read from a
-! file, find the point of that field nearest a target latitude/longitude:
-!
-!   * one dimension (unstructured: ncol, ncol_d, nCells, ...): the latitude and
-!     longitude coordinate variables on that dimension; nearest by great-circle
-!     distance.  Returns the column as lon_idx, with lat_idx = 1.
-!   * two dimensions (structured lat-lon: lon, lat in either order): the coordinate
-!     variable on each dimension; nearest latitude and nearest longitude
-!     (longitude wrapped across 0/360).  Returns lon_idx and lat_idx.
-!
-! Coordinate variables are the 1-D variables on a dimension identified as latitude
-! or longitude by their standard_name or units attribute (CF), or else by name.
-! Values in radians are converted to degrees.  Since the coordinate is taken from
-! the field's own dimension, files with several coordinate sets (lat on ncol and
-! lat_d on ncol_d, for example) are handled correctly.
-!
-! Replaces CAM's use of shr_scam_getCloseLatLon (CESM share), which did not know
-! which coordinate set belonged to the field being read.
+! Single-column (SCAM) nearest-column search on a field's own horizontal dimensions:
+! great-circle distance on unstructured grids (column returned as lon_idx),
+! nearest latitude and wrapped longitude on lat-lon grids.
 !-------------------------------------------------------------------------------
 
    use shr_kind_mod,   only: r8 => shr_kind_r8
@@ -60,7 +43,7 @@ module scam_column_mod
       logical,                allocatable :: radians(:)  ! values in radians
    end type coord_meta_t
 
-   ! columns found by scam_start_count, per file, field and target point
+   ! columns found by scam_start_count, by file, field and target point
    type column_t
       integer  :: ncid = -1, varid = -1, latidx = 1, lonidx = 1, nh = 0
       real(r8) :: lat = 0._r8, lon = 0._r8

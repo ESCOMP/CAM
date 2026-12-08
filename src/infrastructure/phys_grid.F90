@@ -272,8 +272,7 @@ CONTAINS
                endif
             enddo
          end if
-         ! Remember the size of the SCAM model grid so single-column reads can
-         ! tell files on the model grid from files on the IOP file's grid.
+         ! size of the SCAM model grid, to tell its files from forcing-grid files
          scm_model_ncol = hdim1_d * hdim2_d
          if (masterproc) then
             write(iulog,*) subname//'SCAM model grid columns = ', scm_model_ncol, &
@@ -335,26 +334,22 @@ CONTAINS
                   scm_latidx = phys_columns(col_index)%coord_indices(2)
                end if
                if (have_iop_geometry) then
-                  ! Use the exact geometry of the IOP column (from the run
-                  ! that wrote the IOP file), not the nearest model-grid point.
+                  ! exact geometry of the IOP column
                   phys_columns(col_index)%lat_rad = iop_lat_rad
                   phys_columns(col_index)%lon_rad = iop_lon_rad
-                  ! degrees exactly as the SE dycore computes them (dyn_grid)
+                  ! degrees as dyn_grid computes them
                   phys_columns(col_index)%lat_deg = iop_lat_rad * (180.0_r8 / PI)
                   phys_columns(col_index)%lon_deg = iop_lon_rad * (180.0_r8 / PI)
                   phys_columns(col_index)%area    = iop_area
                   phys_columns(col_index)%weight  = iop_area
                else if (forcing_ncol /= scm_model_ncol) then
-                  ! Container model grid and no exact geometry in the IOP file
-                  ! (e.g. an observed IOP): use the forcing-grid column.
+                  ! ne3np4 without IOP geometry: the forcing-grid column
                   phys_columns(col_index)%lat_deg = forcing_lat_deg
                   phys_columns(col_index)%lon_deg = forcing_lon_deg
                   phys_columns(col_index)%lat_rad = forcing_lat_deg * (PI / 180.0_r8)
                   phys_columns(col_index)%lon_rad = forcing_lon_deg * (PI / 180.0_r8)
                   if (forcing_area <= 0._r8) then
-                     ! The model grid's area would be wrong by the ratio of the grid
-                     ! resolutions (e.g. 100x for ne3 vs ne30): stop rather than use it.
-                     call endrun(subname//'SCAM container grid: no area for the forcing-grid '// &
+                     call endrun(subname//'SCAM: no area for the forcing-grid '// &
                           'column (area_d in ncdata, or area in radians^2)')
                   end if
                   phys_columns(col_index)%area   = forcing_area

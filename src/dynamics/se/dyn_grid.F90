@@ -950,9 +950,7 @@ subroutine define_cam_grids()
       latval=forcing_lat_deg
       lonval=forcing_lon_deg
 
-      ! Use the initial file's column dimension name (ncol or ncol_d) so the
-      ! SCM grid can also read 3-D fields (lev) from that file: those reads
-      ! match the grid's dimension name against the field's dimension names.
+      ! the initial file's column dimension (ncol or ncol_d), so 3-D fields can be read
       lat_coord => horiz_coord_create('lat', trim(ini_grid_hdim_name), 1,  &
          'latitude', 'degrees_north', 1, 1, latval, map=pemap_scm)
       lon_coord => horiz_coord_create('lon', trim(ini_grid_hdim_name), 1,  &

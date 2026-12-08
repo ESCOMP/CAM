@@ -212,8 +212,7 @@ contains
       if (ierr/=0) call endrun( sub//': not able to allocate out_clat/out_clon/out_area' )
       do ie=nets,nete
          if (.not. use_cslam) then
-            ! Physics columns are the GLL points: write their exact geometry,
-            ! computed as in get_dyn_grid_info (dyn_grid.F90).
+            ! exact geometry of the GLL physics columns (as in get_dyn_grid_info)
             do j=1,np
                do i=1,np
                   out_clat(i+(j-1)*np) = elem(ie)%spherep(i,j)%lat

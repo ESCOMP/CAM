@@ -1566,8 +1566,7 @@ subroutine read_inidat(dyn_in)
    do m_cnst = 1, pcnst
       if (cnst_read_iv(m_cnst) .and. .not. cnst_is_a_water_species(cnst_name(m_cnst))) then
          if (dyn_field_exists(fh_ini, trim(cnst_name(m_cnst)), required=.false.)) then
-            ! As for the state fields above, SCAM reads one column and skips
-            ! the check that the file's grid matches the model grid.
+            ! SCAM: one column; no grid check
             if (.not. single_column) then
                call check_file_layout(fh_ini, elem, dyn_cols, 'ncdata', .true.)
             end if
@@ -2245,16 +2244,10 @@ subroutine read_dyn_field_2d(fieldname, fh, dimname, buffer)
 
    buffer = 0.0_r8
    if (scm_read_iop_column(fh, dimname, fieldname)) then
-      ! SCAM on a model grid that differs from the forcing grid: read the forcing-grid
-      ! column (SCM grid fills element 1) and give every point that column.
-      ! The SCM grid map covers one block of npsq points, so read into a
-      ! one-element buffer.
+      ! SCAM on ne3np4: the forcing-grid column, given to every point
       call infld(trim(fieldname), fh, dimname, 1, npsq, 1, 1, colbuf2d, &
            found, gridname='SCM', fillvalue=fillvalue)
-      ! Fill only each element's unique GLL points, as a normal read does: the
-      ! callers (read_inidat, set_phis) sum the shared points over the element
-      ! edges afterwards, so a value at every point would be multiplied by the
-      ! number of elements sharing that point.
+      ! unique GLL points only; callers sum the shared edge points
       if (found) then
          do ie = 1, nelemd
             do k = 1, elem(ie)%idxP%NumUniquePts
@@ -2354,12 +2347,7 @@ end subroutine read_dyn_field_3d
 
 logical function scm_read_iop_column(fh, dimname, fieldname)
 
-   ! In single-column mode, decide whether a dynamics input field must be read
-   ! at the forcing-grid column through the SCM grid. That is the case when the
-   ! SCAM model grid differs from the forcing grid (the grid the case was created
-   ! at) and the file being read is on the forcing grid (e.g. ne30 ncdata/topo for
-   ! an ne3 SCAM "container" grid).
-   ! When the grids are the same, the normal read is used, as before.
+   ! SCAM on ne3np4: read the field at the forcing-grid column if the file is on the forcing grid
 
    use scamMod, only: forcing_ncol
 

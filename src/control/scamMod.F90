@@ -58,9 +58,7 @@ integer          ::  iop_colidx           ! IOP column (unstructured) or longitu
 integer,  public ::  scm_lonidx, scm_latidx  ! SCAM model-grid column (unstructured: scm_lonidx)
 integer,  public ::  iop_ncol = -1          ! number of horizontal columns in the IOP file (information only)
 integer,  public ::  scm_model_ncol = -1    ! number of horizontal columns in the SCAM model grid
-! Forcing grid: the grid the SCAM case was created at (--res; scm_iop_hgrid on a container
-! model grid, otherwise the model grid).  Its input files (ncdata, bnd_topo, nudging, ...)
-! are read at the forcing-grid column nearest the requested scmlat/scmlon.
+! forcing grid: the grid of ncdata and bnd_topo (the IOP grid on ne3np4)
 integer,  public ::  forcing_ncol = -1      ! number of horizontal columns of the forcing grid
 integer,  public ::  forcing_lonidx = -1    ! forcing-grid column (unstructured) or longitude index
 integer,  public ::  forcing_latidx = -1    ! forcing-grid column (unstructured) or latitude index
@@ -183,7 +181,7 @@ logical, public ::  scm_crm_mode           = .false. ! Use column radiation mode
 logical, public ::  scm_cambfb_mode        = .false. ! Use extra CAM IOP fields to assure bit for bit match with CAM run
 logical, public ::  scm_use_obs_T          = .false. ! Use the SCAM-IOP observed T at each timestep instead of forecasting.
 logical, public ::  scm_force_latlon       = .false. ! force scam to use the lat lon fields specified in the namelist not closest
-character(len=32), public :: scm_iop_hgrid = ' ' ! grid of the IOP file (e.g. ne30np4) for a container model grid
+character(len=32), public :: scm_iop_hgrid = ' ' ! grid of the IOP file (e.g. ne30np4) when SCAM runs on ne3np4d
 real(r8), public              ::  scm_relax_top_p         = 0._r8       ! upper bound for scm relaxation
 real(r8), public              ::  scm_relax_bot_p         = huge(1._r8) ! lower bound for scm relaxation
 real(r8), public              ::  scm_relax_tau_sec       = 10800._r8   ! relaxation time constant (sec)
@@ -307,8 +305,7 @@ subroutine scam_readnl(nlfile,single_column_in,scmlat_in,scmlon_in)
      scm_req_lon = scmlon
      ! If we are not forcing the lat and lon from the namelist use the closest lat and lon that is found in the IOP file.
      if (.not.scm_force_latlon) then
-        ! the IOP column on the grid of the IOP's temperature field (T in observed
-        ! IOPs, t in CAMIOP files): (lon, lat) for observed IOPs, ncol_d for CAMIOP
+        ! IOP column on the grid of T (observed IOP) or t (CAMIOP)
         call scam_horiz_dims(ncid, 'T', iop_hdims, iop_nhdims, iop_hfound)
         if (.not. iop_hfound) call scam_horiz_dims(ncid, 't', iop_hdims, iop_nhdims, iop_hfound)
         if (.not. iop_hfound) call endrun('SCAM_READNL: no horizontal coordinates for T/t in the IOP file')
@@ -373,11 +370,8 @@ end subroutine scam_readnl
 
 subroutine scm_read_iop_geometry(ncid)
 !-----------------------------------------------------------------------
-! Read the horizontal size of the IOP file and, when the file provides
-! them (CAMIOP output from an SE run: scm_clat, scm_clon, scm_area), the
-! exact coordinates and area of the selected column. The SCAM model grid
-! can then be any SE grid ("container" grid) while physics sees exactly
-! the column of the run that wrote the IOP file.
+! Size of the IOP file and, for CAMIOP files from SE runs, the column's exact
+! geometry (scm_clat, scm_clon, scm_area).
 !-----------------------------------------------------------------------
    integer, intent(in) :: ncid
 
@@ -388,10 +382,7 @@ subroutine scm_read_iop_geometry(ncid)
 
    have_iop_geometry = .false.
 
-   ! Horizontal size from the coordinate variables. On unstructured files lat
-   ! and lon share one column dimension (its name varies: ncol for physics
-   ! grid output, ncol_d for CAMIOP output on the GLL grid); lat-lon files
-   ! have separate lat and lon dimensions.
+   ! horizontal size from the coordinate variables
    latdim = -1
    londim = -1
    if (nf90_inq_varid(ncid, 'lat', varid) == NF90_NOERR) then
@@ -415,12 +406,10 @@ subroutine scm_read_iop_geometry(ncid)
       return    ! exact geometry is only written for unstructured (SE) grids
    end if
 
-   ! The exact geometry belongs to the IOP column, so it only applies when
-   ! that column is used (scm_force_latlon false).
+   ! only with the IOP column (scm_force_latlon false)
    if (scm_force_latlon) return
 
-   ! CAMIOP fields are first written after the initial time sample, so use
-   ! the first time sample that holds a valid column area.
+   ! first time sample with a column area
    ntime = 1
    if (nf90_inq_dimid(ncid, 'time', dimid) == NF90_NOERR) &
         ierr = nf90_inquire_dimension(ncid, dimid, len=ntime)
@@ -449,9 +438,7 @@ subroutine scm_read_iop_geometry(ncid)
 contains
 
    subroutine scm_check_iop_metadata()
-      ! A CAMIOP file's forcing depends on the resolution of the run that wrote it.
-      ! CAM history files carry that run's ne and np as global attributes: warn if
-      ! they differ from the forcing grid of this case.  Other IOP files have none.
+      ! warn if the CAMIOP file's ne/np differ from the forcing grid
       integer :: ne_att, np_att, ne, np
       if (nf90_get_att(ncid, NF90_GLOBAL, 'ne', ne_att) /= NF90_NOERR) return
       if (nf90_get_att(ncid, NF90_GLOBAL, 'np', np_att) /= NF90_NOERR) return
@@ -1355,7 +1342,7 @@ subroutine scmiop_flbc_inti ( co2vmr, ch4vmr, n2ovmr, f11vmr, f12vmr )
   !-----------------------------------------------------------------------
   !
   ! Purpose:
-  ! Get start count for variable
+  ! Greenhouse-gas mixing ratios from the IOP file
   !
   !-----------------------------------------------------------------------
 
@@ -1516,12 +1503,7 @@ end function parse_ne_np
 
 subroutine scm_set_forcing_column(ncdata, bnd_topo)
 !-----------------------------------------------------------------------
-! Find the forcing-grid column nearest the requested point.  The forcing grid is
-! the grid the case was created at: its initial file (ncdata), or failing that its
-! topography file (bnd_topo), provides the coordinates.  With scm_iop_hgrid set
-! (container model grid) the file must have that grid's number of columns.
-! This is independent of the IOP file, which may hold one column, a set of columns
-! or a whole grid, or be an observed IOP with no grid at all.
+! Forcing-grid column nearest the IOP column, from ncdata or else bnd_topo.
 !-----------------------------------------------------------------------
    use ioFileMod,     only: getfil
 
@@ -1535,8 +1517,7 @@ subroutine scm_set_forcing_column(ncdata, bnd_topo)
    logical  :: found
    real(r8) :: d_iop, d_frc, d_both
 
-   ! Search near the IOP column chosen in scam_readnl (scmlat/scmlon, the requested point
-   ! when scm_force_latlon), so the forcing-grid column is the one nearest the forcing.
+   ! search near the IOP column
    lat_req = scmlat
    lon_req = scmlon
    expect = -1
@@ -1577,7 +1558,7 @@ subroutine scm_set_forcing_column(ncdata, bnd_topo)
            ' (', trim(fname), ')'
       write(iulog,*) sub//': distance IOP column to forcing-grid column (deg) = ', d_both
       write(iulog,*) sub//': forcing-grid column area (sr) = ', forcing_area, &
-           ' (negative: not found; used only without IOP column geometry on a container grid)'
+           ' (negative: not found)'
       if (scm_cambfb_mode .and. d_both > 1.e-6_r8) then
          write(iulog,*) sub//': WARNING: in BFB mode the IOP column is not a forcing-grid column;'
          write(iulog,*) sub//': WARNING: the run cannot reproduce the column of the run that wrote the IOP file'
@@ -1591,8 +1572,7 @@ contains
       logical, intent(out) :: found
       character(len=8), parameter :: latnames(2) = (/ 'lat     ', 'lat_d   ' /)
       character(len=8), parameter :: lonnames(2) = (/ 'lon     ', 'lon_d   ' /)
-      ! column areas that go with each coordinate pair (initial files write area_d
-      ! for the GLL points; a variable named area must be in radians^2/steradians)
+      ! column areas: area_d, or area in radians^2
       character(len=8), parameter :: areanames(2) = (/ 'area    ', 'area_d  ' /)
       character(len=64) :: units
       integer :: k, latid, lonid, nd, latdim, londim, nlat, nlon, ilat, ilon, areaid
@@ -1631,7 +1611,6 @@ contains
                ierr = nf90_inquire_variable(fid, areaid, ndims=nd, dimids=dimids)
                units = ' '
                if (nf90_get_att(fid, areaid, 'units', units) /= NF90_NOERR) units = ' '
-               ! reject areas in other units (e.g. a topography file's area in m)
                if (nd == 1 .and. dimids(1) == latdim .and. (len_trim(units) == 0 .or. &
                     index(units, 'rad') > 0 .or. index(units, 'sr') > 0)) then
                   ierr = nf90_get_var(fid, areaid, aval, start=(/forcing_lonidx/), count=(/1/))
