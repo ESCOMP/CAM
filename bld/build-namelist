@@ -2338,20 +2338,21 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
         }
     }
 
-    my %species = ('dms_bb_srf_file'     => 'DMS',
-                   'so2_ag_sh_file'      => 'SO2',
-                   'so2_an_srf_file'     => 'SO2',
+    my %species = ('so2_an_srf_file'     => 'SO2',
                    'so2_bb_srf_file'     => 'SO2');
+    if ($phys =~ /cam6/) {
+      %species = (%species,
+                  'dms_bb_srf_file'     => 'DMS',
+                  'so2_ag_sh_file'      => 'SO2' );
+    }
 
     if ($chem =~ /_mam4/ or $chem =~ /_mam5/) {
 
       # Surface emission datasets:
       %species = (%species,
                   'so4_a1_an_srf_file'  => 'so4_a1',
-                  'so4_a1_sh_srf_file'  => 'so4_a1',
                   'so4_a1_bb_srf_file'  => 'so4_a1',
                   'so4_a2_an_srf_file'  => 'so4_a2',
-                  'num_a1_an_srf_file'  => 'num_a1',
                   'num_a1_sh_srf_file'  => 'num_a1',
                   'num_a1_bb_srf_file'  => 'num_a1',
                   'num_a2_an_srf_file'  => 'num_a2',
@@ -2361,6 +2362,11 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
                   'num_a4_oc_srf_file'  => 'num_a4',
                   'num_a4_bb_srf_file'  => 'num_a4',
                   'num_pom_bb_srf_file' => 'num_a4' );
+      if ($phys =~ /cam7/) {
+        %species = (%species,
+                    'so4_a1_sh_srf_file'  => 'so4_a1',
+                    'num_a1_an_srf_file'  => 'num_a1' );
+      }
       # match the species field of the specifier entries (e.g. 'DMS -> /path/file.nc'),
       # not the file path, which may also contain the species name
       my $csw_specifier = $nl->get_value('csw_specifier');
@@ -2390,19 +2396,19 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
     # for short-lived halogen (SLH) chemistry
     if ($chem =~ /_slh/) {
         %species = (%species,
-		    'c2cl4_slh_emis_file'   => 'C2CL4',
-		    'ch2br2_slh_emis_file'  => 'CH2BR2',
-		    'ch2brcl_slh_emis_file' => 'CH2BRCL',
-		    'ch2cl2_slh_emis_file'  => 'CH2CL2',
-		    'ch2i2_slh_emis_file'   => 'CH2I2',
-		    'ch2ibr_slh_emis_file'  => 'CH2IBR',
-		    'ch2icl_slh_emis_file'  => 'CH2ICL',
-		    'ch3i_slh_emis_file'    => 'CH3I',
-		    'chbr2cl_slh_emis_file' => 'CHBR2CL',
-		    'chbr3_slh_emis_file'   => 'CHBR3',
-		    'chbrcl2_slh_emis_file' => 'CHBRCL2',
-		    'hoi_slh_emis_file'     => 'HOI',
-		    'i2_slh_emis_file'      => 'I2' );
+                    'c2cl4_slh_emis_file'   => 'C2CL4',
+                    'ch2br2_slh_emis_file'  => 'CH2BR2',
+                    'ch2brcl_slh_emis_file' => 'CH2BRCL',
+                    'ch2cl2_slh_emis_file'  => 'CH2CL2',
+                    'ch2i2_slh_emis_file'   => 'CH2I2',
+                    'ch2ibr_slh_emis_file'  => 'CH2IBR',
+                    'ch2icl_slh_emis_file'  => 'CH2ICL',
+                    'ch3i_slh_emis_file'    => 'CH3I',
+                    'chbr2cl_slh_emis_file' => 'CHBR2CL',
+                    'chbr3_slh_emis_file'   => 'CHBR3',
+                    'chbrcl2_slh_emis_file' => 'CHBRCL2',
+                    'hoi_slh_emis_file'     => 'HOI',
+                    'i2_slh_emis_file'      => 'I2' );
     }
 
 
@@ -2414,9 +2420,12 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
                     'NO_ot_srf_file' => 'NO',
                     'CO_an_srf_file' => 'CO',
                     'CO_bb_srf_file' => 'CO',
-                    'CO_ot_srf_file' => 'CO',
                     'CH2O_an_srf_file' => 'CH2O',
                     'CH2O_bb_srf_file' => 'CH2O' );
+        if ($phys =~ /cam6/) {
+            %species = (%species,
+                        'CO_ot_srf_file' => 'CO' );
+        }
     }
 
     # for troposphere gas-phase chemistry
@@ -2457,13 +2466,19 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
                     'E90_srf_file' => 'E90' );
         }
         if ($chem !~ /_t4s/ and $chem !~ /_t4ma/) {
-	    %species = (%species,
+            %species = (%species,
                     'BENZENE_an_srf_file' => 'BENZENE',
                     'BENZENE_bb_srf_file' => 'BENZENE',
                     'BIGENE_an_srf_file' => 'BIGENE',
                     'BIGENE_bb_srf_file' => 'BIGENE',
                     'C2H2_an_srf_file' => 'C2H2',
                     'C2H2_bb_srf_file' => 'C2H2',
+                    'TOLUENE_an_srf_file' => 'TOLUENE',
+                    'TOLUENE_bb_srf_file' => 'TOLUENE',
+                    'XYLENES_an_srf_file' => 'XYLENES',
+                    'XYLENES_bb_srf_file' => 'XYLENES' ) ;
+            if ($phys =~ /cam6/) {
+                %species = (%species,
                     'CH3CN_an_srf_file' => 'CH3CN',
                     'CH3CN_bb_srf_file' => 'CH3CN',
                     'HCN_an_srf_file' => 'HCN',
@@ -2471,11 +2486,9 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
                     'HCOOH_an_srf_file' => 'HCOOH',
                     'HCOOH_bb_srf_file' => 'HCOOH',
                     'MEK_an_srf_file' => 'MEK',
-                    'MEK_bb_srf_file' => 'MEK',
-                    'TOLUENE_an_srf_file' => 'TOLUENE',
-                    'TOLUENE_bb_srf_file' => 'TOLUENE',
-                    'XYLENES_an_srf_file' => 'XYLENES',
-                    'XYLENES_bb_srf_file' => 'XYLENES' ) ;
+                    'MEK_bb_srf_file' => 'MEK' );
+
+            }
         }
         if ($chem =~ /trop_strat_mam4_ts2/ or $chem =~ /trop_strat_mam5_t2s1/) {
             %species = (%species,
@@ -2483,7 +2496,7 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
         } elsif ($chem =~ /_t4s/ or $chem =~ /_t4ma/) {
             %species = (%species,
                     'MTERP_bb_srf_file' => 'TERP') ;
-	} else {
+        } else {
             %species = (%species,
                     'MTERP_bb_srf_file' => 'MTERP' );
         }
@@ -2533,7 +2546,7 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
     foreach my $id (sort keys %species) {
         my $vh = ($id =~ /_bb_srf_file$/) ? \%bbverhash : \%verhash;
         my $rel_filepath = get_default_value($id, $vh);
-        next unless ($rel_filepath);
+        if (not $rel_filepath) { die "$ProgName - ERROR: $id is undefined for ver=$vh->{ver}"; }
         my $abs_filepath = set_abs_filepath($rel_filepath, $inputdata_rootdir);
         $val .= $pre . quote_string("$species{$id} -> " . $abs_filepath);
         if ($first) {
@@ -2559,7 +2572,7 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
         foreach my $id (sort keys %soae_fctrs) {
             my $vh = ($id =~ /_bb_srf_file$/) ? \%bbverhash : \%verhash;
             my $rel_filepath = get_default_value($id, $vh);
-            next unless ($rel_filepath);
+            if (not $rel_filepath) { die "$ProgName - ERROR: $id is undefined for ver=$vh->{ver}"; }
             my $abs_filepath = set_abs_filepath($rel_filepath, $inputdata_rootdir);
             $val .= $pre . quote_string("SOAE -> $soae_fctrs{$id}*" . $abs_filepath);
             if ($first) {
@@ -2637,7 +2650,7 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
     $val = "";
     foreach my $id (sort keys %species) {
         my $rel_filepath = get_default_value($id, \%verhash);
-        next unless ($rel_filepath);
+        if (not $rel_filepath) { die "$ProgName - ERROR: $id is undefined for ver=$verhash{ver}"; }
         my $abs_filepath = set_abs_filepath($rel_filepath, $inputdata_rootdir);
         $val .= $pre . quote_string("$species{$id} -> " . $abs_filepath);
         if ($first) {
