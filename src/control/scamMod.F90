@@ -51,7 +51,6 @@ public :: scm_set_forcing_column ! find the forcing-grid column (after the namel
 
 ! PUBLIC MODULE DATA:
 
-real(r8), public ::  pressure_levels(plev)
 real(r8), public ::  scmlat   ! input namelist latitude for scam
 real(r8), public ::  scmlon   ! input namelist longitude for scam
 real(r8)         ::  iop_lat, iop_lon     ! IOP column (degrees)
@@ -78,36 +77,12 @@ integer, parameter :: max_path_len = 256
 
 logical, public ::  single_column         ! Using IOP file or not
 logical, public ::  use_iop               ! Using IOP file or not
-logical, public ::  use_pert_init         ! perturb initial values
-logical, public ::  use_pert_frc          ! perturb forcing
 logical, public ::  switch(num_switches)  ! Logical flag settings from GUI
-logical, public ::  l_uvphys              ! If true, update u/v after TPHYS
-logical, public ::  l_uvadvect            ! If true, T, U & V will be passed to SLT
-logical, public ::  l_conv                ! use flux divergence terms for T and q?
-logical, public ::  l_divtr               ! use flux divergence terms for constituents?
-logical, public ::  l_diag                ! do we want available diagnostics?
 
 integer, public ::  error_code            ! Error code from netCDF reads
-integer, public ::  initTimeIdx
-integer, public ::  seedval
 integer :: bdate, last_date, last_sec
 
-character(len=max_path_len), public ::  modelfile
-character(len=max_path_len), public ::  analysisfile
-character(len=max_path_len), public ::  sicfile
-character(len=max_path_len), public ::  userfile
-character(len=max_path_len), public ::  sstfile
-character(len=max_path_len), public ::  lsmpftfile
-character(len=max_path_len), public ::  pressfile
-character(len=max_path_len), public ::  topofile
-character(len=max_path_len), public ::  ozonefile
 character(len=max_path_len), public ::  iopfile
-character(len=max_path_len), public ::  absemsfile
-character(len=max_path_len), public ::  aermassfile
-character(len=max_path_len), public ::  aeropticsfile
-character(len=max_path_len), public ::  timeinvfile
-character(len=max_path_len), public ::  lsmsurffile
-character(len=max_path_len), public ::  lsminifile
 
 ! note that scm_zadv_q is set to slt to be consistent with CAM BFB testing
 
@@ -116,10 +91,6 @@ character(len=16), public    :: scm_zadv_T  = 'eulc            '
 character(len=16), public    :: scm_zadv_q  = 'slt             '
 character(len=16), public    :: scm_zadv_uv = 'eulc            '
 
-real(r8), public ::  fixmascam
-real(r8), public ::  betacam
-real(r8), public ::  alphacam(pcnst)
-real(r8), public ::  dqfxcam(plon,plev,pcnst)
 
 real(r8), public ::      divq3d(plev,pcnst)  ! 3D q advection
 real(r8), public ::      divt3d(plev)        ! 3D T advection
@@ -127,8 +98,6 @@ real(r8), public ::      divu3d(plev)        ! 3D U advection
 real(r8), public ::      divv3d(plev)        ! 3D V advection
 real(r8), public ::      vertdivq(plev,pcnst)! vertical q advection
 real(r8), public ::      vertdivt(plev)      ! vertical T advection
-real(r8), public ::      vertdivu(plev)      ! vertical T advection
-real(r8), public ::      vertdivv(plev)      ! vertical T advection
 real(r8), public ::      ptend               ! surface pressure tendency
 real(r8), public ::      qdiff(plev)         ! model minus observed humidity
 real(r8), public ::      qobs(plev)          ! actual W.V. Mixing ratio
@@ -141,8 +110,6 @@ real(r8), public ::      precobs(1)          ! observed precipitation
 real(r8), public ::      lhflxobs(1)         ! observed surface latent heat flux
 real(r8), public ::      heat_glob_scm(1)    ! observed heat total
 real(r8), public ::      shflxobs(1)         ! observed surface sensible heat flux
-real(r8), public ::      q1obs(plev)         ! observed apparent heat source
-real(r8), public ::      q2obs(plev)         ! observed apparent heat sink
 real(r8), public ::      tdiff(plev)         ! model minus observed temp
 real(r8), public ::      tground(1)          ! ground temperature
 real(r8), public ::      psobs               ! observed surface pressure
@@ -164,10 +131,8 @@ real(r8), public ::      ch4vmrobs(1)        ! observed ch3vmr
 real(r8), public ::      n2ovmrobs(1)        ! observed n2ovmr
 real(r8), public ::      f11vmrobs(1)        ! observed f11vmr
 real(r8), public ::      f12vmrobs(1)        ! observed f12vmr
-real(r8), public ::      soltsiobs(1)        ! observed solar
 
 real(r8), public ::      wfld(plev)          ! Vertical motion (slt)
-real(r8), public ::      wfldh(plevp)        ! Vertical motion (slt)
 real(r8), public ::      divq(plev,pcnst)    ! Divergence of moisture
 real(r8), public ::      divt(plev)          ! Divergence of temperature
 real(r8), public ::      divu(plev)          ! Horiz Divergence of E/W
@@ -177,38 +142,23 @@ real(r8), public, pointer :: loniop(:)
 real(r8), public, pointer :: latiop(:)
 
 integer, public ::     iopTimeIdx            ! index into iop dataset
-integer, public ::     steplength            ! Length of time-step
-integer, public ::     base_date             ! Date in (yyyymmdd) of start time
-integer, public ::     base_secs             ! Time of day of start time (sec)
 
 ! SCAM public data defaults
 
 logical, public ::  doiopupdate            = .false. ! do we need to read next iop timepoint
 logical, public ::  have_lhflx             = .false. ! dataset contains lhflx
 logical, public ::  have_shflx             = .false. ! dataset contains shflx
-logical, public ::  have_heat_glob         = .false. ! dataset contains heat total
 logical, public ::  have_tg                = .false. ! dataset contains tg
 logical, public ::  have_tsair             = .false. ! dataset contains tsair
 logical, public ::  have_divq              = .false. ! dataset contains divq
 logical, public ::  have_divt              = .false. ! dataset contains divt
 logical, public ::  have_divq3d            = .false. ! dataset contains divq3d
-logical, public ::  have_vertdivu          = .false. ! dataset contains vertdivu
-logical, public ::  have_vertdivv          = .false. ! dataset contains vertdivv
 logical, public ::  have_vertdivt          = .false. ! dataset contains vertdivt
 logical, public ::  have_vertdivq          = .false. ! dataset contains vertdivq
 logical, public ::  have_divt3d            = .false. ! dataset contains divt3d
-logical, public ::  have_divu3d            = .false. ! dataset contains divu3d
-logical, public ::  have_divv3d            = .false. ! dataset contains divv3d
-logical, public ::  have_divu              = .false. ! dataset contains divu
-logical, public ::  have_divv              = .false. ! dataset contains divv
 logical, public ::  have_omega             = .false. ! dataset contains omega
-logical, public ::  have_phis              = .false. ! dataset contains phis
-logical, public ::  have_ptend             = .false. ! dataset contains ptend
 logical, public ::  have_ps                = .false. ! dataset contains ps
 logical, public ::  have_q                 = .false. ! dataset contains q
-logical, public ::  have_q1                = .false. ! dataset contains Q1
-logical, public ::  have_q2                = .false. ! dataset contains Q2
-logical, public ::  have_prec              = .false. ! dataset contains prec
 logical, public ::  have_t                 = .false. ! dataset contains t
 logical, public ::  have_u                 = .false. ! dataset contains u
 logical, public ::  have_v                 = .false. ! dataset contains v
@@ -224,7 +174,6 @@ logical, public ::  have_asdir             = .false. ! dataset contains asdir
 logical, public ::  have_asdif             = .false. ! dataset contains asdif
 logical, public ::  use_camiop             = .false. ! use cam generated forcing
 logical, public ::  use_3dfrc              = .false. ! use 3d forcing
-logical, public ::  isrestart              = .false. ! If this is a restart step or not
 
 ! SCAM namelist defaults
 
@@ -235,8 +184,6 @@ logical, public ::  scm_cambfb_mode        = .false. ! Use extra CAM IOP fields 
 logical, public ::  scm_use_obs_T          = .false. ! Use the SCAM-IOP observed T at each timestep instead of forecasting.
 logical, public ::  scm_force_latlon       = .false. ! force scam to use the lat lon fields specified in the namelist not closest
 character(len=32), public :: scm_iop_hgrid = ' ' ! grid of the IOP file (e.g. ne30np4) for a container model grid
-real(r8), public              ::  scm_relaxation_low      ! lowest level to apply relaxation
-real(r8), public              ::  scm_relaxation_high     ! highest level to apply relaxation
 real(r8), public              ::  scm_relax_top_p         = 0._r8       ! upper bound for scm relaxation
 real(r8), public              ::  scm_relax_bot_p         = huge(1._r8) ! lower bound for scm relaxation
 real(r8), public              ::  scm_relax_tau_sec       = 10800._r8   ! relaxation time constant (sec)
@@ -569,7 +516,7 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
 !
    integer :: NCID, status
    integer :: time_dimID, lev_dimID,  lev_varID, varid
-   integer :: i,j
+   integer :: i
    integer :: nlev
    integer :: total_levs
    integer :: u_attlen
@@ -588,9 +535,6 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    real(r8) :: pmid(plev)  ! pressure at model levels (time n)
    real(r8) :: pint(plevp) ! pressure at model interfaces (n  )
    real(r8) :: pdel(plev)  ! pdel(k)   = pint  (k+1)-pint  (k)
-   real(r8) :: weight
-   real(r8) :: tmpdata(1)
-   real(r8) :: coldata(plev)
    real(r8), allocatable :: dplevs( : )
    integer :: strt4(4),cnt4(4)
    integer :: nstep
@@ -770,13 +714,6 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    else
       if (is_first_step()) write(iulog,*)'using column value of f12vmr from boundary data as global volume mixing ratio'
    end if
-   status =  nf90_inq_varid( ncid, 'soltsi', varid   )
-   if ( status == nf90_noerr) then
-      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
-      call wrap_get_vara_realx (ncid,varid,strt4,cnt4,soltsiobs)
-   else
-      if (is_first_step()) write(iulog,*)'using column value of soltsi from boundary data as global solar tsi'
-   end if
 !=====================================================================
 !get state variables from camiop file
 
@@ -952,26 +889,6 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
          have_cnst(m) = .true.
       endif
 
-      coldata = 0._r8
-      call getinterpncdata( ncid, scmlat, scmlon, ioptimeidx, trim(cnst_name(m))//'_dqfx', &
-      have_srf, srf(1), fill_ends, scm_crm_mode, &
-      dplevs, nlev,psobs, hyam, hybm, coldata, status )
-      if ( STATUS /= NF90_NOERR ) then
-         dqfxcam(1,:,m)=0._r8
-      else
-         dqfxcam(1,:,m)=coldata(:)
-      endif
-
-      tmpdata = 0._r8
-      call getinterpncdata( ncid, scmlat, scmlon, ioptimeidx, trim(cnst_name(m))//'_alph', &
-      have_srf, srf(1), fill_ends, scm_crm_mode, &
-      dplevs, nlev,psobs, hyam, hybm, tmpdata, status )
-      if ( status /= nf90_noerr ) then
-         alphacam(m)=0._r8
-      else
-          alphacam(m)=tmpdata(1)
-      endif
-
    end do
 
 
@@ -1055,11 +972,6 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    call getinterpncdata( ncid, scmlat, scmlon, ioptimeidx, 'divu', &
       have_srf, srf(1), fill_ends, scm_crm_mode, &
       dplevs, nlev,psobs, hyam, hybm, divu, status )
-   if ( status /= nf90_noerr ) then
-      have_divu = .false.
-   else
-      have_divu = .true.
-   endif
 !
 !	read divv (optional field)
 !
@@ -1076,11 +988,6 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    call getinterpncdata( ncid, scmlat, scmlon, ioptimeidx, 'divv', &
       have_srf, srf(1), fill_ends, scm_crm_mode, &
       dplevs, nlev,psobs, hyam, hybm, divv, status )
-   if ( status /= nf90_noerr ) then
-      have_divv = .false.
-   else
-      have_divv = .true.
-   endif
 !
 !	read divt (optional field)
 !
@@ -1161,32 +1068,20 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    call getinterpncdata( ncid, scmlat, scmlon, ioptimeidx, 'divU3d', &
       have_srf, srf(1), fill_ends, scm_crm_mode, &
       dplevs, nlev,psobs, hyam, hybm, divu3d, status )
-   if ( status /= nf90_noerr ) then
-      have_divu3d = .false.
-   else
-      have_divu3d = .true.
-   endif
 
    divV3d = 0._r8
 
    call getinterpncdata( ncid, scmlat, scmlon, ioptimeidx, 'divV3d', &
       have_srf, srf(1), fill_ends, scm_crm_mode, &
       dplevs, nlev,psobs, hyam, hybm, divv3d, status )
-   if ( status /= nf90_noerr ) then
-      have_divv3d = .false.
-   else
-      have_divv3d = .true.
-   endif
 
    status = nf90_inq_varid( ncid, 'Ptend', varid   )
    if ( status /= nf90_noerr ) then
-      have_ptend = .false.
       if (masterproc) write(iulog,*) sub//':Could not find variable Ptend. Setting to zero'
       ptend = 0.0_r8
    else
       call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       status = nf90_get_var(ncid, varid, srf(1), strt4)
-      have_ptend = .true.
       ptend= srf(1)
    endif
 
@@ -1211,12 +1106,6 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
 ! Build interface vector for the specified omega profile
 ! (weighted average in pressure of specified level values)
 !
-   wfldh(:) = 0.0_r8
-
-   do k=2,plev
-      weight = (pint(k) - pmid(k-1))/(pmid(k) - pmid(k-1))
-      wfldh(k) = (1.0_r8 - weight)*wfld(k-1) + weight*wfld(k)
-   end do
 
    status = nf90_inq_varid( ncid, 'usrf', varid   )
    if ( status /= nf90_noerr ) then
@@ -1259,34 +1148,9 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    endif
 
    status = nf90_inq_varid( ncid, 'Prec', varid   )
-   if ( status /= nf90_noerr ) then
-      have_prec = .false.
-   else
+   if ( status == nf90_noerr ) then
       call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       call wrap_get_vara_realx (ncid,varid,strt4,cnt4,precobs)
-      have_prec = .true.
-   endif
-
-   q1obs = 0._r8
-
-   call getinterpncdata( ncid, scmlat, scmlon, ioptimeidx, 'Q1', &
-      .false., dummy, fill_ends, scm_crm_mode, & ! datasets don't contain Q1 at surface
-      dplevs, nlev,psobs, hyam, hybm, q1obs, status )
-   if ( status /= nf90_noerr ) then
-      have_q1 = .false.
-   else
-      have_q1 = .true.
-   endif
-
-   q1obs = 0._r8
-
-   call getinterpncdata( ncid, scmlat, scmlon, ioptimeidx, 'Q2', &
-      .false., dummy, fill_ends, scm_crm_mode, & ! datasets don't contain Q2 at surface
-      dplevs, nlev,psobs, hyam, hybm, q1obs, status )
-   if ( status /= nf90_noerr ) then
-      have_q2 = .false.
-   else
-      have_q2 = .true.
    endif
 
 !  Test for BOTH 'lhflx' and 'lh' without overwriting 'have_lhflx'.
@@ -1327,11 +1191,8 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    ! If REPLAY is used, then need to read in the global
    !   energy fixer
    status = nf90_inq_varid( ncid, 'heat_glob', varid   )
-   if (status /= nf90_noerr) then
-      have_heat_glob = .false.
-   else
+   if (status == nf90_noerr) then
       call wrap_get_vara_realx (ncid,varid,strt4,cnt4,heat_glob_scm)
-      have_heat_glob = .true.
    endif
 
 !
@@ -1364,24 +1225,6 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
       else
          call endrun(sub//':ERROR :IOP file must have both divt3d and divq3d forcing when scm_use_3dfrc is set to .true.')
       endif
-   endif
-
-   status =  nf90_inq_varid( ncid, 'beta', varid   )
-   if ( status /= nf90_noerr ) then
-      betacam = 0._r8
-   else
-      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
-      status = nf90_get_var(ncid, varid, srf(1), strt4)
-      betacam=srf(1)
-   endif
-
-   status =  nf90_inq_varid( ncid, 'fixmas', varid   )
-   if ( status /= nf90_noerr ) then
-      fixmascam=1.0_r8
-   else
-      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
-      status = nf90_get_var(ncid, varid, srf(1), strt4)
-      fixmascam=srf(1)
    endif
 
    status = nf90_close( ncid )
