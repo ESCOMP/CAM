@@ -316,17 +316,6 @@ if ($print>=2) { print "Using namelist defaults file $nl_defaults_file$eol"; }
 
 my $defaults = Build::NamelistDefaults->new($nl_defaults_file, $cfg);
 
-# SCAM on ne3np4: namelist defaults for the IOP grid (scam_iop_hgrid), se_* for ne3np4
-my $cfg_def = $cfg;
-my $se_defaults;
-my $scam_iop_hgrid = $cfg->is_valid_name('scam_iop_hgrid') ? $cfg->get('scam_iop_hgrid') : '';
-if ($cfg->get('scam') and $scam_iop_hgrid and $scam_iop_hgrid ne $cfg->get('hgrid')) {
-    $cfg_def = Build::Config->new($opts{'config'});
-    $cfg_def->set('hgrid', $scam_iop_hgrid);
-    $se_defaults = $defaults;
-    $defaults = Build::NamelistDefaults->new($nl_defaults_file, $cfg_def);
-}
-
 #-----------------------------------------------------------------------------------------------
 # Similarly to the namelist definition and defaults files, the use case file
 # may also come from the usr_src directories.  Determine the location of the
@@ -432,7 +421,7 @@ if (defined $use_case_file) {
 
     # The use case definition is contained in an xml file with the same format as the defaults file.
     # Create a new NamelistDefaults object.
-    $uc_defaults = Build::NamelistDefaults->new($use_case_file, $cfg_def);
+    $uc_defaults = Build::NamelistDefaults->new($use_case_file, $cfg);
 
     # Loop over the variables specified in the use case.
     # A defaults file may contain information for variables that are not namelist variables.
@@ -4346,7 +4335,6 @@ if ($cfg->get('scam')) {
     add_default($nl, 'scm_use_obs_uv');
     add_default($nl, 'scale_dry_air_mass');
     add_default($nl, 'scm_relaxation');
-    if ($scam_iop_hgrid) { add_default($nl, 'scm_iop_hgrid', 'val'=>"'$scam_iop_hgrid'"); }
     add_default($nl, 'scm_relax_bot_p');
     add_default($nl, 'scm_relax_top_p');
     add_default($nl, 'scm_relax_linear');
@@ -4946,11 +4934,6 @@ sub get_default_value {
 
     my $var_name    = lc(shift);   # name of namelist variable (case insensitive interface)
     my $usr_att_ref = shift;       # reference to hash containing user supplied attributes
-
-    # SCAM on ne3np4: se_* from ne3np4
-    if (defined $se_defaults and $var_name =~ /^se_/) {
-        return $se_defaults->get_value($var_name, $usr_att_ref);
-    }
 
     # Check first in the use case defaults
     if (defined $uc_defaults) {

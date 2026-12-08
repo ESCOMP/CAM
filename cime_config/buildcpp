@@ -47,14 +47,6 @@ def buildcpp(case):
         atm_grid = match.groups()[0]
         nlev = match.groups()[1]
 
-    # SCAM at an SE np4 grid: dynamics on ne3np4, namelist defaults for atm_grid
-    user_opts = cam_config_opts.split(" ")
-    scam_opts = []
-    if ("-scam" in user_opts and "-scam_iop_hgrid" not in user_opts and cam_dycore == "se"
-            and re.match(r"ne\d+np4$", atm_grid) and atm_grid != "ne3np4"):
-        scam_opts = ["-scam_iop_hgrid", atm_grid]
-        atm_grid = "ne3np4"
-
     # Need to relax this error tolerance for the SE variable resolution grids
     if atm_grid[0:3] == 'ne0':
         case.set_value("EPS_AAREA", "1.0e-04")
@@ -93,7 +85,7 @@ def buildcpp(case):
              pass
 
     # Add user options.
-    config_opts += user_opts + scam_opts
+    config_opts += cam_config_opts.split(" ")
 
     if "-cosp" in config_opts:
         config_opts += ["-cosp_libdir", os.path.join(exeroot, "atm", "obj", "cosp")]

@@ -58,7 +58,7 @@ integer          ::  iop_colidx           ! IOP column (unstructured) or longitu
 integer,  public ::  scm_lonidx, scm_latidx  ! SCAM model-grid column (unstructured: scm_lonidx)
 integer,  public ::  iop_ncol = -1          ! number of horizontal columns in the IOP file (information only)
 integer,  public ::  scm_model_ncol = -1    ! number of horizontal columns in the SCAM model grid
-! forcing grid: the grid of ncdata and bnd_topo (the IOP grid on ne3np4)
+! forcing grid: the configured grid (ncdata and bnd_topo)
 integer,  public ::  forcing_ncol = -1      ! number of horizontal columns of the forcing grid
 integer,  public ::  forcing_lonidx = -1    ! forcing-grid column (unstructured) or longitude index
 integer,  public ::  forcing_latidx = -1    ! forcing-grid column (unstructured) or latitude index
@@ -181,7 +181,6 @@ logical, public ::  scm_crm_mode           = .false. ! Use column radiation mode
 logical, public ::  scm_cambfb_mode        = .false. ! Use extra CAM IOP fields to assure bit for bit match with CAM run
 logical, public ::  scm_use_obs_T          = .false. ! Use the SCAM-IOP observed T at each timestep instead of forecasting.
 logical, public ::  scm_force_latlon       = .false. ! force scam to use the lat lon fields specified in the namelist not closest
-character(len=32), public :: scm_iop_hgrid = ' ' ! grid of the IOP file (e.g. ne30np4) when SCAM runs on ne3np4d
 real(r8), public              ::  scm_relax_top_p         = 0._r8       ! upper bound for scm relaxation
 real(r8), public              ::  scm_relax_bot_p         = huge(1._r8) ! lower bound for scm relaxation
 real(r8), public              ::  scm_relax_tau_sec       = 10800._r8   ! relaxation time constant (sec)
@@ -246,7 +245,7 @@ subroutine scam_readnl(nlfile,single_column_in,scmlat_in,scmlon_in)
        scm_use_obs_T, scm_use_obs_uv, scm_use_obs_qv, scm_use_3dfrc, &
        scm_relax_linear, scm_relax_tau_top_sec, &
        scm_relax_tau_bot_sec, scm_force_latlon, scm_relax_fincl, &
-       scm_backfill_iop_w_init, scm_iop_hgrid
+       scm_backfill_iop_w_init
 
   single_column=single_column_in
 
@@ -438,17 +437,11 @@ subroutine scm_read_iop_geometry(ncid)
 contains
 
    subroutine scm_check_iop_metadata()
-      ! warn if the CAMIOP file's ne/np differ from the forcing grid
-      integer :: ne_att, np_att, ne, np
+      ! log the resolution of the run that wrote a CAMIOP file
+      integer :: ne_att, np_att
       if (nf90_get_att(ncid, NF90_GLOBAL, 'ne', ne_att) /= NF90_NOERR) return
       if (nf90_get_att(ncid, NF90_GLOBAL, 'np', np_att) /= NF90_NOERR) return
       if (masterproc) write(iulog,*) sub//': IOP file written by a run at ne, np = ', ne_att, np_att
-      if (.not. parse_ne_np(scm_iop_hgrid, ne, np)) return
-      if ((ne /= ne_att .or. np /= np_att) .and. masterproc) then
-         write(iulog,*) sub//': WARNING: IOP file resolution ne', ne_att, 'np', np_att, &
-              ' differs from the forcing grid '//trim(scm_iop_hgrid)//'; the forcing and the case''s'
-         write(iulog,*) sub//': WARNING: input data come from different resolutions'
-      end if
    end subroutine scm_check_iop_metadata
 
    logical function iop_get_col(ncid, name, itime, x)
@@ -1480,27 +1473,6 @@ subroutine setiopupdate_init
 end subroutine setiopupdate_init
 
 
-logical function parse_ne_np(hgrid, ne, np)
-!-----------------------------------------------------------------------
-! Parse an SE GLL grid name like ne30np4.  False if hgrid is blank or not of that form.
-!-----------------------------------------------------------------------
-   character(len=*), intent(in)  :: hgrid
-   integer,          intent(out) :: ne, np
-   character(len=32) :: g
-   integer :: ios, k
-   parse_ne_np = .false.
-   ne = -1
-   np = -1
-   g = adjustl(hgrid)
-   k = index(g, 'np')
-   if (len_trim(g) == 0 .or. g(1:2) /= 'ne' .or. k < 4) return
-   read(g(3:k-1), *, iostat=ios) ne
-   if (ios /= 0) return
-   read(g(k+2:), *, iostat=ios) np
-   if (ios /= 0) return
-   parse_ne_np = .true.
-end function parse_ne_np
-
 subroutine scm_set_forcing_column(ncdata, bnd_topo)
 !-----------------------------------------------------------------------
 ! Forcing-grid column nearest the IOP column, from ncdata or else bnd_topo.
@@ -1513,15 +1485,13 @@ subroutine scm_set_forcing_column(ncdata, bnd_topo)
 
    character(len=*), parameter :: sub = 'scm_set_forcing_column'
    character(len=cl) :: fname, path
-   integer  :: ne, np, expect, ifile, fid, ierr
+   integer  :: ifile, fid, ierr
    logical  :: found
    real(r8) :: d_iop, d_frc, d_both
 
    ! search near the IOP column
    lat_req = scmlat
    lon_req = scmlon
-   expect = -1
-   if (parse_ne_np(scm_iop_hgrid, ne, np)) expect = 6*ne*ne*(np-1)*(np-1) + 2
 
    found = .false.
    do ifile = 1, 2
@@ -1535,10 +1505,6 @@ subroutine scm_set_forcing_column(ncdata, bnd_topo)
       if (found) exit
    end do
    if (.not. found) then
-      if (expect > 0) then
-         write(iulog,*) sub//': no lat/lon with ', expect, ' columns (', trim(scm_iop_hgrid), &
-              ') in ncdata or bnd_topo'
-      end if
       call endrun(sub//': cannot find the forcing-grid column (coordinates from ncdata or bnd_topo)')
    end if
 
@@ -1570,10 +1536,11 @@ contains
    subroutine find_nearest(fid, found)
       integer, intent(in)  :: fid
       logical, intent(out) :: found
-      character(len=8), parameter :: latnames(2) = (/ 'lat     ', 'lat_d   ' /)
-      character(len=8), parameter :: lonnames(2) = (/ 'lon     ', 'lon_d   ' /)
+      ! GLL coordinates (lat_d/lon_d) first
+      character(len=8), parameter :: latnames(2) = (/ 'lat_d   ', 'lat     ' /)
+      character(len=8), parameter :: lonnames(2) = (/ 'lon_d   ', 'lon     ' /)
       ! column areas: area_d, or area in radians^2
-      character(len=8), parameter :: areanames(2) = (/ 'area    ', 'area_d  ' /)
+      character(len=8), parameter :: areanames(2) = (/ 'area_d  ', 'area    ' /)
       character(len=64) :: units
       integer :: k, latid, lonid, nd, latdim, londim, nlat, nlon, ilat, ilon, areaid
       integer :: dimids(NF90_MAX_VAR_DIMS)
@@ -1598,10 +1565,6 @@ contains
          ierr = nf90_get_var(fid, lonid, lon)
          if (latdim == londim) then
             ! unstructured grid: one column dimension
-            if (expect > 0 .and. nlat /= expect) then
-               deallocate(lat, lon)
-               cycle
-            end if
             forcing_lonidx = scam_nearest_column(lat, lon, lat_req, lon_req)
             forcing_latidx = forcing_lonidx
             forcing_ncol = nlat
@@ -1620,10 +1583,6 @@ contains
             end if
          else
             ! lat-lon grid: nearest latitude and nearest longitude
-            if (expect > 0) then
-               deallocate(lat, lon)
-               cycle
-            end if
             call scam_nearest_latlon(lat, lon, lat_req, lon_req, ilat, ilon)
             forcing_latidx = ilat
             forcing_lonidx = ilon

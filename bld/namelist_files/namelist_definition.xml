@@ -6691,13 +6691,6 @@ Use the SCAM-IOP 3d forcing if true, use combination of dycore vertical advectio
 Default:False
 </entry>
 
-<entry id="scm_iop_hgrid" type="char*32" category="scam"
-       group="scam_nl" valid_values="">
-Grid of the IOP file (e.g. ne30np4) when SCAM runs on ne3np4 (configure
--scam_iop_hgrid).
-Default: blank
-</entry>
-
 <entry id="scm_force_latlon" type="logical" category="scam"
        group="scam_nl" valid_values="">
 Force scam to use the lat lon fields specified in the scam namelist not what is closest to IOP avail lat lon

@@ -98,6 +98,7 @@ public :: dyn_grid_get_colndx ! get element block/column and MPI process indices
 ! Namelist variables controlling grid writing.
 ! Read in dyn_readnl from dyn_se_inparm group.
 character(len=16),          public :: se_write_grid_file   = 'no'
+integer,                    public :: scm_se_ne            = 0    ! SCAM: se_ne of the configured grid
 character(len=shr_kind_cl), public :: se_grid_filename     = ''
 logical,                    public :: se_write_gll_corners = .false.
 
@@ -134,6 +135,7 @@ subroutine dyn_grid_init()
    use control_mod,         only: qsplit, rsplit
    use se_dyn_time_mod,     only: tstep, nsplit
    use dimensions_mod,      only: fvm_supercycling
+   use scamMod,             only: single_column
    use global_norms_mod,    only: auto_rsplit, set_global_max_normDinv
    use fvm_mod,             only: fvm_init2, fvm_init3, fvm_pg_init
    use fvm_filter_mod,      only: cslam_q_filter_geom_init
@@ -224,6 +226,8 @@ subroutine dyn_grid_init()
    do ie = 1, nelemd
       max_normDinv_loc = max(max_normDinv_loc, elem(ie)%normDinv)
    end do
+   ! SCAM: grid spacing of the configured grid
+   if (single_column) max_normDinv_loc = max_normDinv_loc * real(scm_se_ne, r8) / real(ne, r8)
    call set_global_max_normDinv(max_normDinv_loc, mpicom)
 
    ! Dynamics timestep

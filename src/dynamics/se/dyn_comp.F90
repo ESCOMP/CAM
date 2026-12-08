@@ -12,7 +12,7 @@ use cam_control_mod,        only: initial_run
 use cam_initfiles,          only: initial_file_get_id, topo_file_get_id, pertlim
 use phys_control,           only: use_gw_front, use_gw_front_igw, use_gw_movmtn
 use dyn_grid,               only: ini_grid_name, timelevel, hvcoord, edgebuf, &
-                                  ini_grid_hdim_name
+                                  ini_grid_hdim_name, scm_se_ne
 
 use cam_grid_support,       only: cam_grid_id, cam_grid_get_gcid, &
                                   cam_grid_dimensions, &
@@ -336,6 +336,11 @@ subroutine dyn_readnl(NLFileName)
    max_hypervis_courant     = se_max_hypervis_courant
    refined_mesh             = se_refined_mesh
    ne                       = se_ne
+   if (single_column) then
+      ! SCAM: the column runs on the ne3 grid
+      scm_se_ne = se_ne
+      ne        = 3
+   end if
    nsplit                   = se_nsplit
    nu                       = se_nu
    nu_div                   = se_nu_div

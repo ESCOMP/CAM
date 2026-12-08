@@ -888,8 +888,8 @@ contains
 
   !-----------------------------------------------------------------------
   !
-  ! scm_read_gridname: SCM read decomposition for a file: the IOP column for files on
-  ! the IOP grid, the model-grid column for files on the SCAM model grid.
+  ! scm_read_gridname: SCM read decomposition for a file: the forcing-grid column for
+  ! files on the configured grid, the model-grid column for files on the ne3 grid.
   !
   !-----------------------------------------------------------------------
   function scm_read_gridname(ncid, varname, dimname1) result(gname)
