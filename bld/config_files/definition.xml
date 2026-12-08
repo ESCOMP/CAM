@@ -148,10 +148,8 @@ Single column IOP
 Only supported for SE dycore.
 </entry>
 <entry id="scam_iop_hgrid" valid_values="" value="">
-Horizontal grid of the IOP file for SCAM on a different ("container") grid,
-e.g. ne30np4. CAM namelist defaults (input datasets, tunings) are then chosen
-for this grid; the se_* dynamical core settings stay those of the model grid.
-Only used with -scam. Default: blank (use the model grid).
+Grid of the IOP file (e.g. ne30np4) for SCAM on ne3np4: namelist defaults are taken
+for this grid, se_* settings for ne3np4. Default: blank (the model grid).
 </entry>
 <entry id="camiop" valid_values="0,1" value="0">
 Configure CAM to generate an IOP file that can be used to drive SCAM: 0=no, 1=yes.

@@ -316,24 +316,15 @@ if ($print>=2) { print "Using namelist defaults file $nl_defaults_file$eol"; }
 
 my $defaults = Build::NamelistDefaults->new($nl_defaults_file, $cfg);
 
-# SCAM on a "container" grid (configure -scam_iop_hgrid): the column comes from an IOP file on
-# another grid, so namelist defaults (input datasets, tunings) are taken for that grid.  The se_*
-# dynamical core settings still describe the model grid; get_default_value takes those from
-# $dyn_defaults.  $phys_hgrid replaces direct hgrid checks that select physics/chemistry inputs.
-my $cfg_def = $cfg;          # configuration used to select defaults
-my $dyn_defaults;            # model-grid defaults for se_* settings (container grid only)
-my $phys_hgrid = $cfg->get('hgrid');
+# SCAM on ne3np4: namelist defaults for the IOP grid (scam_iop_hgrid), se_* for ne3np4
+my $cfg_def = $cfg;
+my $se_defaults;
 my $scam_iop_hgrid = $cfg->is_valid_name('scam_iop_hgrid') ? $cfg->get('scam_iop_hgrid') : '';
 if ($cfg->get('scam') and $scam_iop_hgrid and $scam_iop_hgrid ne $cfg->get('hgrid')) {
     $cfg_def = Build::Config->new($opts{'config'});
     $cfg_def->set('hgrid', $scam_iop_hgrid);
-    $dyn_defaults = $defaults;
+    $se_defaults = $defaults;
     $defaults = Build::NamelistDefaults->new($nl_defaults_file, $cfg_def);
-    $phys_hgrid = $scam_iop_hgrid;
-    if ($print>=1) {
-        print "SCAM container grid: namelist defaults for IOP grid $scam_iop_hgrid," .
-              " se_* defaults for model grid " . $cfg->get('hgrid') . "$eol";
-    }
 }
 
 #-----------------------------------------------------------------------------------------------
@@ -2504,7 +2495,7 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
             %species = (%species,
                     'MTERP_bb_srf_file' => 'MTERP' );
         }
-        if ($phys_hgrid =~ /ne0np4CONUS.ne30x8/) {
+        if ($cfg->get('hgrid') =~ /ne0np4CONUS.ne30x8/) {
             %species = (%species,
                     'BIGALD_bb_srf_file' => 'BIGALD',
                     'CH3COCHO_bb_srf_file' => 'CH3COCHO',
@@ -2613,7 +2604,7 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
     if ( (($nl->get_value('modal_strat_sulfate') =~ /$TRUE/io) or ($carma eq 'trop_strat'))
          and (defined $nl->get_value('ext_frc_type')) ) {
       if ( $nl->get_value('ext_frc_type') !~ /CYCLICAL/ ) {
-        my $hgrid = $phys_hgrid;
+        my $hgrid = $cfg->get('hgrid');
         if ($hgrid =~ /1.9x2.5/) {
           %species = (%species, 'so2_volc_2deg_ext_file' => 'SO2' );
         } else {
@@ -3451,7 +3442,7 @@ if ($cfg->get('microphys') =~ /^mg/) {
 
     # tunings for micro_mg_dcs
     my $microphys = $cfg->get('microphys');
-    my $hgrid = $phys_hgrid;
+    my $hgrid = $cfg->get('hgrid');
     my $silhs = $cfg->get('silhs');
 
     my $micro_mg_dcs = '400.D-6';        # default for cam5/mg1
@@ -4956,9 +4947,9 @@ sub get_default_value {
     my $var_name    = lc(shift);   # name of namelist variable (case insensitive interface)
     my $usr_att_ref = shift;       # reference to hash containing user supplied attributes
 
-    # SCAM container grid: dynamical core (se_*) settings describe the model grid
-    if (defined $dyn_defaults and $var_name =~ /^se_/) {
-        return $dyn_defaults->get_value($var_name, $usr_att_ref);
+    # SCAM on ne3np4: se_* from ne3np4
+    if (defined $se_defaults and $var_name =~ /^se_/) {
+        return $se_defaults->get_value($var_name, $usr_att_ref);
     }
 
     # Check first in the use case defaults

@@ -6693,9 +6693,8 @@ Default:False
 
 <entry id="scm_iop_hgrid" type="char*32" category="scam"
        group="scam_nl" valid_values="">
-Horizontal grid of the IOP file (e.g. ne30np4) when SCAM runs on a different
-model grid. Set by build-namelist from configure -scam_iop_hgrid; SCAM checks
-that the IOP file has the matching number of columns.
+Grid of the IOP file (e.g. ne30np4) when SCAM runs on ne3np4 (configure
+-scam_iop_hgrid).
 Default: blank
 </entry>
 
