@@ -2319,6 +2319,17 @@ if ($chem eq 'trop_mam3') {
 # CMIP6 emissions
 if ($phys =~ /cam6/ or $phys =~ /cam7/) {
 
+    # The emissions dataset version selects which set of per-species files is used
+    # (the 'ver' attribute in namelist_defaults_cam.xml).  A use case may set
+    # emis_data_ver (e.g. 'cmip7'); the default is the CMIP6 'cam6' set.
+    # It is an error if a required species has no file for the selected version and grid.
+    my $emis_ver = get_default_value('emis_data_ver');
+    $emis_ver = 'cam6' unless ($emis_ver);
+    # Biomass burning (*_bb_srf_file) files may use a different dataset version
+    # (e.g. 'cmip7_smoothed'), set by emis_bb_data_ver; defaults to emis_data_ver.
+    my $emis_bb_ver = get_default_value('emis_bb_data_ver');
+    $emis_bb_ver = $emis_ver unless ($emis_bb_ver);
+
     # OASISS (ocean) DMS emissions
     if (!$aqua_mode and !$scam and chem_has_species($cfg, 'DMS')) {
         my $rel_filepath = get_default_value('dms_ocn_emis_file');
@@ -2362,7 +2373,9 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
                   'num_a4_oc_srf_file'  => 'num_a4',
                   'num_a4_bb_srf_file'  => 'num_a4',
                   'num_pom_bb_srf_file' => 'num_a4' );
-      if ($phys =~ /cam7/) {
+      # CMIP7 splits a1 sulfate anthro (ag/sol/was) from shipping; in CMIP6
+      # so4_a1_an and num_a1_sh both hold the combined anthro-ag-ship emissions.
+      if ($emis_ver =~ /^cmip7/) {
         %species = (%species,
                     'so4_a1_sh_srf_file'  => 'so4_a1',
                     'num_a1_an_srf_file'  => 'num_a1' );
@@ -2527,17 +2540,7 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
         }
     }
 
-    # The emissions dataset version selects which set of per-species files is used
-    # (the 'ver' attribute in namelist_defaults_cam.xml).  A use case may set
-    # emis_data_ver (e.g. 'cmip7'); the default is the CMIP6 'cam6' set.
-    # Species with no file for the selected version and grid are omitted.
-    my $emis_ver = get_default_value('emis_data_ver');
-    $emis_ver = 'cam6' unless ($emis_ver);
     my %verhash = ('ver'=>$emis_ver);
-    # Biomass burning (*_bb_srf_file) files may use a different dataset version
-    # (e.g. 'cmip7_smoothed'), set by emis_bb_data_ver; defaults to emis_data_ver.
-    my $emis_bb_ver = get_default_value('emis_bb_data_ver');
-    $emis_bb_ver = $emis_ver unless ($emis_bb_ver);
     my %bbverhash = ('ver'=>$emis_bb_ver);
     my $first = 1;
     my $pre = "";
