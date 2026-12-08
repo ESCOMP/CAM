@@ -97,6 +97,7 @@ subroutine getinterpncdata( NCID, camlat, camlon, TimeIdx, &
       write(iulog,* ) 'ERROR - extractdata.F: The input var',varName, &
          'has', var_ndims, 'dimensions'
       STATUS = -1
+      return
    endif
 
 !
