@@ -54,12 +54,9 @@ public :: scm_set_forcing_column ! find the forcing-grid column (after the namel
 real(r8), public ::  pressure_levels(plev)
 real(r8), public ::  scmlat   ! input namelist latitude for scam
 real(r8), public ::  scmlon   ! input namelist longitude for scam
-real(r8), public ::  closeioplat   ! closest iop latitude for scam
-real(r8), public ::  closeioplon   ! closest iop longitude for scam
-integer,  public ::  closeioplatidx   ! file array index of closest iop latitude for scam
-integer,  public ::  closeioplonidx   ! file array index closest iop longitude for scam
-integer,  public ::  closelatidx   ! file array index of closest iop latitude for scam
-integer,  public ::  closelonidx   ! file array index closest iop longitude for scam
+real(r8)         ::  iop_lat, iop_lon     ! IOP column (degrees)
+integer          ::  iop_colidx           ! IOP column (unstructured) or longitude index
+integer,  public ::  scm_lonidx, scm_latidx  ! SCAM model-grid column (unstructured: scm_lonidx)
 integer,  public ::  iop_ncol = -1          ! number of horizontal columns in the IOP file (information only)
 integer,  public ::  scm_model_ncol = -1    ! number of horizontal columns in the SCAM model grid
 ! Forcing grid: the grid the SCAM case was created at (--res; scm_iop_hgrid on a container
@@ -295,6 +292,7 @@ subroutine scam_readnl(nlfile,single_column_in,scmlat_in,scmlon_in)
   character(len=64) :: iop_hdims(2)   ! horizontal dims of the IOP temperature field
   integer  :: iop_nhdims
   logical  :: iop_hfound
+  integer  :: iop_latidx
 
 ! this list should include any variable that you might want to include in the namelist
   namelist /scam_nl/ iopfile, scm_iop_lhflxshflxTg, scm_iop_Tg, scm_relaxation, &
@@ -367,13 +365,13 @@ subroutine scam_readnl(nlfile,single_column_in,scmlat_in,scmlon_in)
         call scam_horiz_dims(ncid, 'T', iop_hdims, iop_nhdims, iop_hfound)
         if (.not. iop_hfound) call scam_horiz_dims(ncid, 't', iop_hdims, iop_nhdims, iop_hfound)
         if (.not. iop_hfound) call endrun('SCAM_READNL: no horizontal coordinates for T/t in the IOP file')
-        call scam_find_column(ncid, iop_hdims(1:iop_nhdims), scmlat, scmlon, closeioplat, closeioplon, &
-             closeioplatidx, closeioplonidx)
+        call scam_find_column(ncid, iop_hdims(1:iop_nhdims), scmlat, scmlon, iop_lat, iop_lon, &
+             lat_idx=iop_latidx, lon_idx=iop_colidx)
         write(iulog,*) 'SCAM_READNL: using closest IOP column to lat/lon specified in drv_in'
         write(iulog,*) '   requested lat,lon    =',scmlat,', ',scmlon
-        write(iulog,*) '   closest IOP lat,lon  =',closeioplat,', ',closeioplon
-        scmlat = closeioplat
-        scmlon = closeioplon
+        write(iulog,*) '   closest IOP lat,lon  =',iop_lat,', ',iop_lon
+        scmlat = iop_lat
+        scmlon = iop_lon
      end if
      call scm_read_iop_geometry(ncid)
 
@@ -530,7 +528,7 @@ contains
       iop_get_col = .false.
       if (nf90_inq_varid(ncid, name, vid) /= NF90_NOERR) return
       st = nf90_inquire_variable(ncid, vid, ndims=nd)
-      strt(1) = closeioplonidx
+      strt(1) = iop_colidx
       strt(2) = itime
       cnt = 1
       if (nd == 1) then
@@ -1722,14 +1720,14 @@ subroutine scm_set_forcing_column(ncdata, bnd_topo)
 
    if (masterproc) then
       if (scm_force_latlon) then      ! the IOP column was not searched for
-         closeioplat = scmlat
-         closeioplon = scmlon
+         iop_lat = scmlat
+         iop_lon = scmlon
       end if
       d_frc  = great_circle_deg(scm_req_lat, scm_req_lon, forcing_lat_deg, forcing_lon_deg)
-      d_iop  = great_circle_deg(scm_req_lat, scm_req_lon, closeioplat, closeioplon)
-      d_both = great_circle_deg(closeioplat, closeioplon, forcing_lat_deg, forcing_lon_deg)
+      d_iop  = great_circle_deg(scm_req_lat, scm_req_lon, iop_lat, iop_lon)
+      d_both = great_circle_deg(iop_lat, iop_lon, forcing_lat_deg, forcing_lon_deg)
       write(iulog,*) sub//': requested column lat, lon            = ', scm_req_lat, scm_req_lon
-      write(iulog,*) sub//': IOP column          lat, lon, dist(deg) = ', closeioplat, closeioplon, d_iop
+      write(iulog,*) sub//': IOP column          lat, lon, dist(deg) = ', iop_lat, iop_lon, d_iop
       write(iulog,*) sub//': forcing-grid column lat, lon, dist(deg) = ', &
            forcing_lat_deg, forcing_lon_deg, d_frc
       write(iulog,*) sub//': forcing grid columns, column index = ', forcing_ncol, forcing_lonidx, &

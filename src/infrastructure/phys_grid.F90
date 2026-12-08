@@ -190,7 +190,7 @@ CONTAINS
       use cam_grid_support, only: cam_grid_attribute_copy, cam_grid_attr_exists
       use shr_const_mod,    only: PI => SHR_CONST_PI
       use scamMod,          only: scmlon,scmlat,single_column
-      use scamMod,          only: closelatidx,closelonidx
+      use scamMod,          only: scm_lonidx, scm_latidx
       use scamMod,          only: scm_model_ncol, have_iop_geometry
       use scamMod,          only: forcing_ncol, forcing_lonidx, forcing_latidx
       use scamMod,          only: forcing_lat_deg, forcing_lon_deg, forcing_area
@@ -327,8 +327,13 @@ CONTAINS
             ! Copy information supplied by the dycore
             if (single_column) then
                phys_columns(col_index) = dyn_columns(scm_col_index)
-               closelonidx = phys_columns(col_index)%global_col_num
-               closelatidx = phys_columns(col_index)%global_col_num
+               if (unstructured) then
+                  scm_lonidx = phys_columns(col_index)%global_col_num
+                  scm_latidx = 1
+               else
+                  scm_lonidx = phys_columns(col_index)%coord_indices(1)
+                  scm_latidx = phys_columns(col_index)%coord_indices(2)
+               end if
                if (have_iop_geometry) then
                   ! Use the exact geometry of the IOP column (from the run
                   ! that wrote the IOP file), not the nearest model-grid point.
@@ -435,7 +440,7 @@ CONTAINS
                   if (gcol > 0) then
                     grid_map(3, index) = int(gcol, iMap)
                     if (single_column) then
-                       grid_map_scm(3, index) = closelonidx
+                       grid_map_scm(3, index) = scm_lonidx
                        grid_map_scm_iop(3, index) = forcing_lonidx
                     end if
                   end if ! else entry remains 0
@@ -445,7 +450,7 @@ CONTAINS
                   if (gcol > 0) then
                      grid_map(3, index) = int(gcol, iMap)
                      if (single_column) then
-                        grid_map_scm(3, index) = closelonidx
+                        grid_map_scm(3, index) = scm_lonidx
                         grid_map_scm_iop(3, index) = forcing_lonidx
                      end if
                   end if ! else entry remains 0
@@ -454,7 +459,7 @@ CONTAINS
                   if (gcol > 0) then
                      grid_map(4, index) = gcol
                      if (single_column) then
-                        grid_map_scm(4, index) = closelatidx
+                        grid_map_scm(4, index) = scm_latidx
                         grid_map_scm_iop(4, index) = forcing_latidx
                      end if
                   end if ! else entry remains 0
