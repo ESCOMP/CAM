@@ -121,15 +121,13 @@ contains
 
     ! Local variables
     character(len=*),   parameter             :: subname='USE_SCAM_LIMITS'
-    real(r8)                                  :: closelat, closelon
     integer                                   :: latidx,   lonidx
     integer                                   :: i
     logical                                   :: latfound
 
     use_scam_limits = single_column
     if (use_scam_limits) then
-      call scam_find_column(File, (/'lon','lat'/), scmlat, scmlon, closelat, closelon, &
-           latidx, lonidx)
+      call scam_find_column(File, (/'lon','lat'/), scmlat, scmlon, lat_idx=latidx, lon_idx=lonidx)
       if (present(dimnames)) then
         if (trim(dimnames(1)) == 'lon') then
           start(1) = lonidx

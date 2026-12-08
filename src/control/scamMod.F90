@@ -27,7 +27,7 @@ use netcdf,         only: NF90_NOERR,NF90_CLOSE,NF90_GET_VAR,NF90_INQUIRE_DIMENS
                           NF90_INQ_DIMID, NF90_INQ_VARID, NF90_NOWRITE, NF90_OPEN, &
                           NF90_GET_ATT,NF90_GLOBAL,NF90_INQUIRE_ATTRIBUTE, &
                           NF90_INQUIRE_VARIABLE, NF90_MAX_VAR_DIMS, nf90_get_var
-use scam_column_mod, only: scam_find_column, scam_horiz_dims, scam_nearest_column, &
+use scam_column_mod, only: scam_find_column, scam_horiz_dims, scam_nearest_column, scam_start_count, &
                            scam_nearest_latlon, great_circle_deg => scam_great_circle_deg
 use cam_logfile,    only: iulog
 use cam_abortutils, only: endrun
@@ -77,14 +77,6 @@ real(r8), public ::  iop_area                   ! exact column area from the IOP
 
 
 integer, parameter :: num_switches = 20
-! cache for get_start_count: the column for each IOP field (file, variable, position);
-! it depends on the field's own horizontal dimensions (ncol_d or ncol on a CAMIOP file)
-integer, parameter :: gsc_n = 256
-integer,           save :: gsc_ncached = 0
-integer,           save :: gsc_ncid(gsc_n), gsc_varid(gsc_n), gsc_latidx(gsc_n), gsc_lonidx(gsc_n)
-integer,           save :: gsc_nh(gsc_n)
-real(r8),          save :: gsc_lat(gsc_n), gsc_lon(gsc_n)
-character(len=64), save :: gsc_latdim(gsc_n), gsc_hdims(2,gsc_n)
 integer, parameter :: max_path_len = 256
 
 logical, public ::  single_column         ! Using IOP file or not
@@ -702,7 +694,7 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
          if ( is_first_step() .and. masterproc) write(iulog,*) 'Using surface pressure value from IC file if present'
       endif
    else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       status = nf90_get_var(ncid, varid, psobs, strt4)
       have_ps = .true.
    endif
@@ -713,7 +705,7 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
 
    status =  nf90_inq_varid( ncid, 'hyam', varid   )
    if ( status == nf90_noerr .and. have_ps) then
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       status = nf90_get_var(ncid, varid, hyamiop, strt4)
       status =  nf90_inq_varid( ncid, 'hybm', varid   )
       status = nf90_get_var(ncid, varid, hybmiop, strt4)
@@ -747,42 +739,42 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
 !get global vmrs from camiop file
    status =  nf90_inq_varid( ncid, 'co2vmr', varid   )
    if ( status == nf90_noerr) then
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       call wrap_get_vara_realx (ncid,varid,strt4,cnt4,co2vmrobs)
    else
       if (is_first_step()) write(iulog,*)'using column value of co2vmr from boundary data as global volume mixing ratio'
    end if
    status =  nf90_inq_varid( ncid, 'ch4vmr', varid   )
    if ( status == nf90_noerr) then
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       call wrap_get_vara_realx (ncid,varid,strt4,cnt4,ch4vmrobs)
    else
       if (is_first_step()) write(iulog,*)'using column value of ch4vmr from boundary data as global volume mixing ratio'
    end if
    status =  nf90_inq_varid( ncid, 'n2ovmr', varid   )
    if ( status == nf90_noerr) then
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       call wrap_get_vara_realx (ncid,varid,strt4,cnt4,n2ovmrobs)
    else
       if (is_first_step()) write(iulog,*)'using column value of n2ovmr from boundary data as global volume mixing ratio'
    end if
    status =  nf90_inq_varid( ncid, 'f11vmr', varid   )
    if ( status == nf90_noerr) then
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       call wrap_get_vara_realx (ncid,varid,strt4,cnt4,f11vmrobs)
    else
       if (is_first_step()) write(iulog,*)'using column value of f11vmr from boundary data as global volume mixing ratio'
    end if
    status =  nf90_inq_varid( ncid, 'f12vmr', varid   )
    if ( status == nf90_noerr) then
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       call wrap_get_vara_realx (ncid,varid,strt4,cnt4,f12vmrobs)
    else
       if (is_first_step()) write(iulog,*)'using column value of f12vmr from boundary data as global volume mixing ratio'
    end if
    status =  nf90_inq_varid( ncid, 'soltsi', varid   )
    if ( status == nf90_noerr) then
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       call wrap_get_vara_realx (ncid,varid,strt4,cnt4,soltsiobs)
    else
       if (is_first_step()) write(iulog,*)'using column value of soltsi from boundary data as global solar tsi'
@@ -794,7 +786,7 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    if ( status /= nf90_noerr ) then
       have_tsair = .false.
    else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       call wrap_get_vara_realx (ncid,varid,strt4,cnt4,tsair)
       have_tsair = .true.
    endif
@@ -841,7 +833,7 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
          tground = tobs(plev)
       endif
    else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       call wrap_get_vara_realx (ncid,varid,strt4,cnt4,tground)
       have_Tg = .true.
    endif
@@ -851,7 +843,7 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    if ( status /= nf90_noerr ) then
       have_srf = .false.
    else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       status = nf90_get_var(ncid, varid, srf(1), strt4)
       have_srf = .true.
    endif
@@ -897,7 +889,7 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    if ( status /= nf90_noerr ) then
       have_srf = .false.
    else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       status = nf90_get_var(ncid, varid, srf(1), strt4)
       have_srf = .true.
    endif
@@ -920,7 +912,7 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    if ( status /= nf90_noerr ) then
       have_srf = .false.
    else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       status = nf90_get_var(ncid, varid, srf(1), strt4)
       have_srf = .true.
    endif
@@ -940,7 +932,7 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    if ( status /= nf90_noerr ) then
       have_srf = .false.
    else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       status = nf90_get_var(ncid, varid, srf(1), strt4)
       have_srf = .true.
    endif
@@ -1056,7 +1048,7 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    if ( status /= nf90_noerr ) then
       have_srf = .false.
    else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       status = nf90_get_var(ncid, varid, srf(1), strt4)
       have_srf = .true.
    endif
@@ -1077,7 +1069,7 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    if ( status /= nf90_noerr ) then
       have_srf = .false.
    else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       status = nf90_get_var(ncid, varid, srf(1), strt4)
       have_srf = .true.
    endif
@@ -1098,7 +1090,7 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    if ( status /= nf90_noerr ) then
       have_srf = .false.
    else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       status = nf90_get_var(ncid, varid, srf(1), strt4)
       have_srf = .true.
    endif
@@ -1120,7 +1112,7 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    if ( status /= nf90_noerr ) then
       have_srf = .false.
    else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       status = nf90_get_var(ncid, varid, srf(1), strt4)
       have_srf = .true.
    endif
@@ -1149,7 +1141,7 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    if ( status /= nf90_noerr ) then
       have_srf = .false.
    else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       status = nf90_get_var(ncid, varid, srf(1), strt4)
       have_srf = .true.
    endif
@@ -1194,7 +1186,7 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
       if (masterproc) write(iulog,*) sub//':Could not find variable Ptend. Setting to zero'
       ptend = 0.0_r8
    else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       status = nf90_get_var(ncid, varid, srf(1), strt4)
       have_ptend = .true.
       ptend= srf(1)
@@ -1232,7 +1224,7 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    if ( status /= nf90_noerr ) then
       have_srf = .false.
    else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       call wrap_get_vara_realx (ncid,varid,strt4,cnt4,srf)
       have_srf = .true.
    endif
@@ -1252,7 +1244,7 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    if ( status /= nf90_noerr ) then
       have_srf = .false.
    else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       call wrap_get_vara_realx (ncid,varid,strt4,cnt4,srf)
       have_srf = .true.
    endif
@@ -1272,7 +1264,7 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    if ( status /= nf90_noerr ) then
       have_prec = .false.
    else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       call wrap_get_vara_realx (ncid,varid,strt4,cnt4,precobs)
       have_prec = .true.
    endif
@@ -1308,12 +1300,12 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
       if ( status /= nf90_noerr ) then
         have_lhflx = .false.
       else
-         call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+         call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
          call wrap_get_vara_realx (ncid,varid,strt4,cnt4,lhflxobs)
          have_lhflx = .true.
       endif
    else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       call wrap_get_vara_realx (ncid,varid,strt4,cnt4,lhflxobs)
       have_lhflx = .true.
    endif
@@ -1324,12 +1316,12 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
       if ( status /= nf90_noerr ) then
         have_shflx = .false.
       else
-         call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+         call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
         call wrap_get_vara_realx (ncid,varid,strt4,cnt4,shflxobs)
         have_shflx = .true.
       endif
    else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       call wrap_get_vara_realx (ncid,varid,strt4,cnt4,shflxobs)
       have_shflx = .true.
    endif
@@ -1380,7 +1372,7 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    if ( status /= nf90_noerr ) then
       betacam = 0._r8
    else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       status = nf90_get_var(ncid, varid, srf(1), strt4)
       betacam=srf(1)
    endif
@@ -1389,7 +1381,7 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    if ( status /= nf90_noerr ) then
       fixmascam=1.0_r8
    else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       status = nf90_get_var(ncid, varid, srf(1), strt4)
       fixmascam=srf(1)
    endif
@@ -1539,129 +1531,6 @@ subroutine scmiop_flbc_inti ( co2vmr, ch4vmr, n2ovmr, f11vmr, f12vmr )
   f12vmr=f12vmrobs(1)
 end subroutine scmiop_flbc_inti
 
-subroutine get_start_count (ncid    ,varid  ,scmlat, scmlon, timeidx, start    ,count)
-
-  !-----------------------------------------------------------------------
-  !
-  ! Purpose:
-  ! set global lower boundary conditions
-  !
-  !-----------------------------------------------------------------------
-
-  implicit none
-
-  character(len=*), parameter ::  sub = "get_start_count"
-
-!-----------------------------------------------------------------------
-  integer , intent(in)    :: ncid         ! file id
-  integer , intent(in)    :: varid        ! variable id
-  integer , intent(in)    :: TimeIdx      ! time index
-  real(r8), intent(in)    :: scmlat,scmlon! scm lat/lon
-  integer , intent(out) :: start(:),count(:)
-
-!---------------------------Local workspace-----------------------------
-  integer            :: dims_set,nlev,var_ndims
-  logical            :: usable_var
-  character(len=cl)  :: dim_name
-  integer            :: var_dimIDs( NF90_MAX_VAR_DIMS )
-  real(r8)           :: closelat,closelon
-  integer            :: latidx,lonidx,status,i
-  integer            :: ic, nh
-  logical            :: hfound
-  character(len=cl)  :: vname
-  character(len=64)  :: hdims(2), latdim
-!-----------------------------------------------------------------------
-
-   ! The column for this field, found once per file, field and position.
-   ic = 0
-   do i = 1, gsc_ncached
-      if (gsc_ncid(i) == ncid .and. gsc_varid(i) == varid .and. &
-          gsc_lat(i) == scmlat .and. gsc_lon(i) == scmlon) then
-         ic = i
-         exit
-      end if
-   end do
-   if (ic == 0) then
-      latidx = 1; lonidx = 1; latdim = ' '; nh = 0
-      status = nf90_inquire_variable(ncid, varid, name=vname)
-      call scam_horiz_dims(ncid, vname, hdims, nh, hfound)
-      if (hfound) then
-         call scam_find_column(ncid, hdims(1:nh), scmlat, scmlon, closelat, closelon, &
-              latidx, lonidx, lat_dimname=latdim)
-      end if
-      gsc_ncached = min(gsc_ncached + 1, gsc_n)
-      ic = gsc_ncached
-      gsc_ncid(ic) = ncid; gsc_varid(ic) = varid; gsc_lat(ic) = scmlat; gsc_lon(ic) = scmlon
-      gsc_latidx(ic) = latidx; gsc_lonidx(ic) = lonidx; gsc_nh(ic) = nh
-      gsc_hdims(:,ic) = hdims; gsc_latdim(ic) = latdim
-   end if
-   latidx = gsc_latidx(ic)
-   lonidx = gsc_lonidx(ic)
-   nh     = gsc_nh(ic)
-   hdims  = gsc_hdims(:,ic)
-   latdim = gsc_latdim(ic)
-
-   STATUS = NF90_INQUIRE_VARIABLE( NCID, varID, ndims=var_ndims )
-!
-!     surface variables
-!
-   if ( var_ndims == 0 ) then
-      call endrun(sub//':ERROR: var_ndims is 0 for varid:',varid)
-   endif
-
-   STATUS = NF90_INQUIRE_VARIABLE( NCID, varID, dimids=var_dimIDs)
-   if ( STATUS /= NF90_NOERR ) then
-      write(iulog,* ) sub//'ERROR - Cant get dimension IDs for varid', varid
-      call endrun(sub//':ERROR: Cant get dimension IDs for varid',varid)
-   endif
-!
-!     Initialize the start and count arrays
-!
-   dims_set = 0
-   nlev = 1
-   do i =  var_ndims, 1, -1
-
-      usable_var = .false.
-      STATUS = NF90_INQUIRE_DIMENSION( NCID, var_dimIDs( i ), dim_name )
-
-      ! horizontal dimensions: the latitude dimension of a structured grid gets
-      ! latIdx, any other (longitude, or an unstructured column) gets lonIdx
-      if ( nh == 2 .and. trim(dim_name) == trim(latdim) ) then
-         start( i ) =  latIdx
-         count( i ) = 1           ! Extract a single value
-         dims_set = dims_set + 1
-         usable_var = .true.
-      else if ( nh >= 1 .and. any(hdims(1:nh) == dim_name) ) then
-         start( i ) = lonIdx
-         count( i ) = 1           ! Extract a single value
-         dims_set = dims_set + 1
-         usable_var = .true.
-      endif
-
-      if ( trim(dim_name) == 'lev' ) then
-         STATUS = NF90_INQUIRE_DIMENSION( NCID, var_dimIDs( i ), len=nlev )
-         start( i ) = 1
-         count( i ) = nlev       ! Extract all levels
-         dims_set = dims_set + 1
-         usable_var = .true.
-      endif
-
-      if ( trim(dim_name) == 'ilev' ) then
-         STATUS = NF90_INQUIRE_DIMENSION( NCID, var_dimIDs( i ), len=nlev )
-         start( i ) = 1
-         count( i ) = nlev        ! Extract all levels
-         dims_set = dims_set + 1
-         usable_var = .true.
-      endif
-
-      if ( trim(dim_name) == 'time' .OR. trim(dim_name) == 'tsec' ) then
-         start( i ) = TimeIdx
-         count( i ) = 1           ! Extract a single value
-         dims_set = dims_set + 1
-         usable_var = .true.
-      endif
-   end do
- end subroutine get_start_count
 
 !=========================================================================
 subroutine setiopupdate_init

@@ -36,6 +36,7 @@ module scam_column_mod
    public :: scam_nearest_column   ! nearest point of an unstructured grid (coordinate arrays)
    public :: scam_nearest_latlon   ! nearest latitude and longitude of a lat-lon grid
    public :: scam_great_circle_deg ! great-circle distance in degrees
+   public :: scam_start_count      ! netCDF start/count of a field's column
 
    interface scam_find_column
       module procedure find_column_nc
@@ -58,6 +59,16 @@ module scam_column_mod
       integer,                allocatable :: kind(:)     ! KIND_NONE/LAT/LON
       logical,                allocatable :: radians(:)  ! values in radians
    end type coord_meta_t
+
+   ! columns found by scam_start_count, per file, field and target point
+   type column_t
+      integer  :: ncid = -1, varid = -1, latidx = 1, lonidx = 1, nh = 0
+      real(r8) :: lat = 0._r8, lon = 0._r8
+      character(len=namelen) :: hdims(2) = ' ', latdim = ' '
+   end type column_t
+   integer, parameter :: ncolumns = 1024
+   type(column_t) :: columns(0:ncolumns)   ! entry 0: lookups past the end of the list
+   integer        :: ncolumns_used = 0
 
 !===============================================================================
 contains
@@ -251,6 +262,73 @@ contains
       end if
    end subroutine finish
 
+   subroutine scam_start_count(ncid, varid, tlat, tlon, timeidx, start, count, nlev, ok)
+      ! netCDF start/count for the column of varid nearest (tlat, tlon): all levels, one time
+      use netcdf, only: nf90_inquire_variable, nf90_inquire_dimension, nf90_max_var_dims
+      integer,           intent(in)  :: ncid, varid, timeidx
+      real(r8),          intent(in)  :: tlat, tlon
+      integer,           intent(out) :: start(:), count(:)
+      integer, optional, intent(out) :: nlev   ! levels of the field (1 if none)
+      logical, optional, intent(out) :: ok     ! every dimension recognized
+      integer :: ic, i, nd, n, st, dimids(nf90_max_var_dims)
+      logical :: known
+      character(len=namelen) :: vname, dname
+      st = nf90_inquire_variable(ncid, varid, name=vname, ndims=nd, dimids=dimids)
+      if (nd == 0) call endrun('scam_start_count: '//trim(vname)//' has no dimensions')
+      ic = column_of(ncid, varid, vname, tlat, tlon)
+      start = 1; count = 1
+      if (present(nlev)) nlev = 1
+      if (present(ok)) ok = .true.
+      do i = 1, nd
+         st = nf90_inquire_dimension(ncid, dimids(i), name=dname, len=n)
+         known = .true.
+         if (columns(ic)%nh == 2 .and. dname == columns(ic)%latdim) then
+            start(i) = columns(ic)%latidx
+         else if (any(columns(ic)%hdims(1:columns(ic)%nh) == dname)) then
+            start(i) = columns(ic)%lonidx
+         else if (dname == 'lev' .or. dname == 'ilev') then
+            count(i) = n
+            if (present(nlev)) nlev = n
+         else if (dname == 'time' .or. dname == 'tsec') then
+            start(i) = timeidx
+         else
+            known = .false.
+         end if
+         if (present(ok)) ok = ok .and. known
+      end do
+   end subroutine scam_start_count
+
+   integer function column_of(ncid, varid, vname, tlat, tlon)
+      ! entry in columns(:) for this file, field and point; searched once
+      integer,          intent(in) :: ncid, varid
+      character(len=*), intent(in) :: vname
+      real(r8),         intent(in) :: tlat, tlon
+      integer :: i
+      logical :: found
+      do i = 1, ncolumns_used
+         if (columns(i)%ncid == ncid .and. columns(i)%varid == varid .and. &
+             columns(i)%lat == tlat .and. columns(i)%lon == tlon) then
+            column_of = i
+            return
+         end if
+      end do
+      if (ncolumns_used < ncolumns) then
+         ncolumns_used = ncolumns_used + 1
+         column_of = ncolumns_used
+      else
+         column_of = 0
+      end if
+      columns(column_of) = column_t(ncid=ncid, varid=varid, lat=tlat, lon=tlon)
+      call horiz_dims_nc(ncid, vname, columns(column_of)%hdims, columns(column_of)%nh, found)
+      if (found) then
+         call find_column_nc(ncid, columns(column_of)%hdims(1:columns(column_of)%nh), tlat, &
+              tlon, lat_idx=columns(column_of)%latidx, lon_idx=columns(column_of)%lonidx, &
+              lat_dimname=columns(column_of)%latdim)
+      else
+         columns(column_of)%nh = 0
+      end if
+   end function column_of
+
    !============================================================================
    ! netCDF interface
    !============================================================================
@@ -298,7 +376,7 @@ contains
       integer,                    intent(in)  :: ncid         ! netCDF file id
       character(len=*),           intent(in)  :: dimnames(:)  ! horizontal dims of the field
       real(r8),                   intent(in)  :: target_lat, target_lon
-      real(r8),                   intent(out) :: close_lat, close_lon
+      real(r8),         optional, intent(out) :: close_lat, close_lon
       integer,                    intent(out) :: lat_idx, lon_idx
       logical,          optional, intent(out) :: found
       character(len=*), optional, intent(out) :: lat_dimname, lon_dimname
@@ -306,6 +384,7 @@ contains
       real(r8), allocatable :: lat_vals(:), lon_vals(:)
       integer :: ilat_var, ilon_var
       logical :: ok
+      real(r8) :: clat, clon
       character(len=namelen) :: latdim, londim
       call meta_nc(ncid, meta)
       call coord_vars_for(meta, dimnames, ilat_var, ilon_var, latdim, londim)
@@ -313,8 +392,10 @@ contains
       if (ilat_var > 0 .and. ilon_var > 0) then
          call read_nc(ncid, meta, ilat_var, lat_vals)
          call read_nc(ncid, meta, ilon_var, lon_vals)
-         call search(dimnames, lat_vals, lon_vals, target_lat, target_lon, close_lat, &
-              close_lon, lat_idx, lon_idx, ok)
+         call search(dimnames, lat_vals, lon_vals, target_lat, target_lon, clat, clon, &
+              lat_idx, lon_idx, ok)
+         if (present(close_lat)) close_lat = clat
+         if (present(close_lon)) close_lon = clon
       end if
       if (present(lat_dimname)) lat_dimname = latdim
       if (present(lon_dimname)) lon_dimname = londim
@@ -399,7 +480,7 @@ contains
       type(file_desc_t),          intent(inout) :: file
       character(len=*),           intent(in)    :: dimnames(:)
       real(r8),                   intent(in)    :: target_lat, target_lon
-      real(r8),                   intent(out)   :: close_lat, close_lon
+      real(r8),         optional, intent(out)   :: close_lat, close_lon
       integer,                    intent(out)   :: lat_idx, lon_idx
       logical,          optional, intent(out)   :: found
       character(len=*), optional, intent(out)   :: lat_dimname, lon_dimname
@@ -407,6 +488,7 @@ contains
       real(r8), allocatable :: lat_vals(:), lon_vals(:)
       integer :: ilat_var, ilon_var
       logical :: ok
+      real(r8) :: clat, clon
       character(len=namelen) :: latdim, londim
       call meta_pio(file, meta)
       call coord_vars_for(meta, dimnames, ilat_var, ilon_var, latdim, londim)
@@ -414,8 +496,10 @@ contains
       if (ilat_var > 0 .and. ilon_var > 0) then
          call read_pio(file, meta, ilat_var, lat_vals)
          call read_pio(file, meta, ilon_var, lon_vals)
-         call search(dimnames, lat_vals, lon_vals, target_lat, target_lon, close_lat, &
-              close_lon, lat_idx, lon_idx, ok)
+         call search(dimnames, lat_vals, lon_vals, target_lat, target_lon, clat, clon, &
+              lat_idx, lon_idx, ok)
+         if (present(close_lat)) close_lat = clat
+         if (present(close_lon)) close_lon = clon
       end if
       if (present(lat_dimname)) lat_dimname = latdim
       if (present(lon_dimname)) lon_dimname = londim

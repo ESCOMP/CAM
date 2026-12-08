@@ -294,7 +294,6 @@ contains
     character(len=max_hcoordname_len) :: vargridname ! Name of variable's grid
 
     ! For SCAM
-    real(r8)                  :: closelat, closelon
     integer                   :: lonidx, latidx
 
     nullify(iodesc)
@@ -396,7 +395,7 @@ contains
           strt(1) = dim1b
           strt(2) = dim2b
           cnt = arraydimsize
-          call scam_find_column(ncid, (/'lon','lat'/), scmlat, scmlon, closelat, closelon, latidx, lonidx)
+          call scam_find_column(ncid, (/'lon','lat'/), scmlat, scmlon, lat_idx=latidx, lon_idx=lonidx)
           if (trim(field_dnames(1)) == 'lon') then
             strt(1) = lonidx
           else
@@ -713,7 +712,6 @@ contains
     character(len=max_hcoordname_len) :: vargridname ! Name of variable's grid
 
     ! For SCAM
-    real(r8)                  :: closelat, closelon
     integer                   :: lonidx, latidx
 
     nullify(iodesc)
@@ -829,7 +827,7 @@ contains
           strt(2) = dim2b
           strt(3) = dim3b
           cnt = arraydimsize
-          call scam_find_column(ncid, (/'lon','lat'/), scmlat, scmlon, closelat, closelon, latidx, lonidx)
+          call scam_find_column(ncid, (/'lon','lat'/), scmlat, scmlon, lat_idx=latidx, lon_idx=lonidx)
           if (trim(field_dnames(1)) == 'lon') then
             strt(1) = lonidx
           else

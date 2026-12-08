@@ -691,7 +691,6 @@ contains
     !-------------------------------------------------------------------------------------
     ! 	... local variables
     !-------------------------------------------------------------------------------------
-    real(r8) :: closelat,closelon
     integer :: latidx,lonidx
 
     integer, parameter           :: veg_ext = 20
@@ -730,7 +729,7 @@ contains
     if (single_column) then
        if (scm_cambfb_mode) then
           piofile => initial_file_get_id()
-          call scam_find_column(piofile, (/'lon','lat'/), scmlat, scmlon, closelat, closelon, latidx, lonidx)
+          call scam_find_column(piofile, (/'lon','lat'/), scmlat, scmlon, lat_idx=latidx, lon_idx=lonidx)
           ploniop=size(loniop)
           platiop=size(latiop)
        else
