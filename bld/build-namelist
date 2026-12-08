@@ -2351,7 +2351,8 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
 
     my %species = ('so2_an_srf_file'     => 'SO2',
                    'so2_bb_srf_file'     => 'SO2');
-    if ($phys =~ /cam6/) {
+    # CMIP6-only files (no CMIP7 equivalent)
+    if ($emis_ver !~ /^cmip7/) {
       %species = (%species,
                   'dms_bb_srf_file'     => 'DMS',
                   'so2_ag_sh_file'      => 'SO2' );
@@ -2435,7 +2436,7 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
                     'CO_bb_srf_file' => 'CO',
                     'CH2O_an_srf_file' => 'CH2O',
                     'CH2O_bb_srf_file' => 'CH2O' );
-        if ($phys =~ /cam6/) {
+        if ($emis_ver !~ /^cmip7/) {
             %species = (%species,
                         'CO_ot_srf_file' => 'CO' );
         }
@@ -2490,7 +2491,7 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
                     'TOLUENE_bb_srf_file' => 'TOLUENE',
                     'XYLENES_an_srf_file' => 'XYLENES',
                     'XYLENES_bb_srf_file' => 'XYLENES' ) ;
-            if ($phys =~ /cam6/) {
+            if ($emis_ver !~ /^cmip7/) {
                 %species = (%species,
                     'CH3CN_an_srf_file' => 'CH3CN',
                     'CH3CN_bb_srf_file' => 'CH3CN',
