@@ -55,9 +55,7 @@ real(r8), public ::  scmlat   ! input namelist latitude for scam
 real(r8), public ::  scmlon   ! input namelist longitude for scam
 real(r8)         ::  iop_lat, iop_lon     ! IOP column (degrees)
 integer          ::  iop_colidx           ! IOP column (unstructured) or longitude index
-integer,  public ::  scm_lonidx, scm_latidx  ! SCAM model-grid column (unstructured: scm_lonidx)
 integer,  public ::  iop_ncol = -1          ! number of horizontal columns in the IOP file (information only)
-integer,  public ::  scm_model_ncol = -1    ! number of horizontal columns in the SCAM model grid
 ! forcing grid: the configured grid (ncdata and bnd_topo)
 integer,  public ::  forcing_ncol = -1      ! number of horizontal columns of the forcing grid
 integer,  public ::  forcing_lonidx = -1    ! forcing-grid column (unstructured) or longitude index

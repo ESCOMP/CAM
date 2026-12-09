@@ -64,7 +64,6 @@ module phys_grid
    ! The identifier for the physics grid
    integer, parameter, public          :: phys_decomp = 100
    integer, parameter, public          :: phys_decomp_scm = 200
-   integer, parameter, public          :: phys_decomp_scm_iop = 201
 
    !! PUBLIC TYPES
 
@@ -190,9 +189,8 @@ CONTAINS
       use cam_grid_support, only: cam_grid_attribute_copy, cam_grid_attr_exists
       use shr_const_mod,    only: PI => SHR_CONST_PI
       use scamMod,          only: scmlon,scmlat,single_column
-      use scamMod,          only: scm_lonidx, scm_latidx
-      use scamMod,          only: scm_model_ncol, have_iop_geometry
-      use scamMod,          only: forcing_ncol, forcing_lonidx, forcing_latidx
+      use scamMod,          only: have_iop_geometry
+      use scamMod,          only: forcing_ncol, forcing_lonidx
       use scamMod,          only: forcing_lat_deg, forcing_lon_deg, forcing_area
       use scamMod,          only: iop_lat_rad, iop_lon_rad, iop_area
 
@@ -208,7 +206,6 @@ CONTAINS
       real(r8)                            :: lonmin, latmin
       integer(iMap),          pointer     :: grid_map(:,:)
       integer(iMap),          pointer     :: grid_map_scm(:,:)
-      integer(iMap),          pointer     :: grid_map_scm_iop(:,:)
       integer(iMap),          allocatable :: coord_map(:)
       type(horiz_coord_t),    pointer     :: lat_coord
       type(horiz_coord_t),    pointer     :: lon_coord
@@ -225,15 +222,12 @@ CONTAINS
       real(r8),               parameter   :: rarea_sphere = 1.0_r8 / (4.0_r8*PI)
       real (r8),              allocatable :: dynlats(:),dynlons(:),pos_dynlons(:)
       real (r8)                           :: pos_scmlon,minpoint,testpoint
-      integer                             :: scm_col_index, i, num_lev
+      integer                             :: scm_col_index, model_ncol, i, num_lev
 
       nullify(lonvals)
       nullify(latvals)
       nullify(grid_map)
-      if (single_column) then
-         nullify(grid_map_scm)
-         nullify(grid_map_scm_iop)
-      end if
+      if (single_column) nullify(grid_map_scm)
       nullify(lat_coord)
       nullify(lon_coord)
       nullify(area_d)
@@ -272,12 +266,7 @@ CONTAINS
                endif
             enddo
          end if
-         ! size of the SCAM model grid, to tell its files from forcing-grid files
-         scm_model_ncol = hdim1_d * hdim2_d
-         if (masterproc) then
-            write(iulog,*) subname//'SCAM model grid columns = ', scm_model_ncol, &
-                 ', forcing grid columns = ', forcing_ncol
-         end if
+         model_ncol = hdim1_d * hdim2_d
          hdim1_d = 1
          hdim2_d = 1
          phys_columns_on_task = 1
@@ -326,13 +315,6 @@ CONTAINS
             ! Copy information supplied by the dycore
             if (single_column) then
                phys_columns(col_index) = dyn_columns(scm_col_index)
-               if (unstructured) then
-                  scm_lonidx = phys_columns(col_index)%global_col_num
-                  scm_latidx = 1
-               else
-                  scm_lonidx = phys_columns(col_index)%coord_indices(1)
-                  scm_latidx = phys_columns(col_index)%coord_indices(2)
-               end if
                if (have_iop_geometry) then
                   ! exact geometry of the IOP column
                   phys_columns(col_index)%lat_rad = iop_lat_rad
@@ -342,7 +324,7 @@ CONTAINS
                   phys_columns(col_index)%lon_deg = iop_lon_rad * (180.0_r8 / PI)
                   phys_columns(col_index)%area    = iop_area
                   phys_columns(col_index)%weight  = iop_area
-               else if (forcing_ncol /= scm_model_ncol) then
+               else if (forcing_ncol /= model_ncol) then
                   ! ne3np4 without IOP geometry: the forcing-grid column
                   phys_columns(col_index)%lat_deg = forcing_lat_deg
                   phys_columns(col_index)%lon_deg = forcing_lon_deg
@@ -380,22 +362,13 @@ CONTAINS
       ! unstructured
       if (unstructured) then
          allocate(grid_map(3, pcols * (endchunk - begchunk + 1)))
-         if (single_column) then
-            allocate(grid_map_scm(3, pcols * (endchunk - begchunk + 1)))
-            allocate(grid_map_scm_iop(3, pcols * (endchunk - begchunk + 1)))
-         end if
+         if (single_column) allocate(grid_map_scm(3, pcols * (endchunk - begchunk + 1)))
       else
          allocate(grid_map(4, pcols * (endchunk - begchunk + 1)))
-         if (single_column) then
-            allocate(grid_map_scm(4, pcols * (endchunk - begchunk + 1)))
-            allocate(grid_map_scm_iop(4, pcols * (endchunk - begchunk + 1)))
-         end if
+         if (single_column) call endrun(subname//'SCAM requires an unstructured physics grid')
       end if
       grid_map = 0_iMap
-      if (single_column) then
-         grid_map_scm = 0_iMap
-         grid_map_scm_iop = 0_iMap
-      end if
+      if (single_column) grid_map_scm = 0_iMap
       allocate(latvals(size(grid_map, 2)))
       allocate(lonvals(size(grid_map, 2)))
 
@@ -426,37 +399,24 @@ CONTAINS
             if (single_column) then
                grid_map_scm(1, index) = int(icol, iMap)
                grid_map_scm(2, index) = int(ichnk, iMap)
-               grid_map_scm_iop(1, index) = int(icol, iMap)
-               grid_map_scm_iop(2, index) = int(ichnk, iMap)
             end if
             if (icol <= ncol) then
                if (unstructured) then
                   gcol = phys_columns(col_index)%global_col_num
                   if (gcol > 0) then
                     grid_map(3, index) = int(gcol, iMap)
-                    if (single_column) then
-                       grid_map_scm(3, index) = scm_lonidx
-                       grid_map_scm_iop(3, index) = forcing_lonidx
-                    end if
+                    if (single_column) grid_map_scm(3, index) = forcing_lonidx
                   end if ! else entry remains 0
                else
                   ! lon
                   gcol = phys_columns(col_index)%coord_indices(1)
                   if (gcol > 0) then
                      grid_map(3, index) = int(gcol, iMap)
-                     if (single_column) then
-                        grid_map_scm(3, index) = scm_lonidx
-                        grid_map_scm_iop(3, index) = forcing_lonidx
-                     end if
                   end if ! else entry remains 0
                   ! lat
                   gcol = phys_columns(col_index)%coord_indices(2)
                   if (gcol > 0) then
                      grid_map(4, index) = gcol
-                     if (single_column) then
-                        grid_map_scm(4, index) = scm_latidx
-                        grid_map_scm_iop(4, index) = forcing_latidx
-                     end if
                   end if ! else entry remains 0
                end if
             end if ! Else entry remains 0
@@ -509,12 +469,8 @@ CONTAINS
       end if
       call cam_grid_register('physgrid', phys_decomp, lat_coord, lon_coord,   &
            grid_map, unstruct=unstructured, block_indexed=.true.)
-      if (single_column) then
-         call cam_grid_register('physgrid_scm', phys_decomp_scm, lat_coord, lon_coord,   &
-              grid_map_scm, unstruct=unstructured, block_indexed=.true.)
-         call cam_grid_register('physgrid_scm_iop', phys_decomp_scm_iop, lat_coord, lon_coord,   &
-              grid_map_scm_iop, unstruct=unstructured, block_indexed=.true.)
-      end if
+      if (single_column) call cam_grid_register('physgrid_scm', phys_decomp_scm, lat_coord, lon_coord,   &
+           grid_map_scm, unstruct=unstructured, block_indexed=.true.)
       ! Copy required attributes from the dynamics array
       nullify(copy_attributes)
       call physgrid_copy_attributes_d(copy_gridname, copy_attributes)
