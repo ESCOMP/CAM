@@ -146,7 +146,6 @@
       <value compset="CAM60%CVBSX">-chem trop_strat_mam5_vbsext</value>
       <value compset="CAM60%CT2S1">-chem trop_strat_mam5_t2s1</value>
       <value compset="CAM.*%CT4S2">-chem trop_strat_mam5_t4s2 -waccm_phys</value>
-      <value compset="CAM.*%CSO">-chem ghg_mam4</value>
       <value compset="CAM.*WA%CSO">-chem waccm_sc_mam4</value>
       <value compset="CAM.*%CT0MA">-chem waccm_ma_mam5</value>
       <value compset="CAM.*%CT1MA">-chem waccm_tsmlt_mam5</value>
@@ -300,12 +299,13 @@
       <value compset="HIST_CAM40%WCMD"   >waccm_ma_hist_cam4</value>
       <value compset="HIST_CAM60%WSLH"   >waccm_tsmlt_hist_cam6_slh</value>
       <value compset="HIST_CAM60%CSLH"   >hist_trop_strat_cam6_slh</value>
-      <value compset="HIST_CAM70%WA%CT">waccm_ma_hist_cam7</value>
-      <value compset="HIST_CAM70%WA%CSO">waccm_sc_hist_cam7</value>
-      <value compset="HIST_CAM70%WX">waccm_ma_hist_cam7</value>
-      <value compset="HIST_CAM.*CT1S">hist_trop_strat_vbs_cam6</value>
-      <value compset="HIST_CAM7.*CT4S2">hist_trop_strat_t4s_cam7</value>
-      <value compset="1850_CAM7.*CT4S2">1850_trop_strat_t4s_cam7</value>
+      <value compset="HIST_CAM70%WA%CT"  >waccm_ma_hist_cam7</value>
+      <value compset="HIST_CAM70%WA%CSO" >waccm_sc_hist_cam7</value>
+      <value compset="HIST_CAM70%WX"     >waccm_ma_hist_cam7</value>
+      <value compset="HIST_CAM6.*CT1S"   >hist_trop_strat_vbs_cam6</value>
+      <value compset="HIST_CAM7.*CT1S"   >camchem_t1_hist_cam7</value>
+      <value compset="HIST_CAM7.*CT4S2"  >camchem_t4_hist_cam7</value>
+      <value compset="1850_CAM7.*CT4S2"  >camchem_t4_1850_cam7</value>
       <value compset="HIST_CAM60%.*CT[12]S1%NUDG">hist_trop_strat_nudged_cam6</value>
       <value compset="HIST_CAM60%CSLH%NUDG">hist_trop_strat_nudged_cam6_slh</value>
       <value compset="HIST_CAM60%WSLH%NUDG">waccm_tsmlt_nudged_cam6_slh</value>
