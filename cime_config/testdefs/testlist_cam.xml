@@ -2766,4 +2766,97 @@
     </options>
   </test>
 
+  <test compset="F2000climo_SROF" grid="ne3_ne3_mg37" name="SCT_D_Ln9" testmods="cam/scm_prep_F_ne3_ocean">
+    <machines>
+      <machine name="derecho" compiler="intel" category="test_scam"/>
+      <machine name="izumi" compiler="gnu" category="test_scam"/>
+    </machines>
+    <options>
+      <option name="wallclock"> 00:30:00 </option>
+    </options>
+  </test>
+  <test compset="F2000climo_SROF" grid="ne3_ne3_mg37" name="SCT_D_Ln9" testmods="cam/scm_prep_F_ne3_land">
+    <machines>
+      <machine name="derecho" compiler="intel" category="test_scam"/>
+      <machine name="izumi" compiler="gnu" category="test_scam"/>
+    </machines>
+    <options>
+      <option name="wallclock"> 00:30:00 </option>
+    </options>
+  </test>
+  <test compset="F2000climo_SROF" grid="ne3_ne3_mg37" name="SCT_D_Ln9" testmods="cam/scm_prep_F_ne3_coast">
+    <machines>
+      <machine name="derecho" compiler="intel" category="test_scam"/>
+      <machine name="izumi" compiler="gnu" category="test_scam"/>
+    </machines>
+    <options>
+      <option name="wallclock"> 00:30:00 </option>
+    </options>
+  </test>
+  <test compset="F2000climo_SROF" grid="ne3_ne3_mg37" name="SCT_D_Ln9" testmods="cam/scm_prep_F_ne3_ice_canada">
+    <machines>
+      <machine name="derecho" compiler="intel" category="test_scam"/>
+      <machine name="izumi" compiler="gnu" category="test_scam"/>
+    </machines>
+    <options>
+      <option name="wallclock"> 00:30:00 </option>
+    </options>
+  </test>
+  <test compset="F2000climo_SROF" grid="ne3_ne3_mg37" name="SCT_D_Ln9" testmods="cam/scm_prep_F_ne3_ice_greenland">
+    <machines>
+      <machine name="derecho" compiler="intel" category="test_scam"/>
+      <machine name="izumi" compiler="gnu" category="test_scam"/>
+    </machines>
+    <options>
+      <option name="wallclock"> 00:30:00 </option>
+    </options>
+  </test>
+  <test compset="F2000climo_SROF" grid="ne30_ne30_mg17" name="SCT_D_Ln9" testmods="cam/scm_prep_F_ne30_nauru">
+    <machines>
+      <machine name="derecho" compiler="intel" category="test_scam"/>
+    </machines>
+    <options>
+      <option name="wallclock"> 00:30:00 </option>
+    </options>
+  </test>
+  <test compset="F2000climo_SROF" grid="ne30_ne30_mg17" name="SCT_D_Ln9" testmods="cam/scm_prep_F_ne30_manus">
+    <machines>
+      <machine name="derecho" compiler="intel" category="test_scam"/>
+    </machines>
+    <options>
+      <option name="wallclock"> 00:30:00 </option>
+    </options>
+  </test>
+  <test compset="F2000climo_SROF" grid="ne30_ne30_mg17" name="SCT_D_Ln9" testmods="cam/scm_prep_F_ne30_sgp">
+    <machines>
+      <machine name="derecho" compiler="intel" category="test_scam"/>
+    </machines>
+    <options>
+      <option name="wallclock"> 00:30:00 </option>
+    </options>
+  </test>
+  <test compset="F2000climo_SROF" grid="ne30_ne30_mg17" name="SCT_D_Ln9" testmods="cam/scm_prep_F_ne30_nsa">
+    <machines>
+      <machine name="derecho" compiler="intel" category="test_scam"/>
+    </machines>
+    <options>
+      <option name="wallclock"> 00:30:00 </option>
+    </options>
+  </test>
+  <test compset="QPC6" grid="ne30_ne30_mg17" name="SCT_D_Ln7" testmods="cam/scm_prep_c6">
+    <machines>
+      <machine name="derecho" compiler="intel" category="test_scam"/>
+    </machines>
+    <options>
+      <option name="wallclock"> 00:30:00 </option>
+    </options>
+  </test>
+  <test compset="FSCAMARM97" grid="ne3_ne3_mg37" name="ERS_Ln9">
+    <machines>
+      <machine name="derecho" compiler="intel" category="test_scam"/>
+    </machines>
+    <options>
+      <option name="wallclock"> 00:30:00 </option>
+    </options>
+  </test>
 </testlist>

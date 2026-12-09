@@ -1,0 +1,5 @@
+./xmlchange -append CAM_CONFIG_OPTS="-debug"
+./xmlchange ROF_NCPL=\$ATM_NCPL
+./xmlchange GLC_NCPL=\$ATM_NCPL
+./xmlchange RUN_STARTDATE="2002-01-01"
+./xmlchange CAM_NML_USE_CASE=UNSET
