@@ -1,4 +1,111 @@
+===============================================================
 
+Tag name: cam6_4_228
+Originator(s): fvitt
+Date: 9 Dec 2026
+One-line Summary: Namlist defaults for CAM7-Chem and WACCM7(X) compsets
+Github PR URL: https://github.com/ESCOMP/CAM/pull/1783
+
+Purpose of changes (include the issue number and title text for each relevant GitHub issue):
+
+ Set default chemistry namelist settings for CAM7 compsets
+ (issue #1782 -- Namelist updates for chemistry and WACCM compsets)
+  - CMIP7 emissions in CAM7-Chem and WACCM7(X) compsets
+  - f09 CMIP7 emissions for CAM7 compsets on non-ne30pg3 grids
+  - climatological O3 column above the low-top CAM7-Chem (LTt1s compset)
+  - set long-lived species concentrations at upper boundary of low-top CAM7-Chem (LTt1s compset)
+
+Describe any changes made to build system: N/A
+
+Describe any changes made to the namelist: see list above
+
+List any changes to the defaults for the boundary datasets: N/A
+
+Describe any substantial timing or memory changes: N/A
+
+Code reviewed by: cacraigucar, jimmielin
+
+List all files eliminated:
+D       bld/namelist_files/use_cases/1850_trop_strat_t4s_cam7.xml
+D       bld/namelist_files/use_cases/hist_trop_strat_t4s_cam7.xml
+ - replaced by camchem_*cam7.xml use case files
+
+List all files added and what they do:
+A       bld/namelist_files/use_cases/camchem_t1_hist_cam7.xml
+A       bld/namelist_files/use_cases/camchem_t4_1850_cam7.xml
+A       bld/namelist_files/use_cases/camchem_t4_hist_cam7.xml
+ - for cam-chem compsets
+
+List all existing files that have been modified, and describe the changes:
+M       bld/build-namelist
+ - use CMIP7 emissions in CAM7 compsets
+ - use climatological O3 column above the low-top CAM-Chem (LTt1s compset)
+ - set long-lived species concentrations at upper boundary of low-top CAM-Chem (LTt1s compset)
+
+M       bld/namelist_files/namelist_defaults_cam.xml
+ - CMIP7 emissions (ne30pg3 and f09)
+ - UBC specifier for low-top cam-chem (LTt1s compset)
+
+M       bld/namelist_files/use_cases/1850_cam_lt.xml
+M       bld/namelist_files/use_cases/1850_cam_mt.xml
+M       bld/namelist_files/use_cases/hist_cam_lt.xml
+M       bld/namelist_files/use_cases/hist_cam_mt.xml
+ - default emission files moved to namelist_defaults_cam.xml
+
+M       bld/namelist_files/use_cases/waccm_ma_hist_cam7.xml
+M       bld/namelist_files/use_cases/waccm_sc_hist_cam7.xml
+ - new defaults for WA and WX compsets
+
+M       cime_config/config_component.xml
+ - remove extraneous "-chem ghg_mam4" config option
+ - new cam-chem uses cases in CAM7 compsets
+
+If there were any failures reported from running test_driver.sh on any test
+platform, and checkin with these failures has been OK'd by the gatekeeper,
+then copy the lines from the td.*.status files for the failed tests to the
+appropriate machine below.  All failed tests must be justified.
+
+derecho/intel/aux_cam:
+  DIFF ERC_D_Ln9.mpasa120_mpasa120.FHISTC_LTso.derecho_intel.cam-outfrq9s_mpasa120
+  DIFF ERC_D_Ln9.ne3pg3_ne3pg3_mt233.FHISTC_LTso.derecho_intel.cam-outfrq9s_mcsp
+  DIFF ERP_Ld3.ne16pg3_ne16pg3_mt233.FHISTC_WAt1ma.derecho_intel.cam-reduced_hist1d
+  DIFF ERR_Ld3.ne16pg3_ne16pg3_mt233.FHISTC_LTso.derecho_intel.cam-outfrq1d_bwic_newyear
+  DIFF ERS_Ln9.ne30pg3_ne30pg3_mt233.FHISTC_WXma.derecho_intel.cam-outfrq9s_ctem
+  DIFF SMS_C2_D_Ln9.ne16pg3_ne16pg3_mt233.FHISTC_WXma.derecho_intel.cam-outfrq9s
+  - expected differences -- switch to cmip7 emissions on f09 grid
+
+  DIFF ERP_Ld3.ne30pg3_ne30pg3_mt233.FHISTC_MTt4s.derecho_intel.cam-outfrq1d_aoa
+  DIFF ERP_Ln9.ne30pg3_ne30pg3_mt233.FHISTC_WAma.derecho_intel.cam-outfrq9s
+  DIFF SMS_D_Ln9.ne30pg3_ne30pg3_mt233.1850_CAM70%MT%CT4S2_CLM60%SP_CICE%PRES_DOCN%DOM_MOSART_SGLC_SWAV_SESP.derecho_intel.cam-outfrq9s
+  DIFF SMS_D_Ln9_P1280x1.ne30pg3_ne30pg3_mt233.FHISTC_MTt1s.derecho_intel.cam-outfrq9s_Leung_dust
+  - expected differences -- switch to cmip7 emissions other misc namelist updates
+
+  NLFAIL ERC_D_Ln9.ne30pg3_ne30pg3_mt233.F1850C_LTso.derecho_intel.cam-outfrq9s
+  NLFAIL ERC_D_Ln9_P128x4.ne30pg3_ne30pg3_mt233.F1850C_LTso.derecho_intel.cam-outfrq9s
+  NLFAIL ERI_D_Ln18.ne30pg3_ne30pg3_mt233.FHISTC_LTso.derecho_intel.cam-outfrq3s_eri
+  NLFAIL ERP_D_Ln9.ne30pg3_ne30pg3_mt233.F1850C_MTso.derecho_intel.cam-outfrq9s
+  NLFAIL ERP_Ln9.f19_f19_mt233.FWsc1850.derecho_intel.cam-outfrq9s
+  NLFAIL SMS_D_Ln9.ne30pg3_ne30pg3_mt233.FHISTC_MTso.derecho_intel.cam-outfrq9s
+  - namelist compare failures due to new order of emissions files, otherwise bit-for-bit
+
+derecho/nvhpc/aux_cam:
+  DIFF ERS_Ln9.ne3pg3_ne3pg3_mt233.FHISTC_LTso.derecho_nvhpc.cam-outfrq9s_gpu_ne3
+  - expected differences -- switch to cmip7 emissions on f09 grid
+
+izumi/nag/aux_cam:
+  DIFF ERC_D_Ln9.ne3pg3_ne3pg3_mt233.FHISTC_LTso.izumi_nag.cam-cosp_rad_diags
+  - expected differences -- switch to cmip7 emissions on f09 grid
+
+izumi/gnu/aux_cam:
+  DIFF ERC_D_Ln9.mpasa480_mpasa480_mt233.FHISTC_LTso.izumi_gnu.cam-outfrq9s_mpasa480
+  DIFF ERC_D_Ln9.ne3pg3_ne3pg3_mt233.FHISTC_LTso.izumi_gnu.cam-sat_lcltod
+  NLFAIL SMS_D_Ln3.ne3pg3_ne3pg3_mt233.PC7.izumi_gnu.cam-pc7_ne3pg3
+  - expected differences -- switch to cmip7 emissions on f09 grid
+
+Summarize any changes to answers:
+  larger than roundoff for CAM7-Chem and WACCM7(X) compsets
+
+===============================================================
 ===============================================================
 
 Tag name: cam6_4_227
