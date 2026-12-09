@@ -47,6 +47,11 @@
   </compset>
 
   <compset>
+    <alias>F2000climo_SROF</alias>
+    <lname>2000_CAM60_CLM50%SP_CICE%PRES_DOCN%DOM_SROF_SGLC_SWAV</lname>
+  </compset>
+
+  <compset>
     <alias>FHIST</alias>
     <lname>HIST_CAM60_CLM50%SP_CICE%PRES_DOCN%DOM_MOSART_DGLC%NOEVOLVE_SWAV</lname>
     <science_support grid="f09_f09_mg17"/>
@@ -112,87 +117,87 @@
 
   <compset>
     <alias>FSCAMARM95</alias>
-    <lname>2000_CAM60%SCAMARM95_CLM50%SP_CICE%PRES_DOCN%DOM_SROF_DGLC%NOEVOLVE_SWAV</lname>
+    <lname>2000_CAM60%SCAMARM95_CLM50%SP_CICE%PRES_DOCN%DOM_SROF_SGLC_SWAV</lname>
   </compset>
 
   <compset>
     <alias>FSCAMARM97</alias>
-    <lname>2000_CAM60%SCAMARM97_CLM50%SP_CICE%PRES_DOCN%DOM_SROF_DGLC%NOEVOLVE_SWAV</lname>
+    <lname>2000_CAM60%SCAMARM97_CLM50%SP_CICE%PRES_DOCN%DOM_SROF_SGLC_SWAV</lname>
   </compset>
 
   <compset>
     <alias>FSCAMATEX</alias>
-    <lname>2000_CAM60%SCAMATEX_CLM50%SP_CICE%PRES_DOCN%DOM_SROF_DGLC%NOEVOLVE_SWAV</lname>
+    <lname>2000_CAM60%SCAMATEX_CLM50%SP_CICE%PRES_DOCN%DOM_SROF_SGLC_SWAV</lname>
   </compset>
 
   <compset>
     <alias>FSCAMBOMEX</alias>
-    <lname>2000_CAM60%SCAMBOMEX_CLM50%SP_CICE%PRES_DOCN%DOM_SROF_DGLC%NOEVOLVE_SWAV</lname>
+    <lname>2000_CAM60%SCAMBOMEX_CLM50%SP_CICE%PRES_DOCN%DOM_SROF_SGLC_SWAV</lname>
   </compset>
 
   <compset>
     <alias>FSCAMCGILSS11</alias>
-    <lname>2000_CAM60%SCAMCGILSS11_CLM50%SP_CICE%PRES_DOCN%DOM_SROF_DGLC%NOEVOLVE_SWAV</lname>
+    <lname>2000_CAM60%SCAMCGILSS11_CLM50%SP_CICE%PRES_DOCN%DOM_SROF_SGLC_SWAV</lname>
   </compset>
 
   <compset>
       <alias>FSCAMCGILSS12</alias>
-    <lname>2000_CAM60%SCAMCGILSS12_CLM50%SP_CICE%PRES_DOCN%DOM_SROF_DGLC%NOEVOLVE_SWAV</lname>
+    <lname>2000_CAM60%SCAMCGILSS12_CLM50%SP_CICE%PRES_DOCN%DOM_SROF_SGLC_SWAV</lname>
   </compset>
 
   <compset>
     <alias>FSCAMCGILSS6</alias>
-    <lname>2000_CAM60%SCAMCGILSS6_CLM50%SP_CICE%PRES_DOCN%DOM_SROF_DGLC%NOEVOLVE_SWAV</lname>
+    <lname>2000_CAM60%SCAMCGILSS6_CLM50%SP_CICE%PRES_DOCN%DOM_SROF_SGLC_SWAV</lname>
   </compset>
 
   <compset>
     <alias>FSCAMDYCOMSRF01</alias>
-    <lname>2000_CAM60%SCAMDYCOMSRF01_CLM50%SP_CICE%PRES_DOCN%DOM_SROF_DGLC%NOEVOLVE_SWAV</lname>
+    <lname>2000_CAM60%SCAMDYCOMSRF01_CLM50%SP_CICE%PRES_DOCN%DOM_SROF_SGLC_SWAV</lname>
   </compset>
 
   <compset>
     <alias>FSCAMDYCOMSRF02</alias>
-    <lname>2000_CAM60%SCAMDYCOMSRF02_CLM50%SP_CICE%PRES_DOCN%DOM_SROF_DGLC%NOEVOLVE_SWAV</lname>
+    <lname>2000_CAM60%SCAMDYCOMSRF02_CLM50%SP_CICE%PRES_DOCN%DOM_SROF_SGLC_SWAV</lname>
   </compset>
 
   <compset>
     <alias>FSCAMGATE3</alias>
-    <lname>2000_CAM60%SCAMGATE3_CLM50%SP_CICE%PRES_DOCN%DOM_SROF_DGLC%NOEVOLVE_SWAV</lname>
+    <lname>2000_CAM60%SCAMGATE3_CLM50%SP_CICE%PRES_DOCN%DOM_SROF_SGLC_SWAV</lname>
   </compset>
 
   <compset>
     <alias>FSCAMMPACE</alias>
-    <lname>2000_CAM60%SCAMMPACE_CLM50%SP_CICE%PRES_DOCN%DOM_SROF_DGLC%NOEVOLVE_SWAV</lname>
+    <lname>2000_CAM60%SCAMMPACE_CLM50%SP_CICE%PRES_DOCN%DOM_SROF_SGLC_SWAV</lname>
   </compset>
 
   <compset>
     <alias>FSCAMRICO</alias>
-    <lname>2000_CAM60%SCAMRICO_CLM50%SP_CICE%PRES_DOCN%DOM_SROF_DGLC%NOEVOLVE_SWAV</lname>
+    <lname>2000_CAM60%SCAMRICO_CLM50%SP_CICE%PRES_DOCN%DOM_SROF_SGLC_SWAV</lname>
   </compset>
 
   <compset>
     <alias>FSCAMSPARTICUS</alias>
-    <lname>2000_CAM60%SCAMSPARTICUS_CLM50%SP_CICE%PRES_DOCN%DOM_SROF_DGLC%NOEVOLVE_SWAV</lname>
+    <lname>2000_CAM60%SCAMSPARTICUS_CLM50%SP_CICE%PRES_DOCN%DOM_SROF_SGLC_SWAV</lname>
   </compset>
 
   <compset>
     <alias>FSCAMTOGA2</alias>
-    <lname>2000_CAM60%SCAMTOGA2_CLM50%SP_CICE%PRES_DOCN%DOM_SROF_DGLC%NOEVOLVE_SWAV</lname>
+    <lname>2000_CAM60%SCAMTOGA2_CLM50%SP_CICE%PRES_DOCN%DOM_SROF_SGLC_SWAV</lname>
   </compset>
 
   <compset>
     <alias>FSCAMTWP06</alias>
-    <lname>2000_CAM60%SCAMTWP06_CLM50%SP_CICE%PRES_DOCN%DOM_SROF_DGLC%NOEVOLVE_SWAV</lname>
+    <lname>2000_CAM60%SCAMTWP06_CLM50%SP_CICE%PRES_DOCN%DOM_SROF_SGLC_SWAV</lname>
   </compset>
 
   <compset>
     <alias>FSCAMCAMFRC</alias>
-    <lname>2000_CAM60%SCAMCAMFRC_CLM50%SP_CICE%PRES_DOCN%DOM_SROF_DGLC%NOEVOLVE_SWAV</lname>
+    <lname>2000_CAM60%SCAMCAMFRC_CLM50%SP_CICE%PRES_DOCN%DOM_SROF_SGLC_SWAV</lname>
   </compset>
 
   <compset>
     <alias>FCSCAM</alias>
-    <lname>2000_CAM60%SCAM%CT1S1_CLM50%SP_CICE%PRES_DOCN%DOM_SROF_DGLC%NOEVOLVE_SWAV</lname>
+    <lname>2000_CAM60%SCAM%CT1S1_CLM50%SP_CICE%PRES_DOCN%DOM_SROF_SGLC_SWAV</lname>
   </compset>
 
   <compset>
@@ -816,6 +821,12 @@
     <entry id="PTS_MODE">
       <values match="first">
 	<value compset="(CAM[456]0%SCAM)">TRUE</value>
+      </values>
+    </entry>
+
+    <entry id="PTS_DOMAINFILE">
+      <values match="first">
+        <value  compset="CAM.*%SCAM">mesh</value>
       </values>
     </entry>
 
