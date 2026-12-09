@@ -661,8 +661,6 @@
 <prescribed_ozone_type>CYCLICAL</prescribed_ozone_type>
 <prescribed_ozone_cycle_yr>2000</prescribed_ozone_cycle_yr>
 
-<!-- Smaller ozone files used when running SCAM and asking for a CAMIOP file) -->
-
 <prescribed_ozone_file chem="waccm_sc">waccm_ozone_c121126.nc</prescribed_ozone_file>
 <prescribed_ozone_cycle_yr chem="waccm_sc">0</prescribed_ozone_cycle_yr>
 <prescribed_ozone_file  chem="waccm_sc_mam4">ozone_strataero_WACCM6_L70_zm5day_19750101-20141229_c180216.nc</prescribed_ozone_file>

@@ -4356,14 +4356,6 @@ if ($cfg->get('scam')) {
     }
 }
 
-# CAM generates IOP file for SCAM
-if ($cfg->get('camiop')) {
-    add_default($nl, 'inithist', 'val'=>'CAMIOP');
-    add_default($nl, 'ndens', 'val'=>'1,1');
-    add_default($nl, 'mfilt', 'val'=>'1,10');
-    add_default($nl, 'nhtfrq', 'val'=>'0,1');
-}
-
 # Spectral Element dycore
 # ============
 

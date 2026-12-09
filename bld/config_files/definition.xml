@@ -147,10 +147,6 @@ This option only supported for the SE dycore.
 Single column IOP
 Only supported for SE dycore.
 </entry>
-<entry id="camiop" valid_values="0,1" value="0">
-Configure CAM to generate an IOP file that can be used to drive SCAM: 0=no, 1=yes.
-Only supported for SE dycore.
-</entry>
 <entry id="hgrid" value="">
 Horizontal grid specifier.  The recognized values depend on
 the dynamics type and are contained in the horiz_grid.xml file.

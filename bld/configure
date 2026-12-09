@@ -117,7 +117,6 @@ OPTIONS
 
   Options relevent to SCAM mode:
 
-     -camiop            Configure CAM to write CAMIOP output for SCAM (default inithist = 'CAMIOP').
      -scam <iopname>    Compiles model in single column mode and configures for iop
                         [ arm95 | arm97 | atex | bomex | cgilsS11 | cgilsS12 | cgilsS6 | dycomsRF01 |
                           dycomsRF02 | gateIII | mpace | rico | sparticus | togaII | twp06 | SAS | camfrc ].
@@ -238,7 +237,6 @@ GetOptions(
     "cam_bld=s"                 => \$opts{'cam_bld'},
     "cam_exe=s"                 => \$opts{'cam_exe'},
     "cam_exedir=s"              => \$opts{'cam_exedir'},
-    "camiop"                    => \$opts{'camiop'},
     "cc=s"                      => \$opts{'cc'},
     "cflags=s"                  => \$opts{'cflags'},
     "chem=s"                    => \$opts{'chem'},
@@ -1087,23 +1085,6 @@ EOF
 }
 
 if ($print>=2) { print "CAM single column mode (SCAM): $scam$eol"; }
-
-#-----------------------------------------------------------------------------------------------
-# Generate IOP
-if (defined $opts{'camiop'}) {
-    $cfg_ref->set('camiop', 1);
-}
-my $camiop = $cfg_ref->get('camiop') ? "ON" : "OFF";
-
-# The only dycore supported in SCAM mode is the Spectral Element
-if ($camiop eq 'ON' and !($dyn_pkg eq 'se')) {
-    die <<"EOF";
-**  ERROR: CAMIOP mode only works with the Spectral Element dycore.
-**         Requested dycore is: $dyn_pkg
-EOF
-}
-
-if ($print>=2) { print "Produce IOP file for SCAM: $camiop$eol"; }
 
 #-----------------------------------------------------------------------------------------------
 # Horizontal grid parameters
