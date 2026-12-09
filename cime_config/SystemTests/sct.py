@@ -113,6 +113,12 @@ class SCT(SystemTestsCompareTwo):
         """ On NCAR derecho system the mpibind script causes ESMF in the second job to think it is using 128 tasks when it should only use 1
         changing the env variable PBS_SELECT solves this issue
         """
+        # the SCAM case starts from case one's initial file
+        if self._case2.get_value("CAM_DYCORE") == "se":
+            with open(os.path.join(self._case1.get_value("CASEROOT"), "CaseDocs", "atm_in")) as f:
+                ncdata = [l.strip() for l in f if l.split("=")[0].strip() == "ncdata"]
+            if ncdata:
+                append_to_user_nl_files(caseroot = self._case2.get_value("CASEROOT"), component = "cam", contents = ncdata[0])
         machine = self._case2.get_value("MACH")
         if "derecho" in machine:
             os.environ["PBS_SELECT"] = "1:ncpus=1:mpiprocs=1:ompthreads=1:mem=230gb:Qlist=cpu:ngpus=0"
