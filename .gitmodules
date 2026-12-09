@@ -29,7 +29,7 @@
 [submodule "atmos_phys"]
 	path = src/atmos_phys
         url = https://github.com/fvitt/atmospheric_physics
-        fxtag = 2346e14959a24482f637793b75a25c869542ec80
+        fxtag = d3cf0fb4ced5eea1e43a142a356d472b1f4f6269
         fxrequired = AlwaysRequired
         fxDONOTUSEurl = https://github.com/ESCOMP/atmospheric_physics
 
