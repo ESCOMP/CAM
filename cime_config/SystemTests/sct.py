@@ -86,6 +86,7 @@ class SCT(SystemTestsCompareTwo):
                 lat, lon = (float(x) for x in f.read().split())
         self._case.set_value("PTS_LAT",lat)
         self._case.set_value("PTS_LON",lon)
+        self._case.set_value("PTS_DOMAINFILE","mesh")
 
         self._case.set_value("STOP_N",5)
         self._case.case_setup(test_mode=True, reset=True)
