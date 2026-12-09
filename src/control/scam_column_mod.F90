@@ -17,7 +17,6 @@ module scam_column_mod
    public :: scam_find_column   ! nearest point for a field with the given horizontal dims
    public :: scam_horiz_dims    ! horizontal dimension names of a variable on a file
    public :: scam_nearest_column   ! nearest point of an unstructured grid (coordinate arrays)
-   public :: scam_nearest_latlon   ! nearest latitude and longitude of a lat-lon grid
    public :: scam_great_circle_deg ! great-circle distance in degrees
    public :: scam_start_count      ! netCDF start/count of a field's column
 
@@ -136,14 +135,6 @@ contains
          end if
       end do
    end function nearest_column
-
-   subroutine scam_nearest_latlon(lats, lons, tlat, tlon, ilat, ilon)
-      ! lat-lon grid: nearest latitude and nearest (wrapped) longitude
-      real(r8), intent(in)  :: lats(:), lons(:), tlat, tlon
-      integer,  intent(out) :: ilat, ilon
-      ilat = nearest_lat(lats, tlat)
-      ilon = nearest_lon(lons, tlon)
-   end subroutine scam_nearest_latlon
 
    integer function scam_nearest_column(lats, lons, tlat, tlon)
       ! unstructured grid: nearest point by great-circle distance

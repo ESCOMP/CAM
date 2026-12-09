@@ -768,7 +768,7 @@ subroutine define_cam_grids()
    use cam_grid_support, only: cam_grid_register, cam_grid_attribute_register
    use dimensions_mod,   only: nc
    use shr_const_mod,    only: PI => SHR_CONST_PI
-   use scamMod,          only: forcing_lat_deg,forcing_lon_deg,forcing_lonidx,single_column
+   use scamMod,          only: scm_col_lat,scm_col_lon,scm_col_idx,single_column
    ! Local variables
    integer                      :: i, ii, j, k, ie, mapind
    character(len=8)             :: latname, lonname, ncolname, areaname
@@ -938,7 +938,7 @@ subroutine define_cam_grids()
    if ( single_column) then
       allocate(pemap_scm(1))
       pemap_scm = 0_iMap
-      pemap_scm = forcing_lonidx   ! the forcing-grid column (see scamMod)
+      pemap_scm = scm_col_idx   ! the configured-grid column (see scamMod)
 
       ! Map for scm grid
       allocate(grid_map_scm(3,npsq))
@@ -951,8 +951,8 @@ subroutine define_cam_grids()
          grid_map_scm(3, mapind) = pemap_scm(1)
          mapind = mapind + 1
       end do
-      latval=forcing_lat_deg
-      lonval=forcing_lon_deg
+      latval=scm_col_lat
+      lonval=scm_col_lon
 
       ! the initial file's column dimension (ncol or ncol_d), so 3-D fields can be read
       lat_coord => horiz_coord_create('lat', trim(ini_grid_hdim_name), 1,  &

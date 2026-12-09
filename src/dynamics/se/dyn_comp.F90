@@ -2248,8 +2248,8 @@ subroutine read_dyn_field_2d(fieldname, fh, dimname, buffer)
    !----------------------------------------------------------------------------
 
    buffer = 0.0_r8
-   if (scm_read_iop_column(fh, dimname, fieldname)) then
-      ! SCAM on ne3np4: the forcing-grid column, given to every point
+   if (scm_read_grid_column()) then
+      ! SCAM on the ne3 grid: the configured-grid column, given to every point
       call infld(trim(fieldname), fh, dimname, 1, npsq, 1, 1, colbuf2d, &
            found, gridname='SCM', fillvalue=fillvalue)
       ! unique GLL points only; callers sum the shared edge points
@@ -2308,7 +2308,7 @@ subroutine read_dyn_field_3d(fieldname, fh, dimname, buffer)
    !----------------------------------------------------------------------------
 
    buffer = 0.0_r8
-   if (scm_read_iop_column(fh, dimname, fieldname)) then
+   if (scm_read_grid_column()) then
       ! See read_dyn_field_2d.
       call infld(trim(fieldname), fh, dimname, 'lev',  1, npsq, 1, nlev,      &
            1, 1, colbuf3d, found, gridname='SCM', fillvalue=fillvalue)
@@ -2350,45 +2350,15 @@ end subroutine read_dyn_field_3d
 
 !========================================================================================
 
-logical function scm_read_iop_column(fh, dimname, fieldname)
-
-   ! SCAM on ne3np4: read the field at the forcing-grid column if the file is on the forcing grid
-
-   use scamMod, only: forcing_ncol
-
-   type(file_desc_t), intent(inout) :: fh
-   character(len=*),  intent(in)    :: dimname
-   character(len=*),  intent(in)    :: fieldname
-
-   integer :: dims(2), model_ncol, file_ncol, dimid, ierr, err_handling
-   character(len=*), parameter :: sub = 'scm_read_iop_column'
-
-   scm_read_iop_column = .false.
+logical function scm_read_grid_column()
+   ! SCAM on the ne3 grid: read the configured-grid column (initial files are on the configured grid)
+   use scamMod, only: scm_grid_ncol
+   integer :: dims(2)
+   scm_read_grid_column = .false.
    if (.not. single_column) return
-
    call cam_grid_dimensions(ini_grid_name, dims)
-   model_ncol = dims(1)
-   if (forcing_ncol == model_ncol) return
-
-   call pio_seterrorhandling(fh, PIO_BCAST_ERROR, err_handling)
-   ierr = pio_inq_dimid(fh, trim(dimname), dimid)
-   if (ierr /= PIO_NOERR) then
-      call endrun(sub//': dimension '//trim(dimname)//' not found for '//trim(fieldname))
-   end if
-   ierr = pio_inq_dimlen(fh, dimid, file_ncol)
-   call pio_seterrorhandling(fh, err_handling)
-
-   if (file_ncol == forcing_ncol) then
-      scm_read_iop_column = .true.
-   else if (file_ncol /= model_ncol) then
-      if (masterproc) then
-         write(iulog,*) sub, ': ', trim(fieldname), ' file columns = ', file_ncol, &
-              ', forcing grid columns = ', forcing_ncol, ', model grid columns = ', model_ncol
-      end if
-      call endrun(sub//': '//trim(fieldname)//' is on neither the forcing grid nor the model grid')
-   end if
-
-end function scm_read_iop_column
+   scm_read_grid_column = scm_grid_ncol /= dims(1)
+end function scm_read_grid_column
 
 !========================================================================================
 

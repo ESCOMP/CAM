@@ -190,8 +190,8 @@ CONTAINS
       use shr_const_mod,    only: PI => SHR_CONST_PI
       use scamMod,          only: scmlon,scmlat,single_column
       use scamMod,          only: have_iop_geometry
-      use scamMod,          only: forcing_ncol, forcing_lonidx
-      use scamMod,          only: forcing_lat_deg, forcing_lon_deg, forcing_area
+      use scamMod,          only: scm_grid_ncol, scm_col_idx
+      use scamMod,          only: scm_col_lat, scm_col_lon, scm_col_area
       use scamMod,          only: iop_lat_rad, iop_lon_rad, iop_area
 
       ! Local variables
@@ -324,18 +324,18 @@ CONTAINS
                   phys_columns(col_index)%lon_deg = iop_lon_rad * (180.0_r8 / PI)
                   phys_columns(col_index)%area    = iop_area
                   phys_columns(col_index)%weight  = iop_area
-               else if (forcing_ncol /= model_ncol) then
-                  ! ne3np4 without IOP geometry: the forcing-grid column
-                  phys_columns(col_index)%lat_deg = forcing_lat_deg
-                  phys_columns(col_index)%lon_deg = forcing_lon_deg
-                  phys_columns(col_index)%lat_rad = forcing_lat_deg * (PI / 180.0_r8)
-                  phys_columns(col_index)%lon_rad = forcing_lon_deg * (PI / 180.0_r8)
-                  if (forcing_area <= 0._r8) then
-                     call endrun(subname//'SCAM: no area for the forcing-grid '// &
+               else if (scm_grid_ncol /= model_ncol) then
+                  ! no IOP geometry: the configured-grid column
+                  phys_columns(col_index)%lat_deg = scm_col_lat
+                  phys_columns(col_index)%lon_deg = scm_col_lon
+                  phys_columns(col_index)%lat_rad = scm_col_lat * (PI / 180.0_r8)
+                  phys_columns(col_index)%lon_rad = scm_col_lon * (PI / 180.0_r8)
+                  if (scm_col_area <= 0._r8) then
+                     call endrun(subname//'SCAM: no area for the configured-grid '// &
                           'column (area_d in ncdata, or area in radians^2)')
                   end if
-                  phys_columns(col_index)%area   = forcing_area
-                  phys_columns(col_index)%weight = forcing_area
+                  phys_columns(col_index)%area   = scm_col_area
+                  phys_columns(col_index)%weight = scm_col_area
                end if
                !scm physics only has 1 global column
                phys_columns(col_index)%global_col_num = 1
@@ -405,7 +405,7 @@ CONTAINS
                   gcol = phys_columns(col_index)%global_col_num
                   if (gcol > 0) then
                     grid_map(3, index) = int(gcol, iMap)
-                    if (single_column) grid_map_scm(3, index) = forcing_lonidx
+                    if (single_column) grid_map_scm(3, index) = scm_col_idx
                   end if ! else entry remains 0
                else
                   ! lon
