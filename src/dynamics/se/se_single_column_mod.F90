@@ -122,6 +122,10 @@ subroutine scm_setfield(elem,iop_update_phase1)
   tl_f = timelevel%n0
   call TimeLevel_Qdp(timelevel, qsplit, tl_fqdp)
 
+  ! restart: the level where the IOP data begin (set by scm_setinitial in an initial run)
+  if (iop_update_phase1 .and. is_first_restart_step() .and. .not. use_camiop) &
+       thelev = minloc(abs(tobs), 1, mask=abs(tobs) > 0)
+
   if (have_ps .and. use_camiop .and. .not. iop_update_phase1) elem(ie_scm)%state%psdry(:,:) = psobs
   if (have_ps .and. .not. use_camiop) elem(ie_scm)%state%psdry(:,:) = psobs
   do k=1, NLEV

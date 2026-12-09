@@ -47,8 +47,8 @@ use se_dyn_time_mod,        only: nsplit
 use edge_mod,               only: initEdgeBuffer, edgeVpack, edgeVunpack, FreeEdgeBuffer
 use edgetype_mod,           only: EdgeBuffer_t
 use bndry_mod,              only: bndry_exchange
-use se_single_column_mod,   only: scm_setinitial
-use scamMod,                only: single_column, readiopdata, use_iop, setiopupdate_init
+use se_single_column_mod,   only: scm_setinitial, scm_dyn_grid_indicies, ie_scm, i_scm, j_scm, indx_scm
+use scamMod,                only: single_column, readiopdata, use_iop, setiopupdate_init, scmlat, scmlon
 use hycoef,                 only: hyai, hybi, ps0
 
 implicit none
@@ -790,14 +790,17 @@ subroutine dyn_init(dyn_in, dyn_out)
 
    call set_phis(dyn_in)
 
+   if (use_iop .and. masterproc) call setiopupdate_init()
    if (initial_run) then
       call read_inidat(dyn_in)
       if (use_iop .and. masterproc) then
-         call setiopupdate_init()
          call readiopdata( hvcoord%hyam, hvcoord%hybm, hvcoord%hyai, hvcoord%hybi, hvcoord%ps0 )
          call scm_setinitial(dyn_in%elem)
       end if
       call clean_iodesc_list()
+   else if (single_column) then
+      ! restart: the column's element and point
+      call scm_dyn_grid_indicies(dyn_in%elem, scmlat, scmlon, ie_scm, i_scm, j_scm, indx_scm)
    end if
    !
    ! initialize diffusion in dycore
