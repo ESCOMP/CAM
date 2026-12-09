@@ -1,0 +1,3 @@
+hist_nhtfrq = 0,1
+hist_mfilt  = 10000,10000
+hist_ndens  = 1,1
