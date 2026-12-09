@@ -2843,7 +2843,7 @@
       <option name="wallclock"> 00:30:00 </option>
     </options>
   </test>
-  <test compset="QPC6" grid="ne30_ne30_mg17" name="SCT_D_Ln7" testmods="cam/scm_prep_c6">
+  <test compset="QPC6" grid="ne30_ne30_mg17" name="SCT_D_Ln7" testmods="cam/scm_prep_c6_ocean">
     <machines>
       <machine name="derecho" compiler="intel" category="test_scam"/>
     </machines>
