@@ -4,7 +4,7 @@ Tag name: cam6_4_2xx
 Originator(s): pel
 Date: <merge date>
 One-line Summary: Default diff_sponge_fac to 0.1 for MT model tops
-Github PR URL: https://github.com/ESCOMP/CAM/pull/NNNN
+Github PR URL: https://github.com/ESCOMP/CAM/pull/1791
 
 Purpose of changes (include the issue number and title text for each relevant GitHub issue):
 
