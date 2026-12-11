@@ -84,6 +84,15 @@ izumi/nag/aux_cam: <fill at merge>
 izumi/gnu/aux_cam: <fill at merge>
 
 Summarize any changes to answers:
+ IMPACT SUMMARY (from Peter)
+    -  RESTOM doesn't change (+0.007 W/m²).
+    -  The QBO is unchanged.
+    -  The one detectable signal is the expected one from the band-order fix: clear-sky shortwave drops by 0.1 W/m², which brings it
+    -  slightly closer to CERES.
+    -  ENSO: Isla and Adam P. reviewed it with CVDP. Amplitude may be a little higher but is within the CESM range and looks good
+    -  compared with CESM2. Structure may also be slightly better. Adam P.'s verdict was "we'd definitely take the ENSO shown here."
+    -  Adam H. has also reviewed all the changes and is fine with them.
+
  RRTMGP diagnostic band indices (PR #1766):
 - what code configurations: RRTMGP builds only (RRTMG unaffected)
 - what platforms/compilers: all
