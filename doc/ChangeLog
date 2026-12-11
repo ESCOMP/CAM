@@ -33,6 +33,9 @@ Purpose of changes (include the issue number and title text for each relevant Gi
   in CESM3 development cases (Cecile Hannay). Bit-for-bit.
 
   - Update atmos_phys external to atmos_phys0_34_007.
+       - Fix graupel sublimation ventilation exponent, embryo number units, and size-bound number reset (from PUMAS #84)
+       - Zm conv fixes- #484⁠
+       - Fix convective aerosol wet-removal bookkeeping (aero_convproc)- #487⁠
 
 Describe any changes made to build system: none
 
