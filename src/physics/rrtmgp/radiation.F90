@@ -487,10 +487,9 @@ subroutine radiation_init(pbuf2d)
    ! Lookup pbuf flds for TUV-x aerosol optics
    call rrtmgp_inputs_cam_init()
 
-   ! Set radconstants module-level index variables that we're setting in CCPP-ized scheme now.
-   ! These are in RRTMGP band order, but radconstants consumers index optics arrays kept in the
-   ! datasets' RRTMG band order (reordered only later, in rrtmgp_set_aer_sw), so convert the
-   ! SW indices; the LW band order is the same in both.
+   ! Set radconstants module-level band indices from the CCPP scheme.
+   ! Map SW indices from RRTMGP to RRTMG band order, since optics arrays
+   ! stay in dataset (RRTMG) order until rrtmgp_set_aer_sw. LW order is unchanged.
    call radconstants_init(rrtmg_to_rrtmgp_swbands(idx_sw_diag), &
                           rrtmg_to_rrtmgp_swbands(idx_nir_diag), &
                           rrtmg_to_rrtmgp_swbands(idx_uv_diag), &
