@@ -371,6 +371,16 @@
       <option name="comment">CARMA WACCM trop_strat model test</option>
     </options>
   </test>
+  <test compset="QPCARMAWM" grid="f10_f10_mt233" name="ERC_D_Ln9_P32x4" testmods="cam/outfrq9s" supported="false">
+    <machines>
+      <machine name="derecho" compiler="intel" category="aux_cam"/>
+      <machine name="derecho" compiler="intel" category="carma"/>
+    </machines>
+    <options>
+      <option name="wallclock">00:10:00</option>
+      <option name="comment">WACCM-CARMA light weight threaded restart test</option>
+    </options>
+  </test>
 
   <test compset="FHIST_C5" grid="f10_f10_mt233" name="TMC_D_Ln9" testmods="cam/mc_ttrac">
     <machines>
