@@ -27,8 +27,8 @@ use netcdf,         only: NF90_NOERR,NF90_CLOSE,NF90_GET_VAR,NF90_INQUIRE_DIMENS
                           NF90_INQ_DIMID, NF90_INQ_VARID, NF90_NOWRITE, NF90_OPEN, &
                           NF90_GET_ATT,NF90_GLOBAL,NF90_INQUIRE_ATTRIBUTE, &
                           NF90_INQUIRE_VARIABLE, NF90_MAX_VAR_DIMS, nf90_get_var
-use scam_column_mod, only: scam_find_column, scam_horiz_dims, scam_nearest_column, scam_start_count, &
-                           great_circle_deg => scam_great_circle_deg
+use scam_column_mod, only: scam_find_column, scam_horiz_dims, scam_start_count
+use scol_nearest_mod, only: scol_distance_deg
 use cam_logfile,    only: iulog
 use cam_abortutils, only: endrun
 use time_manager,   only: get_curr_date, get_nstep,is_first_step,get_start_date,timemgr_time_inc
@@ -53,7 +53,6 @@ public :: scm_set_grid_column   ! SCAM column on the configured grid
 
 real(r8), public ::  scmlat   ! input namelist latitude for scam
 real(r8), public ::  scmlon   ! input namelist longitude for scam
-integer          ::  iop_colidx           ! IOP column (unstructured) or longitude index
 ! SCAM column on the configured grid (ncdata and bnd_topo)
 integer,  public ::  scm_grid_ncol = -1     ! columns of the configured grid
 integer,  public ::  scm_col_idx = -1       ! SCAM column on the configured grid
@@ -230,7 +229,7 @@ subroutine scam_readnl(nlfile,single_column_in,scmlat_in,scmlon_in)
   character(len=64) :: iop_hdims(2)   ! horizontal dims of the IOP temperature field
   integer  :: iop_nhdims
   logical  :: iop_hfound
-  integer  :: iop_latidx
+  integer  :: iop_latidx, iop_lonidx
   real(r8) :: iop_lat, iop_lon
 
 ! this list should include any variable that you might want to include in the namelist
@@ -302,7 +301,7 @@ subroutine scam_readnl(nlfile,single_column_in,scmlat_in,scmlon_in)
         if (.not. iop_hfound) call scam_horiz_dims(ncid, 't', iop_hdims, iop_nhdims, iop_hfound)
         if (.not. iop_hfound) call endrun('SCAM_READNL: no horizontal coordinates for T/t in the IOP file')
         call scam_find_column(ncid, iop_hdims(1:iop_nhdims), scmlat, scmlon, iop_lat, iop_lon, &
-             lat_idx=iop_latidx, lon_idx=iop_colidx)
+             lat_idx=iop_latidx, lon_idx=iop_lonidx)
         write(iulog,*) 'SCAM_READNL: requested lat, lon = ', scmlat, scmlon, &
              ', IOP column lat, lon = ', iop_lat, iop_lon
         scmlat = iop_lat
@@ -368,7 +367,6 @@ subroutine scm_read_iop_geometry(ncid)
 
    integer  :: dimid, varid, ierr, ntime, itime, latdim, londim
    integer  :: dimids(NF90_MAX_VAR_DIMS)
-   real(r8) :: val(1)
    character(len=*), parameter :: sub = 'scm_read_iop_geometry'
 
    have_iop_geometry = .false.
@@ -429,26 +427,18 @@ contains
    end subroutine scm_check_iop_metadata
 
    logical function iop_get_col(ncid, name, itime, x)
-      ! Value of a (time, ncol) or (ncol) variable at the selected column.
+      ! value of a variable at the IOP column and time sample itime
       integer,          intent(in)  :: ncid
       character(len=*), intent(in)  :: name
       integer,          intent(in)  :: itime
       real(r8),         intent(out) :: x
-      integer :: vid, nd, st
-      integer :: strt(2), cnt(2)
+      integer  :: vid, strt(4), cnt(4)
+      real(r8) :: v(1)
       iop_get_col = .false.
       if (nf90_inq_varid(ncid, name, vid) /= NF90_NOERR) return
-      st = nf90_inquire_variable(ncid, vid, ndims=nd)
-      strt(1) = iop_colidx
-      strt(2) = itime
-      cnt = 1
-      if (nd == 1) then
-         st = nf90_get_var(ncid, vid, val, start=strt(1:1), count=cnt(1:1))
-      else
-         st = nf90_get_var(ncid, vid, val, start=strt(1:2), count=cnt(1:2))
-      end if
-      if (st /= NF90_NOERR) return
-      x = val(1)
+      call scam_start_count(ncid, vid, scmlat, scmlon, itime, strt, cnt)
+      if (nf90_get_var(ncid, vid, v, strt, cnt) /= NF90_NOERR) return
+      x = v(1)
       iop_get_col = .true.
    end function iop_get_col
 
@@ -1487,7 +1477,7 @@ subroutine scm_set_grid_column(ncdata, bnd_topo)
    end if
 
    if (masterproc) then
-      dist = great_circle_deg(scmlat, scmlon, scm_col_lat, scm_col_lon)
+      dist = scol_distance_deg(scmlat, scmlon, scm_col_lat, scm_col_lon)
       write(iulog,*) sub//': column ', scm_col_idx, ' of ', scm_grid_ncol, ' (', trim(fname), &
            '): lat, lon = ', scm_col_lat, scm_col_lon, ', distance from the IOP column (deg) = ', dist
       if (scm_cambfb_mode .and. dist > 1.e-6_r8) then
@@ -1498,52 +1488,37 @@ subroutine scm_set_grid_column(ncdata, bnd_topo)
 contains
 
    subroutine find_nearest(fid, found)
+      ! nearest column on the GLL dimension ncol_d if the file has it, otherwise on ncol
       integer, intent(in)  :: fid
       logical, intent(out) :: found
-      ! GLL coordinates (lat_d/lon_d) first; columns along one dimension
-      character(len=8), parameter :: latnames(2) = (/ 'lat_d   ', 'lat     ' /)
-      character(len=8), parameter :: lonnames(2) = (/ 'lon_d   ', 'lon     ' /)
-      character(len=8), parameter :: areanames(2) = (/ 'area_d  ', 'area    ' /)
+      character(len=8)  :: dname, aname
       character(len=64) :: units
-      integer :: k, latid, lonid, areaid, nd, ncol
-      integer :: dimids(NF90_MAX_VAR_DIMS), latdim
-      real(r8), allocatable :: lat(:), lon(:)
+      integer  :: dimid, areaid, nd, ilat, dimids(NF90_MAX_VAR_DIMS)
       real(r8) :: aval(1)
       real(r8), parameter :: pi_local = 3.14159265358979323846_r8
-
       found = .false.
-      do k = 1, 2
-         if (nf90_inq_varid(fid, trim(latnames(k)), latid) /= NF90_NOERR) cycle
-         if (nf90_inq_varid(fid, trim(lonnames(k)), lonid) /= NF90_NOERR) cycle
-         ierr = nf90_inquire_variable(fid, latid, ndims=nd, dimids=dimids)
-         if (nd /= 1) cycle
-         latdim = dimids(1)
-         ierr = nf90_inquire_variable(fid, lonid, ndims=nd, dimids=dimids)
-         if (nd /= 1 .or. dimids(1) /= latdim) cycle
-         ierr = nf90_inquire_dimension(fid, latdim, len=ncol)
-         allocate(lat(ncol), lon(ncol))
-         ierr = nf90_get_var(fid, latid, lat)
-         ierr = nf90_get_var(fid, lonid, lon)
-         scm_col_idx   = scam_nearest_column(lat, lon, scmlat, scmlon)
-         scm_grid_ncol = ncol
-         scm_col_lat   = lat(scm_col_idx)
-         scm_col_lon   = lon(scm_col_idx)
-         deallocate(lat, lon)
-         ! area in sr (radians^2)
-         if (nf90_inq_varid(fid, trim(areanames(k)), areaid) == NF90_NOERR) then
-            ierr = nf90_inquire_variable(fid, areaid, ndims=nd, dimids=dimids)
-            units = ' '
-            if (nf90_get_att(fid, areaid, 'units', units) /= NF90_NOERR) units = ' '
-            if (nd == 1 .and. dimids(1) == latdim .and. (len_trim(units) == 0 .or. &
-                 index(units, 'rad') > 0 .or. index(units, 'sr') > 0)) then
-               ierr = nf90_get_var(fid, areaid, aval, start=(/scm_col_idx/), count=(/1/))
-               if (ierr == NF90_NOERR .and. aval(1) > 0._r8 .and. aval(1) < 4._r8*pi_local) &
-                    scm_col_area = aval(1)
-            end if
+      dname = 'ncol_d'
+      aname = 'area_d'
+      if (nf90_inq_dimid(fid, dname, dimid) /= NF90_NOERR) then
+         dname = 'ncol'
+         aname = 'area'
+         if (nf90_inq_dimid(fid, dname, dimid) /= NF90_NOERR) return
+      end if
+      call scam_find_column(fid, (/dname/), scmlat, scmlon, scm_col_lat, scm_col_lon, &
+           ilat, scm_col_idx, found=found)
+      if (.not. found) return
+      ierr = nf90_inquire_dimension(fid, dimid, len=scm_grid_ncol)
+      ! area in sr (radians^2)
+      if (nf90_inq_varid(fid, trim(aname), areaid) == NF90_NOERR) then
+         ierr = nf90_inquire_variable(fid, areaid, ndims=nd, dimids=dimids)
+         if (nf90_get_att(fid, areaid, 'units', units) /= NF90_NOERR) units = ' '
+         if (nd == 1 .and. dimids(1) == dimid .and. (len_trim(units) == 0 .or. &
+              index(units, 'rad') > 0 .or. index(units, 'sr') > 0)) then
+            ierr = nf90_get_var(fid, areaid, aval, start=(/scm_col_idx/), count=(/1/))
+            if (ierr == NF90_NOERR .and. aval(1) > 0._r8 .and. aval(1) < 4._r8*pi_local) &
+                 scm_col_area = aval(1)
          end if
-         found = .true.
-         return
-      end do
+      end if
    end subroutine find_nearest
 
 end subroutine scm_set_grid_column
