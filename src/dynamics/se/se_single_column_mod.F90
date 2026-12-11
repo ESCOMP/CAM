@@ -122,6 +122,10 @@ subroutine scm_setfield(elem,iop_update_phase1)
   tl_f = timelevel%n0
   call TimeLevel_Qdp(timelevel, qsplit, tl_fqdp)
 
+  ! restart: the level where the IOP data begin (set by scm_setinitial in an initial run)
+  if (iop_update_phase1 .and. is_first_restart_step() .and. .not. use_camiop) &
+       thelev = minloc(abs(tobs), 1, mask=abs(tobs) > 0)
+
   if (have_ps .and. use_camiop .and. .not. iop_update_phase1) elem(ie_scm)%state%psdry(:,:) = psobs
   if (have_ps .and. .not. use_camiop) elem(ie_scm)%state%psdry(:,:) = psobs
   do k=1, NLEV
@@ -210,11 +214,11 @@ subroutine apply_SC_forcing(elem,hvcoord,tl,n,t_before_advance)
     elem(ie_scm)%state%v(i_scm,j_scm,1,:,tl_f) = u_update(:)
     elem(ie_scm)%state%v(i_scm,j_scm,2,:,tl_f) = v_update(:)
 
-    ! Evaluate the differences in state information from observed
-    !  (done for diganostic purposes only)
+    ! q as the model holds it (Qdp/dp3d), as written to the CAMIOP file
     do k = 1, nlev
        tdiff_dyn(k) = t_update(k)   - tobs(k)
-       qdiff_dyn(k) = q_update(k,1) - qobs(k)
+       qdiff_dyn(k) = elem(ie_scm)%state%Qdp(i_scm,j_scm,k,1,tl_fqdp) / &
+                      elem(ie_scm)%state%dp3d(i_scm,j_scm,k,tl_f) - qobs(k)
     end do
 
     ! Add various diganostic outfld calls

@@ -27,11 +27,13 @@ use netcdf,         only: NF90_NOERR,NF90_CLOSE,NF90_GET_VAR,NF90_INQUIRE_DIMENS
                           NF90_INQ_DIMID, NF90_INQ_VARID, NF90_NOWRITE, NF90_OPEN, &
                           NF90_GET_ATT,NF90_GLOBAL,NF90_INQUIRE_ATTRIBUTE, &
                           NF90_INQUIRE_VARIABLE, NF90_MAX_VAR_DIMS, nf90_get_var
-use shr_scam_mod,   only: shr_scam_getCloseLatLon
+use scam_column_mod, only: scam_find_column, scam_horiz_dims, scam_start_count
+use scol_nearest_mod, only: scol_distance_deg
 use cam_logfile,    only: iulog
 use cam_abortutils, only: endrun
 use time_manager,   only: get_curr_date, get_nstep,is_first_step,get_start_date,timemgr_time_inc
 use error_messages, only: handle_ncerr
+
 
 
 implicit none
@@ -45,53 +47,33 @@ public :: setiopupdate        ! find index in iopboundary data for current time
 public :: plevs0              ! Define the pressures of the interfaces and midpoints
 public :: scmiop_flbc_inti
 public :: setiopupdate_init
+public :: scm_set_grid_column   ! SCAM column on the configured grid
 
 ! PUBLIC MODULE DATA:
 
-real(r8), public ::  pressure_levels(plev)
 real(r8), public ::  scmlat   ! input namelist latitude for scam
 real(r8), public ::  scmlon   ! input namelist longitude for scam
-real(r8), public ::  closeioplat   ! closest iop latitude for scam
-real(r8), public ::  closeioplon   ! closest iop longitude for scam
-integer,  public ::  closeioplatidx   ! file array index of closest iop latitude for scam
-integer,  public ::  closeioplonidx   ! file array index closest iop longitude for scam
+! SCAM column on the configured grid (ncdata and bnd_topo)
+integer,  public ::  scm_grid_ncol = -1     ! columns of the configured grid
+integer,  public ::  scm_col_idx = -1       ! SCAM column on the configured grid
+real(r8), public ::  scm_col_lat, scm_col_lon  ! its coordinates (degrees)
+real(r8), public ::  scm_col_area = -1._r8  ! its area (sr) if known, else negative
+logical,  public ::  have_iop_geometry = .false. ! IOP file supplies the exact column geometry
+real(r8), public ::  iop_lat_rad, iop_lon_rad   ! exact column coordinates (radians) from the IOP file
+real(r8), public ::  iop_area                   ! exact column area from the IOP file
 
 
 integer, parameter :: num_switches = 20
-integer, parameter :: max_path_len = 128
+integer, parameter :: max_path_len = 256
 
 logical, public ::  single_column         ! Using IOP file or not
 logical, public ::  use_iop               ! Using IOP file or not
-logical, public ::  use_pert_init         ! perturb initial values
-logical, public ::  use_pert_frc          ! perturb forcing
 logical, public ::  switch(num_switches)  ! Logical flag settings from GUI
-logical, public ::  l_uvphys              ! If true, update u/v after TPHYS
-logical, public ::  l_uvadvect            ! If true, T, U & V will be passed to SLT
-logical, public ::  l_conv                ! use flux divergence terms for T and q?
-logical, public ::  l_divtr               ! use flux divergence terms for constituents?
-logical, public ::  l_diag                ! do we want available diagnostics?
 
 integer, public ::  error_code            ! Error code from netCDF reads
-integer, public ::  initTimeIdx
-integer, public ::  seedval
 integer :: bdate, last_date, last_sec
 
-character(len=max_path_len), public ::  modelfile
-character(len=max_path_len), public ::  analysisfile
-character(len=max_path_len), public ::  sicfile
-character(len=max_path_len), public ::  userfile
-character(len=max_path_len), public ::  sstfile
-character(len=max_path_len), public ::  lsmpftfile
-character(len=max_path_len), public ::  pressfile
-character(len=max_path_len), public ::  topofile
-character(len=max_path_len), public ::  ozonefile
 character(len=max_path_len), public ::  iopfile
-character(len=max_path_len), public ::  absemsfile
-character(len=max_path_len), public ::  aermassfile
-character(len=max_path_len), public ::  aeropticsfile
-character(len=max_path_len), public ::  timeinvfile
-character(len=max_path_len), public ::  lsmsurffile
-character(len=max_path_len), public ::  lsminifile
 
 ! note that scm_zadv_q is set to slt to be consistent with CAM BFB testing
 
@@ -100,10 +82,6 @@ character(len=16), public    :: scm_zadv_T  = 'eulc            '
 character(len=16), public    :: scm_zadv_q  = 'slt             '
 character(len=16), public    :: scm_zadv_uv = 'eulc            '
 
-real(r8), public ::  fixmascam
-real(r8), public ::  betacam
-real(r8), public ::  alphacam(pcnst)
-real(r8), public ::  dqfxcam(plon,plev,pcnst)
 
 real(r8), public ::      divq3d(plev,pcnst)  ! 3D q advection
 real(r8), public ::      divt3d(plev)        ! 3D T advection
@@ -111,8 +89,6 @@ real(r8), public ::      divu3d(plev)        ! 3D U advection
 real(r8), public ::      divv3d(plev)        ! 3D V advection
 real(r8), public ::      vertdivq(plev,pcnst)! vertical q advection
 real(r8), public ::      vertdivt(plev)      ! vertical T advection
-real(r8), public ::      vertdivu(plev)      ! vertical T advection
-real(r8), public ::      vertdivv(plev)      ! vertical T advection
 real(r8), public ::      ptend               ! surface pressure tendency
 real(r8), public ::      qdiff(plev)         ! model minus observed humidity
 real(r8), public ::      qobs(plev)          ! actual W.V. Mixing ratio
@@ -125,8 +101,6 @@ real(r8), public ::      precobs(1)          ! observed precipitation
 real(r8), public ::      lhflxobs(1)         ! observed surface latent heat flux
 real(r8), public ::      heat_glob_scm(1)    ! observed heat total
 real(r8), public ::      shflxobs(1)         ! observed surface sensible heat flux
-real(r8), public ::      q1obs(plev)         ! observed apparent heat source
-real(r8), public ::      q2obs(plev)         ! observed apparent heat sink
 real(r8), public ::      tdiff(plev)         ! model minus observed temp
 real(r8), public ::      tground(1)          ! ground temperature
 real(r8), public ::      psobs               ! observed surface pressure
@@ -148,10 +122,8 @@ real(r8), public ::      ch4vmrobs(1)        ! observed ch3vmr
 real(r8), public ::      n2ovmrobs(1)        ! observed n2ovmr
 real(r8), public ::      f11vmrobs(1)        ! observed f11vmr
 real(r8), public ::      f12vmrobs(1)        ! observed f12vmr
-real(r8), public ::      soltsiobs(1)        ! observed solar
 
 real(r8), public ::      wfld(plev)          ! Vertical motion (slt)
-real(r8), public ::      wfldh(plevp)        ! Vertical motion (slt)
 real(r8), public ::      divq(plev,pcnst)    ! Divergence of moisture
 real(r8), public ::      divt(plev)          ! Divergence of temperature
 real(r8), public ::      divu(plev)          ! Horiz Divergence of E/W
@@ -161,38 +133,23 @@ real(r8), public, pointer :: loniop(:)
 real(r8), public, pointer :: latiop(:)
 
 integer, public ::     iopTimeIdx            ! index into iop dataset
-integer, public ::     steplength            ! Length of time-step
-integer, public ::     base_date             ! Date in (yyyymmdd) of start time
-integer, public ::     base_secs             ! Time of day of start time (sec)
 
 ! SCAM public data defaults
 
 logical, public ::  doiopupdate            = .false. ! do we need to read next iop timepoint
 logical, public ::  have_lhflx             = .false. ! dataset contains lhflx
 logical, public ::  have_shflx             = .false. ! dataset contains shflx
-logical, public ::  have_heat_glob         = .false. ! dataset contains heat total
 logical, public ::  have_tg                = .false. ! dataset contains tg
 logical, public ::  have_tsair             = .false. ! dataset contains tsair
 logical, public ::  have_divq              = .false. ! dataset contains divq
 logical, public ::  have_divt              = .false. ! dataset contains divt
 logical, public ::  have_divq3d            = .false. ! dataset contains divq3d
-logical, public ::  have_vertdivu          = .false. ! dataset contains vertdivu
-logical, public ::  have_vertdivv          = .false. ! dataset contains vertdivv
 logical, public ::  have_vertdivt          = .false. ! dataset contains vertdivt
 logical, public ::  have_vertdivq          = .false. ! dataset contains vertdivq
 logical, public ::  have_divt3d            = .false. ! dataset contains divt3d
-logical, public ::  have_divu3d            = .false. ! dataset contains divu3d
-logical, public ::  have_divv3d            = .false. ! dataset contains divv3d
-logical, public ::  have_divu              = .false. ! dataset contains divu
-logical, public ::  have_divv              = .false. ! dataset contains divv
 logical, public ::  have_omega             = .false. ! dataset contains omega
-logical, public ::  have_phis              = .false. ! dataset contains phis
-logical, public ::  have_ptend             = .false. ! dataset contains ptend
 logical, public ::  have_ps                = .false. ! dataset contains ps
 logical, public ::  have_q                 = .false. ! dataset contains q
-logical, public ::  have_q1                = .false. ! dataset contains Q1
-logical, public ::  have_q2                = .false. ! dataset contains Q2
-logical, public ::  have_prec              = .false. ! dataset contains prec
 logical, public ::  have_t                 = .false. ! dataset contains t
 logical, public ::  have_u                 = .false. ! dataset contains u
 logical, public ::  have_v                 = .false. ! dataset contains v
@@ -208,7 +165,6 @@ logical, public ::  have_asdir             = .false. ! dataset contains asdir
 logical, public ::  have_asdif             = .false. ! dataset contains asdif
 logical, public ::  use_camiop             = .false. ! use cam generated forcing
 logical, public ::  use_3dfrc              = .false. ! use 3d forcing
-logical, public ::  isrestart              = .false. ! If this is a restart step or not
 
 ! SCAM namelist defaults
 
@@ -218,8 +174,6 @@ logical, public ::  scm_crm_mode           = .false. ! Use column radiation mode
 logical, public ::  scm_cambfb_mode        = .false. ! Use extra CAM IOP fields to assure bit for bit match with CAM run
 logical, public ::  scm_use_obs_T          = .false. ! Use the SCAM-IOP observed T at each timestep instead of forecasting.
 logical, public ::  scm_force_latlon       = .false. ! force scam to use the lat lon fields specified in the namelist not closest
-real(r8), public              ::  scm_relaxation_low      ! lowest level to apply relaxation
-real(r8), public              ::  scm_relaxation_high     ! highest level to apply relaxation
 real(r8), public              ::  scm_relax_top_p         = 0._r8       ! upper bound for scm relaxation
 real(r8), public              ::  scm_relax_bot_p         = huge(1._r8) ! lower bound for scm relaxation
 real(r8), public              ::  scm_relax_tau_sec       = 10800._r8   ! relaxation time constant (sec)
@@ -272,6 +226,11 @@ subroutine scam_readnl(nlfile,single_column_in,scmlat_in,scmlon_in)
   integer  :: ncid
   integer  :: iatt
   logical  :: adv
+  character(len=64) :: iop_hdims(2)   ! horizontal dims of the IOP temperature field
+  integer  :: iop_nhdims
+  logical  :: iop_hfound
+  integer  :: iop_latidx, iop_lonidx
+  real(r8) :: iop_lat, iop_lon
 
 ! this list should include any variable that you might want to include in the namelist
   namelist /scam_nl/ iopfile, scm_iop_lhflxshflxTg, scm_iop_Tg, scm_relaxation, &
@@ -337,13 +296,18 @@ subroutine scam_readnl(nlfile,single_column_in,scmlat_in,scmlon_in)
 
      ! If we are not forcing the lat and lon from the namelist use the closest lat and lon that is found in the IOP file.
      if (.not.scm_force_latlon) then
-        call shr_scam_GetCloseLatLon( ncid, scmlat, scmlon, closeioplat, closeioplon, closeioplatidx, closeioplonidx )
-        write(iulog,*) 'SCAM_READNL: using closest IOP column to lat/lon specified in drv_in'
-        write(iulog,*) '   requested lat,lon    =',scmlat,', ',scmlon
-        write(iulog,*) '   closest IOP lat,lon  =',closeioplat,', ',closeioplon
-        scmlat = closeioplat
-        scmlon = closeioplon
+        ! IOP column on the grid of T (observed IOP) or t (CAMIOP)
+        call scam_horiz_dims(ncid, 'T', iop_hdims, iop_nhdims, iop_hfound)
+        if (.not. iop_hfound) call scam_horiz_dims(ncid, 't', iop_hdims, iop_nhdims, iop_hfound)
+        if (.not. iop_hfound) call endrun('SCAM_READNL: no horizontal coordinates for T/t in the IOP file')
+        call scam_find_column(ncid, iop_hdims(1:iop_nhdims), scmlat, scmlon, iop_lat, iop_lon, &
+             lat_idx=iop_latidx, lon_idx=iop_lonidx)
+        write(iulog,*) 'SCAM_READNL: requested lat, lon = ', scmlat, scmlon, &
+             ', IOP column lat, lon = ', iop_lat, iop_lon
+        scmlat = iop_lat
+        scmlon = iop_lon
      end if
+     call scm_read_iop_geometry(ncid)
 
      if (masterproc) then
         write (iulog,*) 'Single Column Model Options: '
@@ -385,9 +349,101 @@ subroutine scam_readnl(nlfile,single_column_in,scmlat_in,scmlon_in)
         end do
         print *
      end if
+     ierr = NF90_CLOSE ( ncid )
+     if (ierr /= 0) then
+        call endrun(sub // ':: ERROR closing iop file')
+     end if
+
   end if
 
 end subroutine scam_readnl
+
+subroutine scm_read_iop_geometry(ncid)
+!-----------------------------------------------------------------------
+! Size of the IOP file and, for CAMIOP files from SE runs, the column's exact
+! geometry (scm_clat, scm_clon, scm_area).
+!-----------------------------------------------------------------------
+   integer, intent(in) :: ncid
+
+   integer  :: dimid, varid, ierr, ntime, itime, latdim, londim
+   integer  :: dimids(NF90_MAX_VAR_DIMS)
+   character(len=*), parameter :: sub = 'scm_read_iop_geometry'
+
+   have_iop_geometry = .false.
+
+   ! horizontal size from the coordinate variables
+   latdim = -1
+   londim = -1
+   if (nf90_inq_varid(ncid, 'lat', varid) == NF90_NOERR) then
+      ierr = nf90_inquire_variable(ncid, varid, dimids=dimids)
+      latdim = dimids(1)
+   end if
+   if (nf90_inq_varid(ncid, 'lon', varid) == NF90_NOERR) then
+      ierr = nf90_inquire_variable(ncid, varid, dimids=dimids)
+      londim = dimids(1)
+   end if
+   if (latdim < 0 .or. londim < 0) then
+      call endrun(sub//': IOP file has no lat/lon coordinate variables')
+   end if
+   if (latdim /= londim) return    ! exact geometry is only written for unstructured grids
+   call scm_check_iop_metadata()
+
+   ! only with the IOP column (scm_force_latlon false)
+   if (scm_force_latlon) return
+
+   ! first time sample with a column area
+   ntime = 1
+   if (nf90_inq_dimid(ncid, 'time', dimid) == NF90_NOERR) &
+        ierr = nf90_inquire_dimension(ncid, dimid, len=ntime)
+   do itime = 1, min(ntime, 5)
+      if (.not. iop_get_col(ncid, 'scm_area', itime, iop_area)) exit
+      if (iop_area > 0._r8 .and. iop_area < 13._r8) then
+         if (iop_get_col(ncid, 'scm_clat', itime, iop_lat_rad) .and. &
+             iop_get_col(ncid, 'scm_clon', itime, iop_lon_rad)) then
+            have_iop_geometry = .true.
+         end if
+         exit
+      end if
+   end do
+
+   if (masterproc) then
+      if (have_iop_geometry) then
+         write(iulog,*) sub//': using exact IOP column geometry: lat, lon (rad), area = ', &
+              iop_lat_rad, iop_lon_rad, iop_area
+      else
+         write(iulog,*) sub//': IOP file has no column geometry (scm_clat/scm_clon/scm_area);'
+         write(iulog,*) sub//': physics uses the geometry of the configured-grid column'
+      end if
+   end if
+
+contains
+
+   subroutine scm_check_iop_metadata()
+      ! log the resolution of the run that wrote a CAMIOP file
+      integer :: ne_att, np_att
+      if (nf90_get_att(ncid, NF90_GLOBAL, 'ne', ne_att) /= NF90_NOERR) return
+      if (nf90_get_att(ncid, NF90_GLOBAL, 'np', np_att) /= NF90_NOERR) return
+      if (masterproc) write(iulog,*) sub//': IOP file written by a run at ne, np = ', ne_att, np_att
+   end subroutine scm_check_iop_metadata
+
+   logical function iop_get_col(ncid, name, itime, x)
+      ! value of a variable at the IOP column and time sample itime
+      integer,          intent(in)  :: ncid
+      character(len=*), intent(in)  :: name
+      integer,          intent(in)  :: itime
+      real(r8),         intent(out) :: x
+      integer  :: vid, strt(4), cnt(4)
+      real(r8) :: v(1)
+      iop_get_col = .false.
+      if (nf90_inq_varid(ncid, name, vid) /= NF90_NOERR) return
+      call scam_start_count(ncid, vid, scmlat, scmlon, itime, strt, cnt)
+      if (nf90_get_var(ncid, vid, v, strt, cnt) /= NF90_NOERR) return
+      x = v(1)
+      iop_get_col = .true.
+   end function iop_get_col
+
+end subroutine scm_read_iop_geometry
+
 subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
 !-----------------------------------------------------------------------
 !
@@ -414,7 +470,7 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
 !
    integer :: NCID, status
    integer :: time_dimID, lev_dimID,  lev_varID, varid
-   integer :: i,j
+   integer :: i
    integer :: nlev
    integer :: total_levs
    integer :: u_attlen
@@ -433,9 +489,6 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    real(r8) :: pmid(plev)  ! pressure at model levels (time n)
    real(r8) :: pint(plevp) ! pressure at model interfaces (n  )
    real(r8) :: pdel(plev)  ! pdel(k)   = pint  (k+1)-pint  (k)
-   real(r8) :: weight
-   real(r8) :: tmpdata(1)
-   real(r8) :: coldata(plev)
    real(r8), allocatable :: dplevs( : )
    integer :: strt4(4),cnt4(4)
    integer :: nstep
@@ -537,7 +590,7 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
          if ( is_first_step() .and. masterproc) write(iulog,*) 'Using surface pressure value from IC file if present'
       endif
    else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       status = nf90_get_var(ncid, varid, psobs, strt4)
       have_ps = .true.
    endif
@@ -548,7 +601,7 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
 
    status =  nf90_inq_varid( ncid, 'hyam', varid   )
    if ( status == nf90_noerr .and. have_ps) then
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       status = nf90_get_var(ncid, varid, hyamiop, strt4)
       status =  nf90_inq_varid( ncid, 'hybm', varid   )
       status = nf90_get_var(ncid, varid, hybmiop, strt4)
@@ -582,45 +635,38 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
 !get global vmrs from camiop file
    status =  nf90_inq_varid( ncid, 'co2vmr', varid   )
    if ( status == nf90_noerr) then
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       call wrap_get_vara_realx (ncid,varid,strt4,cnt4,co2vmrobs)
    else
       if (is_first_step()) write(iulog,*)'using column value of co2vmr from boundary data as global volume mixing ratio'
    end if
    status =  nf90_inq_varid( ncid, 'ch4vmr', varid   )
    if ( status == nf90_noerr) then
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       call wrap_get_vara_realx (ncid,varid,strt4,cnt4,ch4vmrobs)
    else
       if (is_first_step()) write(iulog,*)'using column value of ch4vmr from boundary data as global volume mixing ratio'
    end if
    status =  nf90_inq_varid( ncid, 'n2ovmr', varid   )
    if ( status == nf90_noerr) then
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       call wrap_get_vara_realx (ncid,varid,strt4,cnt4,n2ovmrobs)
    else
       if (is_first_step()) write(iulog,*)'using column value of n2ovmr from boundary data as global volume mixing ratio'
    end if
    status =  nf90_inq_varid( ncid, 'f11vmr', varid   )
    if ( status == nf90_noerr) then
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       call wrap_get_vara_realx (ncid,varid,strt4,cnt4,f11vmrobs)
    else
       if (is_first_step()) write(iulog,*)'using column value of f11vmr from boundary data as global volume mixing ratio'
    end if
    status =  nf90_inq_varid( ncid, 'f12vmr', varid   )
    if ( status == nf90_noerr) then
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       call wrap_get_vara_realx (ncid,varid,strt4,cnt4,f12vmrobs)
    else
       if (is_first_step()) write(iulog,*)'using column value of f12vmr from boundary data as global volume mixing ratio'
-   end if
-   status =  nf90_inq_varid( ncid, 'soltsi', varid   )
-   if ( status == nf90_noerr) then
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
-      call wrap_get_vara_realx (ncid,varid,strt4,cnt4,soltsiobs)
-   else
-      if (is_first_step()) write(iulog,*)'using column value of soltsi from boundary data as global solar tsi'
    end if
 !=====================================================================
 !get state variables from camiop file
@@ -629,7 +675,7 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    if ( status /= nf90_noerr ) then
       have_tsair = .false.
    else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       call wrap_get_vara_realx (ncid,varid,strt4,cnt4,tsair)
       have_tsair = .true.
    endif
@@ -676,7 +722,7 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
          tground = tobs(plev)
       endif
    else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       call wrap_get_vara_realx (ncid,varid,strt4,cnt4,tground)
       have_Tg = .true.
    endif
@@ -686,7 +732,7 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    if ( status /= nf90_noerr ) then
       have_srf = .false.
    else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       status = nf90_get_var(ncid, varid, srf(1), strt4)
       have_srf = .true.
    endif
@@ -732,7 +778,7 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    if ( status /= nf90_noerr ) then
       have_srf = .false.
    else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       status = nf90_get_var(ncid, varid, srf(1), strt4)
       have_srf = .true.
    endif
@@ -755,7 +801,7 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    if ( status /= nf90_noerr ) then
       have_srf = .false.
    else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       status = nf90_get_var(ncid, varid, srf(1), strt4)
       have_srf = .true.
    endif
@@ -775,7 +821,7 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    if ( status /= nf90_noerr ) then
       have_srf = .false.
    else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       status = nf90_get_var(ncid, varid, srf(1), strt4)
       have_srf = .true.
    endif
@@ -795,26 +841,6 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
       else
          if (m==1) have_divq3d = .true.
          have_cnst(m) = .true.
-      endif
-
-      coldata = 0._r8
-      call getinterpncdata( ncid, scmlat, scmlon, ioptimeidx, trim(cnst_name(m))//'_dqfx', &
-      have_srf, srf(1), fill_ends, scm_crm_mode, &
-      dplevs, nlev,psobs, hyam, hybm, coldata, status )
-      if ( STATUS /= NF90_NOERR ) then
-         dqfxcam(1,:,m)=0._r8
-      else
-         dqfxcam(1,:,m)=coldata(:)
-      endif
-
-      tmpdata = 0._r8
-      call getinterpncdata( ncid, scmlat, scmlon, ioptimeidx, trim(cnst_name(m))//'_alph', &
-      have_srf, srf(1), fill_ends, scm_crm_mode, &
-      dplevs, nlev,psobs, hyam, hybm, tmpdata, status )
-      if ( status /= nf90_noerr ) then
-         alphacam(m)=0._r8
-      else
-          alphacam(m)=tmpdata(1)
       endif
 
    end do
@@ -891,7 +917,7 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    if ( status /= nf90_noerr ) then
       have_srf = .false.
    else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       status = nf90_get_var(ncid, varid, srf(1), strt4)
       have_srf = .true.
    endif
@@ -900,11 +926,6 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    call getinterpncdata( ncid, scmlat, scmlon, ioptimeidx, 'divu', &
       have_srf, srf(1), fill_ends, scm_crm_mode, &
       dplevs, nlev,psobs, hyam, hybm, divu, status )
-   if ( status /= nf90_noerr ) then
-      have_divu = .false.
-   else
-      have_divu = .true.
-   endif
 !
 !	read divv (optional field)
 !
@@ -912,7 +933,7 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    if ( status /= nf90_noerr ) then
       have_srf = .false.
    else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       status = nf90_get_var(ncid, varid, srf(1), strt4)
       have_srf = .true.
    endif
@@ -921,11 +942,6 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    call getinterpncdata( ncid, scmlat, scmlon, ioptimeidx, 'divv', &
       have_srf, srf(1), fill_ends, scm_crm_mode, &
       dplevs, nlev,psobs, hyam, hybm, divv, status )
-   if ( status /= nf90_noerr ) then
-      have_divv = .false.
-   else
-      have_divv = .true.
-   endif
 !
 !	read divt (optional field)
 !
@@ -933,7 +949,7 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    if ( status /= nf90_noerr ) then
       have_srf = .false.
    else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       status = nf90_get_var(ncid, varid, srf(1), strt4)
       have_srf = .true.
    endif
@@ -955,7 +971,7 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    if ( status /= nf90_noerr ) then
       have_srf = .false.
    else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       status = nf90_get_var(ncid, varid, srf(1), strt4)
       have_srf = .true.
    endif
@@ -984,7 +1000,7 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    if ( status /= nf90_noerr ) then
       have_srf = .false.
    else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       status = nf90_get_var(ncid, varid, srf(1), strt4)
       have_srf = .true.
    endif
@@ -1006,32 +1022,20 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    call getinterpncdata( ncid, scmlat, scmlon, ioptimeidx, 'divU3d', &
       have_srf, srf(1), fill_ends, scm_crm_mode, &
       dplevs, nlev,psobs, hyam, hybm, divu3d, status )
-   if ( status /= nf90_noerr ) then
-      have_divu3d = .false.
-   else
-      have_divu3d = .true.
-   endif
 
    divV3d = 0._r8
 
    call getinterpncdata( ncid, scmlat, scmlon, ioptimeidx, 'divV3d', &
       have_srf, srf(1), fill_ends, scm_crm_mode, &
       dplevs, nlev,psobs, hyam, hybm, divv3d, status )
-   if ( status /= nf90_noerr ) then
-      have_divv3d = .false.
-   else
-      have_divv3d = .true.
-   endif
 
    status = nf90_inq_varid( ncid, 'Ptend', varid   )
    if ( status /= nf90_noerr ) then
-      have_ptend = .false.
       if (masterproc) write(iulog,*) sub//':Could not find variable Ptend. Setting to zero'
       ptend = 0.0_r8
    else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       status = nf90_get_var(ncid, varid, srf(1), strt4)
-      have_ptend = .true.
       ptend= srf(1)
    endif
 
@@ -1056,18 +1060,12 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
 ! Build interface vector for the specified omega profile
 ! (weighted average in pressure of specified level values)
 !
-   wfldh(:) = 0.0_r8
-
-   do k=2,plev
-      weight = (pint(k) - pmid(k-1))/(pmid(k) - pmid(k-1))
-      wfldh(k) = (1.0_r8 - weight)*wfld(k-1) + weight*wfld(k)
-   end do
 
    status = nf90_inq_varid( ncid, 'usrf', varid   )
    if ( status /= nf90_noerr ) then
       have_srf = .false.
    else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       call wrap_get_vara_realx (ncid,varid,strt4,cnt4,srf)
       have_srf = .true.
    endif
@@ -1087,7 +1085,7 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    if ( status /= nf90_noerr ) then
       have_srf = .false.
    else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       call wrap_get_vara_realx (ncid,varid,strt4,cnt4,srf)
       have_srf = .true.
    endif
@@ -1104,34 +1102,9 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    endif
 
    status = nf90_inq_varid( ncid, 'Prec', varid   )
-   if ( status /= nf90_noerr ) then
-      have_prec = .false.
-   else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+   if ( status == nf90_noerr ) then
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       call wrap_get_vara_realx (ncid,varid,strt4,cnt4,precobs)
-      have_prec = .true.
-   endif
-
-   q1obs = 0._r8
-
-   call getinterpncdata( ncid, scmlat, scmlon, ioptimeidx, 'Q1', &
-      .false., dummy, fill_ends, scm_crm_mode, & ! datasets don't contain Q1 at surface
-      dplevs, nlev,psobs, hyam, hybm, q1obs, status )
-   if ( status /= nf90_noerr ) then
-      have_q1 = .false.
-   else
-      have_q1 = .true.
-   endif
-
-   q1obs = 0._r8
-
-   call getinterpncdata( ncid, scmlat, scmlon, ioptimeidx, 'Q2', &
-      .false., dummy, fill_ends, scm_crm_mode, & ! datasets don't contain Q2 at surface
-      dplevs, nlev,psobs, hyam, hybm, q1obs, status )
-   if ( status /= nf90_noerr ) then
-      have_q2 = .false.
-   else
-      have_q2 = .true.
    endif
 
 !  Test for BOTH 'lhflx' and 'lh' without overwriting 'have_lhflx'.
@@ -1143,12 +1116,12 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
       if ( status /= nf90_noerr ) then
         have_lhflx = .false.
       else
-         call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+         call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
          call wrap_get_vara_realx (ncid,varid,strt4,cnt4,lhflxobs)
          have_lhflx = .true.
       endif
    else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       call wrap_get_vara_realx (ncid,varid,strt4,cnt4,lhflxobs)
       have_lhflx = .true.
    endif
@@ -1159,12 +1132,12 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
       if ( status /= nf90_noerr ) then
         have_shflx = .false.
       else
-         call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+         call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
         call wrap_get_vara_realx (ncid,varid,strt4,cnt4,shflxobs)
         have_shflx = .true.
       endif
    else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
+      call scam_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
       call wrap_get_vara_realx (ncid,varid,strt4,cnt4,shflxobs)
       have_shflx = .true.
    endif
@@ -1172,11 +1145,8 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
    ! If REPLAY is used, then need to read in the global
    !   energy fixer
    status = nf90_inq_varid( ncid, 'heat_glob', varid   )
-   if (status /= nf90_noerr) then
-      have_heat_glob = .false.
-   else
+   if (status == nf90_noerr) then
       call wrap_get_vara_realx (ncid,varid,strt4,cnt4,heat_glob_scm)
-      have_heat_glob = .true.
    endif
 
 !
@@ -1209,24 +1179,6 @@ subroutine readiopdata(hyam, hybm, hyai, hybi, ps0)
       else
          call endrun(sub//':ERROR :IOP file must have both divt3d and divq3d forcing when scm_use_3dfrc is set to .true.')
       endif
-   endif
-
-   status =  nf90_inq_varid( ncid, 'beta', varid   )
-   if ( status /= nf90_noerr ) then
-      betacam = 0._r8
-   else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
-      status = nf90_get_var(ncid, varid, srf(1), strt4)
-      betacam=srf(1)
-   endif
-
-   status =  nf90_inq_varid( ncid, 'fixmas', varid   )
-   if ( status /= nf90_noerr ) then
-      fixmascam=1.0_r8
-   else
-      call get_start_count(ncid, varid, scmlat, scmlon, ioptimeidx, strt4, cnt4)
-      status = nf90_get_var(ncid, varid, srf(1), strt4)
-      fixmascam=srf(1)
    endif
 
    status = nf90_close( ncid )
@@ -1357,7 +1309,7 @@ subroutine scmiop_flbc_inti ( co2vmr, ch4vmr, n2ovmr, f11vmr, f12vmr )
   !-----------------------------------------------------------------------
   !
   ! Purpose:
-  ! Get start count for variable
+  ! Greenhouse-gas mixing ratios from the IOP file
   !
   !-----------------------------------------------------------------------
 
@@ -1374,98 +1326,6 @@ subroutine scmiop_flbc_inti ( co2vmr, ch4vmr, n2ovmr, f11vmr, f12vmr )
   f12vmr=f12vmrobs(1)
 end subroutine scmiop_flbc_inti
 
-subroutine get_start_count (ncid    ,varid  ,scmlat, scmlon, timeidx, start    ,count)
-
-  !-----------------------------------------------------------------------
-  !
-  ! Purpose:
-  ! set global lower boundary conditions
-  !
-  !-----------------------------------------------------------------------
-
-  implicit none
-
-  character(len=*), parameter ::  sub = "get_start_count"
-
-!-----------------------------------------------------------------------
-  integer , intent(in)    :: ncid         ! file id
-  integer , intent(in)    :: varid        ! variable id
-  integer , intent(in)    :: TimeIdx      ! time index
-  real(r8), intent(in)    :: scmlat,scmlon! scm lat/lon
-  integer , intent(out) :: start(:),count(:)
-
-!---------------------------Local workspace-----------------------------
-  integer            :: dims_set,nlev,var_ndims
-  logical            :: usable_var
-  character(len=cl)  :: dim_name
-  integer            :: var_dimIDs( NF90_MAX_VAR_DIMS )
-  real(r8)           :: closelat,closelon
-  integer            :: latidx,lonidx,status,i
-!-----------------------------------------------------------------------
-
-   call shr_scam_GetCloseLatLon(ncid,scmlat,scmlon,closelat,closelon,latidx,lonidx)
-
-   STATUS = NF90_INQUIRE_VARIABLE( NCID, varID, ndims=var_ndims )
-!
-!     surface variables
-!
-   if ( var_ndims == 0 ) then
-      call endrun(sub//':ERROR: var_ndims is 0 for varid:',varid)
-   endif
-
-   STATUS = NF90_INQUIRE_VARIABLE( NCID, varID, dimids=var_dimIDs)
-   if ( STATUS /= NF90_NOERR ) then
-      write(iulog,* ) sub//'ERROR - Cant get dimension IDs for varid', varid
-      call endrun(sub//':ERROR: Cant get dimension IDs for varid',varid)
-   endif
-!
-!     Initialize the start and count arrays
-!
-   dims_set = 0
-   nlev = 1
-   do i =  var_ndims, 1, -1
-
-      usable_var = .false.
-      STATUS = NF90_INQUIRE_DIMENSION( NCID, var_dimIDs( i ), dim_name )
-
-      if ( trim(dim_name) == 'lat' ) then
-         start( i ) =  latIdx
-         count( i ) = 1           ! Extract a single value
-         dims_set = dims_set + 1
-         usable_var = .true.
-      endif
-
-      if ( trim(dim_name) == 'lon' .or. trim(dim_name) == 'ncol' .or. trim(dim_name) == 'ncol_d' ) then
-         start( i ) = lonIdx
-         count( i ) = 1           ! Extract a single value
-         dims_set = dims_set + 1
-         usable_var = .true.
-      endif
-
-      if ( trim(dim_name) == 'lev' ) then
-         STATUS = NF90_INQUIRE_DIMENSION( NCID, var_dimIDs( i ), len=nlev )
-         start( i ) = 1
-         count( i ) = nlev       ! Extract all levels
-         dims_set = dims_set + 1
-         usable_var = .true.
-      endif
-
-      if ( trim(dim_name) == 'ilev' ) then
-         STATUS = NF90_INQUIRE_DIMENSION( NCID, var_dimIDs( i ), len=nlev )
-         start( i ) = 1
-         count( i ) = nlev        ! Extract all levels
-         dims_set = dims_set + 1
-         usable_var = .true.
-      endif
-
-      if ( trim(dim_name) == 'time' .OR. trim(dim_name) == 'tsec' ) then
-         start( i ) = TimeIdx
-         count( i ) = 1           ! Extract a single value
-         dims_set = dims_set + 1
-         usable_var = .true.
-      endif
-   end do
- end subroutine get_start_count
 
 !=========================================================================
 subroutine setiopupdate_init
@@ -1585,5 +1445,82 @@ subroutine setiopupdate_init
     doiopupdate = .true.
 
 end subroutine setiopupdate_init
+
+
+subroutine scm_set_grid_column(ncdata, bnd_topo)
+!-----------------------------------------------------------------------
+! SCAM column on the configured grid: nearest the IOP column, from ncdata or else bnd_topo.
+!-----------------------------------------------------------------------
+   use ioFileMod,     only: getfil
+
+   character(len=*), intent(in) :: ncdata, bnd_topo   ! initial and topography files (cam_initfiles)
+
+   character(len=*), parameter :: sub = 'scm_set_grid_column'
+   character(len=cl) :: fname, path
+   integer  :: ifile, fid, ierr
+   logical  :: found
+   real(r8) :: dist
+
+   found = .false.
+   do ifile = 1, 2
+      if (ifile == 1) fname = ncdata
+      if (ifile == 2) fname = bnd_topo
+      if (len_trim(fname) == 0 .or. trim(fname) == 'ncdata' .or. trim(fname) == 'bnd_topo') cycle
+      call getfil(fname, path)
+      if (nf90_open(trim(path), NF90_NOWRITE, fid) /= NF90_NOERR) cycle
+      call find_nearest(fid, found)
+      ierr = nf90_close(fid)
+      if (found) exit
+   end do
+   if (.not. found) then
+      call endrun(sub//': no column coordinates in ncdata or bnd_topo')
+   end if
+
+   if (masterproc) then
+      dist = scol_distance_deg(scmlat, scmlon, scm_col_lat, scm_col_lon)
+      write(iulog,*) sub//': column ', scm_col_idx, ' of ', scm_grid_ncol, ' (', trim(fname), &
+           '): lat, lon = ', scm_col_lat, scm_col_lon, ', distance from the IOP column (deg) = ', dist
+      if (scm_cambfb_mode .and. dist > 1.e-6_r8) then
+         write(iulog,*) sub//': WARNING: in BFB mode the IOP column is not a column of the configured grid'
+      end if
+   end if
+
+contains
+
+   subroutine find_nearest(fid, found)
+      ! nearest column on the GLL dimension ncol_d if the file has it, otherwise on ncol
+      integer, intent(in)  :: fid
+      logical, intent(out) :: found
+      character(len=8)  :: dname, aname
+      character(len=64) :: units
+      integer  :: dimid, areaid, nd, ilat, dimids(NF90_MAX_VAR_DIMS)
+      real(r8) :: aval(1)
+      real(r8), parameter :: pi_local = 3.14159265358979323846_r8
+      found = .false.
+      dname = 'ncol_d'
+      aname = 'area_d'
+      if (nf90_inq_dimid(fid, dname, dimid) /= NF90_NOERR) then
+         dname = 'ncol'
+         aname = 'area'
+         if (nf90_inq_dimid(fid, dname, dimid) /= NF90_NOERR) return
+      end if
+      call scam_find_column(fid, (/dname/), scmlat, scmlon, scm_col_lat, scm_col_lon, &
+           ilat, scm_col_idx, found=found)
+      if (.not. found) return
+      ierr = nf90_inquire_dimension(fid, dimid, len=scm_grid_ncol)
+      ! area in sr (radians^2)
+      if (nf90_inq_varid(fid, trim(aname), areaid) == NF90_NOERR) then
+         ierr = nf90_inquire_variable(fid, areaid, ndims=nd, dimids=dimids)
+         if (nf90_get_att(fid, areaid, 'units', units) /= NF90_NOERR) units = ' '
+         if (nd == 1 .and. dimids(1) == dimid .and. (len_trim(units) == 0 .or. &
+              index(units, 'rad') > 0 .or. index(units, 'sr') > 0)) then
+            ierr = nf90_get_var(fid, areaid, aval, start=(/scm_col_idx/), count=(/1/))
+            if (ierr == NF90_NOERR .and. aval(1) > 0._r8 .and. aval(1) < 4._r8*pi_local) &
+                 scm_col_area = aval(1)
+         end if
+      end if
+   end subroutine find_nearest
+
+end subroutine scm_set_grid_column
 
 end module scamMod

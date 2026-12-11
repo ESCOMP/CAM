@@ -217,10 +217,8 @@ module cam_history_support
     type(var_desc_t) :: f12vmrid         ! var id for f12 volume mixing ratio
     type(var_desc_t) :: sol_tsiid        ! var id for total solar irradiance (W/m2)
     type(var_desc_t) :: datesecid        ! var id for curent seconds of current date
-#if ( defined BFB_CAM_SCAM_IOP )
-    type(var_desc_t) :: bdateid         ! var id for base date
-    type(var_desc_t) :: tsecid        ! var id for curent seconds of current date
-#endif
+    type(var_desc_t) :: bdateid         ! var id for base date (CAMIOP output)
+    type(var_desc_t) :: tsecid        ! var id for curent seconds of current date (CAMIOP output)
     type(var_desc_t) :: nstephid         ! var id for current timestep
     type(var_desc_t) :: timeid           ! var id for time
     type(var_desc_t) :: tbndid           ! var id for time_bounds

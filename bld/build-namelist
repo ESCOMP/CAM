@@ -2331,7 +2331,7 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
     $emis_bb_ver = $emis_ver unless ($emis_bb_ver);
 
     # OASISS (ocean) DMS emissions
-    if (!$aqua_mode and !$scam and chem_has_species($cfg, 'DMS')) {
+    if (!$aqua_mode and chem_has_species($cfg, 'DMS')) {
         my $rel_filepath = get_default_value('dms_ocn_emis_file');
         my $abs_filepath = set_abs_filepath($rel_filepath, $inputdata_rootdir);
         my $val = quote_string("DMS -> ". $abs_filepath);
@@ -4393,14 +4393,6 @@ if ($cfg->get('scam')) {
         add_default($nl, 'iradsw');
         add_default($nl, 'iradlw');
     }
-}
-
-# CAM generates IOP file for SCAM
-if ($cfg->get('camiop')) {
-    add_default($nl, 'inithist', 'val'=>'CAMIOP');
-    add_default($nl, 'ndens', 'val'=>'1,1');
-    add_default($nl, 'mfilt', 'val'=>'1,10');
-    add_default($nl, 'nhtfrq', 'val'=>'0,1');
 }
 
 # Spectral Element dycore

@@ -12,7 +12,7 @@ use cam_control_mod,        only: initial_run
 use cam_initfiles,          only: initial_file_get_id, topo_file_get_id, pertlim
 use phys_control,           only: use_gw_front, use_gw_front_igw, use_gw_movmtn
 use dyn_grid,               only: ini_grid_name, timelevel, hvcoord, edgebuf, &
-                                  ini_grid_hdim_name
+                                  ini_grid_hdim_name, scm_se_ne
 
 use cam_grid_support,       only: cam_grid_id, cam_grid_get_gcid, &
                                   cam_grid_dimensions, &
@@ -47,8 +47,8 @@ use se_dyn_time_mod,        only: nsplit
 use edge_mod,               only: initEdgeBuffer, edgeVpack, edgeVunpack, FreeEdgeBuffer
 use edgetype_mod,           only: EdgeBuffer_t
 use bndry_mod,              only: bndry_exchange
-use se_single_column_mod,   only: scm_setinitial
-use scamMod,                only: single_column, readiopdata, use_iop, setiopupdate_init
+use se_single_column_mod,   only: scm_setinitial, scm_dyn_grid_indicies, ie_scm, i_scm, j_scm, indx_scm
+use scamMod,                only: single_column, readiopdata, use_iop, setiopupdate_init, scmlat, scmlon
 use hycoef,                 only: hyai, hybi, ps0
 
 implicit none
@@ -336,6 +336,11 @@ subroutine dyn_readnl(NLFileName)
    max_hypervis_courant     = se_max_hypervis_courant
    refined_mesh             = se_refined_mesh
    ne                       = se_ne
+   if (single_column) then
+      ! SCAM: the column runs on the ne3 grid
+      scm_se_ne = se_ne
+      ne        = 3
+   end if
    nsplit                   = se_nsplit
    nu                       = se_nu
    nu_div                   = se_nu_div
@@ -785,14 +790,17 @@ subroutine dyn_init(dyn_in, dyn_out)
 
    call set_phis(dyn_in)
 
+   if (use_iop .and. masterproc) call setiopupdate_init()
    if (initial_run) then
       call read_inidat(dyn_in)
       if (use_iop .and. masterproc) then
-         call setiopupdate_init()
          call readiopdata( hvcoord%hyam, hvcoord%hybm, hvcoord%hyai, hvcoord%hybi, hvcoord%ps0 )
          call scm_setinitial(dyn_in%elem)
       end if
       call clean_iodesc_list()
+   else if (single_column) then
+      ! restart: the column's element and point
+      call scm_dyn_grid_indicies(dyn_in%elem, scmlat, scmlon, ie_scm, i_scm, j_scm, indx_scm)
    end if
    !
    ! initialize diffusion in dycore
@@ -1566,7 +1574,10 @@ subroutine read_inidat(dyn_in)
    do m_cnst = 1, pcnst
       if (cnst_read_iv(m_cnst) .and. .not. cnst_is_a_water_species(cnst_name(m_cnst))) then
          if (dyn_field_exists(fh_ini, trim(cnst_name(m_cnst)), required=.false.)) then
-            call check_file_layout(fh_ini, elem, dyn_cols, 'ncdata', .true.)
+            ! SCAM: one column; no grid check
+            if (.not. single_column) then
+               call check_file_layout(fh_ini, elem, dyn_cols, 'ncdata', .true.)
+            end if
             exit
          end if
       end if
@@ -2224,6 +2235,8 @@ end function dyn_field_exists
 
 subroutine read_dyn_field_2d(fieldname, fh, dimname, buffer)
 
+   use dyn_grid, only: elem
+
    ! Dummy arguments
    character(len=*),  intent(in)    :: fieldname
    type(file_desc_t), intent(inout) :: fh
@@ -2233,11 +2246,28 @@ subroutine read_dyn_field_2d(fieldname, fh, dimname, buffer)
    ! Local variables
    logical                  :: found
    real(r8)                 :: fillvalue
+   integer                  :: ie, k, idx
+   real(r8)                 :: colbuf2d(npsq,1)
    !----------------------------------------------------------------------------
 
    buffer = 0.0_r8
-   call infld(trim(fieldname), fh, dimname, 1, npsq, 1, nelemd, buffer,    &
-        found, gridname=ini_grid_name, fillvalue=fillvalue)
+   if (scm_read_grid_column()) then
+      ! SCAM on the ne3 grid: the configured-grid column, given to every point
+      call infld(trim(fieldname), fh, dimname, 1, npsq, 1, 1, colbuf2d, &
+           found, gridname='SCM', fillvalue=fillvalue)
+      ! unique GLL points only; callers sum the shared edge points
+      if (found) then
+         do ie = 1, nelemd
+            do k = 1, elem(ie)%idxP%NumUniquePts
+               idx = (elem(ie)%idxP%ja(k) - 1)*np + elem(ie)%idxP%ia(k)
+               buffer(idx,ie) = colbuf2d(idx,1)
+            end do
+         end do
+      end if
+   else
+      call infld(trim(fieldname), fh, dimname, 1, npsq, 1, nelemd, buffer, &
+           found, gridname=ini_grid_name, fillvalue=fillvalue)
+   end if
    if(.not. found) then
       call endrun('READ_DYN_FIELD_2D: Could not find '//trim(fieldname)//' field on input datafile')
    end if
@@ -2265,6 +2295,8 @@ end subroutine read_dyn_field_2d
 
 subroutine read_dyn_field_3d(fieldname, fh, dimname, buffer)
 
+   use dyn_grid, only: elem
+
    ! Dummy arguments
    character(len=*),  intent(in)    :: fieldname
    type(file_desc_t), intent(inout) :: fh
@@ -2274,11 +2306,28 @@ subroutine read_dyn_field_3d(fieldname, fh, dimname, buffer)
    ! Local variables
    logical                  :: found
    real(r8)                 :: fillvalue
+   integer                  :: ie, k, idx
+   real(r8)                 :: colbuf3d(npsq,nlev,1)
    !----------------------------------------------------------------------------
 
    buffer = 0.0_r8
-   call infld(trim(fieldname), fh, dimname, 'lev',  1, npsq, 1, nlev,         &
-        1, nelemd, buffer, found, gridname=ini_grid_name, fillvalue=fillvalue)
+   if (scm_read_grid_column()) then
+      ! See read_dyn_field_2d.
+      call infld(trim(fieldname), fh, dimname, 'lev',  1, npsq, 1, nlev,      &
+           1, 1, colbuf3d, found, gridname='SCM', fillvalue=fillvalue)
+      ! Unique GLL points only (see read_dyn_field_2d).
+      if (found) then
+         do ie = 1, nelemd
+            do k = 1, elem(ie)%idxP%NumUniquePts
+               idx = (elem(ie)%idxP%ja(k) - 1)*np + elem(ie)%idxP%ia(k)
+               buffer(idx,:,ie) = colbuf3d(idx,:,1)
+            end do
+         end do
+      end if
+   else
+      call infld(trim(fieldname), fh, dimname, 'lev',  1, npsq, 1, nlev,      &
+           1, nelemd, buffer, found, gridname=ini_grid_name, fillvalue=fillvalue)
+   end if
    if(.not. found) then
       call endrun('READ_DYN_FIELD_3D: Could not find '//trim(fieldname)//' field on input datafile')
    end if
@@ -2301,6 +2350,18 @@ subroutine read_dyn_field_3d(fieldname, fh, dimname, buffer)
    end if
 
 end subroutine read_dyn_field_3d
+
+!========================================================================================
+
+logical function scm_read_grid_column()
+   ! SCAM on the ne3 grid: read the configured-grid column (initial files are on the configured grid)
+   use scamMod, only: scm_grid_ncol
+   integer :: dims(2)
+   scm_read_grid_column = .false.
+   if (.not. single_column) return
+   call cam_grid_dimensions(ini_grid_name, dims)
+   scm_read_grid_column = scm_grid_ncol /= dims(1)
+end function scm_read_grid_column
 
 !========================================================================================
 
