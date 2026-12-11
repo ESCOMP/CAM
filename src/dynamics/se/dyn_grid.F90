@@ -98,6 +98,7 @@ public :: dyn_grid_get_colndx ! get element block/column and MPI process indices
 ! Namelist variables controlling grid writing.
 ! Read in dyn_readnl from dyn_se_inparm group.
 character(len=16),          public :: se_write_grid_file   = 'no'
+integer,                    public :: scm_se_ne            = 0    ! SCAM: se_ne of the configured grid
 character(len=shr_kind_cl), public :: se_grid_filename     = ''
 logical,                    public :: se_write_gll_corners = .false.
 
@@ -134,6 +135,7 @@ subroutine dyn_grid_init()
    use control_mod,         only: qsplit, rsplit
    use se_dyn_time_mod,     only: tstep, nsplit
    use dimensions_mod,      only: fvm_supercycling
+   use scamMod,             only: single_column
    use global_norms_mod,    only: auto_rsplit, set_global_max_normDinv
    use fvm_mod,             only: fvm_init2, fvm_init3, fvm_pg_init
    use fvm_filter_mod,      only: cslam_q_filter_geom_init
@@ -224,6 +226,8 @@ subroutine dyn_grid_init()
    do ie = 1, nelemd
       max_normDinv_loc = max(max_normDinv_loc, elem(ie)%normDinv)
    end do
+   ! SCAM: grid spacing of the configured grid
+   if (single_column) max_normDinv_loc = max_normDinv_loc * real(scm_se_ne, r8) / real(ne, r8)
    call set_global_max_normDinv(max_normDinv_loc, mpicom)
 
    ! Dynamics timestep
@@ -764,7 +768,7 @@ subroutine define_cam_grids()
    use cam_grid_support, only: cam_grid_register, cam_grid_attribute_register
    use dimensions_mod,   only: nc
    use shr_const_mod,    only: PI => SHR_CONST_PI
-   use scamMod,          only: closeioplon,closeioplat,closeioplonidx,single_column
+   use scamMod,          only: scm_col_lat,scm_col_lon,scm_col_idx,single_column
    ! Local variables
    integer                      :: i, ii, j, k, ie, mapind
    character(len=8)             :: latname, lonname, ncolname, areaname
@@ -934,7 +938,7 @@ subroutine define_cam_grids()
    if ( single_column) then
       allocate(pemap_scm(1))
       pemap_scm = 0_iMap
-      pemap_scm = closeioplonidx
+      pemap_scm = scm_col_idx   ! the configured-grid column (see scamMod)
 
       ! Map for scm grid
       allocate(grid_map_scm(3,npsq))
@@ -947,12 +951,13 @@ subroutine define_cam_grids()
          grid_map_scm(3, mapind) = pemap_scm(1)
          mapind = mapind + 1
       end do
-      latval=closeioplat
-      lonval=closeioplon
+      latval=scm_col_lat
+      lonval=scm_col_lon
 
-      lat_coord => horiz_coord_create('lat', 'ncol', 1,  &
+      ! the initial file's column dimension (ncol or ncol_d), so 3-D fields can be read
+      lat_coord => horiz_coord_create('lat', trim(ini_grid_hdim_name), 1,  &
          'latitude', 'degrees_north', 1, 1, latval, map=pemap_scm)
-      lon_coord => horiz_coord_create('lon', 'ncol', 1,  &
+      lon_coord => horiz_coord_create('lon', trim(ini_grid_hdim_name), 1,  &
          'longitude', 'degrees_east', 1, 1, lonval, map=pemap_scm)
 
       call cam_grid_register('SCM', ini_decomp_scm, lat_coord, lon_coord,         &
