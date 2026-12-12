@@ -113,13 +113,13 @@
 <ncdata hgrid="1.9x2.5" nlev="32" carma="trop_strat_soa5" aquaplanet="1">atm/cam/inic/fv/QPCARMATS_f19_carma_fixes_spinup01_0002-01-01_c261116.nc</ncdata>
 <ncdata hgrid="1.9x2.5" nlev="66"                  >atm/waccm/ic/cami_2000-07-01_1.9x2.5_L66_c040928.nc</ncdata>
 <ncdata hgrid="1.9x2.5" nlev="66" chem="waccm_ma_sulfur" >atm/waccm/ic/f40.2deg.wcm.carma.sulf.L66.cam2.i.2010-01-01.nc</ncdata>
+<ncdata hgrid="1.9x2.5" nlev="70" carma="trop_strat_soa1"               >atm/waccm/ic/FWmaCARMAHIST_f19_carma_fixes_spinup01_1980-01-01_c261117.nc</ncdata>
+<ncdata hgrid="1.9x2.5" nlev="70" carma="trop_strat_soa1" aquaplanet="1">atm/waccm/ic/QPCARMAWM_f19_carma_fixes_spinup01_0002-01-01_c261116.nc</ncdata>
 <ncdata hgrid="1.9x2.5" nlev="70" ic_ymd="18500101" >atm/waccm/ic/b1850.waccm-mam3_1.9x2.5_L70.cam2.i.0156-01-01.c120523.nc</ncdata>
 <ncdata hgrid="1.9x2.5" nlev="70" ic_ymd="20000101" >atm/waccm/ic/f2000.waccm-mam3_1.9x2.5_L70.cam2.i.0017-01-01.c120410.nc</ncdata>
 <ncdata hgrid="1.9x2.5" nlev="70" aquaplanet="1" ic_ymd="20000101" >atm/waccm/ic/aqua.cam6.waccmsc_1.9x2.5_L70.2000-01-01.c170123.nc</ncdata>
 <ncdata hgrid="1.9x2.5" nlev="70" chem="waccm_tsmlt_mam4" aquaplanet="1" ic_ymd="20000101">atm/waccm/ic/aqua.waccm_tsmlt_1.9x2.5_L70_c170814.nc</ncdata>
 <ncdata hgrid="1.9x2.5" nlev="70" chem="waccm_ma_mam4" aquaplanet="1" ic_ymd="20000101" >atm/waccm/ic/aqua.waccm_tsmlt_1.9x2.5_L70_c170814.nc</ncdata>
-<ncdata hgrid="1.9x2.5" nlev="70" carma="trop_strat_soa1"               >atm/waccm/ic/FWmaCARMAHIST_f19_carma_fixes_spinup01_1980-01-01_c261117.nc</ncdata>
-<ncdata hgrid="1.9x2.5" nlev="70" carma="trop_strat_soa1" aquaplanet="1">atm/waccm/ic/QPCARMAWM_f19_carma_fixes_spinup01_0002-01-01_c261116.nc</ncdata>
 <ncdata hgrid="1.9x2.5" nlev="81" waccmx="1"        >atm/waccm/ic/WAX3548T08CO_2003top_f2000.waccm_0017bottom_L81_c110906.nc</ncdata>
 <ncdata hgrid="1.9x2.5" nlev="103"                  >atm/waccm/ic/cami_2000-05-01_1.9x2.5_L103_c040928.nc</ncdata>
 <ncdata hgrid="1.9x2.5" nlev="126" waccmx="1"       >atm/waccm/ic/f.c54137.FX2000climo.f19_f19.ZGTest.001.cam.i.0002-01-01-00000_c170817.nc</ncdata>
