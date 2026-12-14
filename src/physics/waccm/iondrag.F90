@@ -203,6 +203,7 @@ contains
     use constituents, only: cnst_get_ind
     use short_lived_species, only: slvd_index
     use ion_drag_ghg, only: ion_drag_ghg_init
+    use ion_drag_pre, only: ion_drag_pre_init
 
     !-------------------------------------------------------------------------------
     ! Iondrag initialization, called from inti.F90.
@@ -221,33 +222,15 @@ contains
     character(len=512) :: errmsg
     integer :: errflg
 
-    doiodrg = .false.
-    do_waccm_ions = .false.
+    !-------------------------------------------------------------------------------
+    ! find lower bnd for iondrag, and set flags
+    !-------------------------------------------------------------------------------
+    call ion_drag_pre_init(pver, pref_mid, masterproc, iulog, nbot_lev, doiodrg, do_waccm_ions, errmsg, errflg)
 
-    !-------------------------------------------------------------------------------
-    ! find lower bnd for iondrag
-    !-------------------------------------------------------------------------------
     if( pref_mid(1) < 0.1_r8 ) then
        do k = 1, pver
           if (pref_mid(k) < 50._r8) nbot_lev = k
        end do
-    end if
-
-    if (nbot_lev > 0) then
-       doiodrg = .true.
-    endif
-
-    if ( .not. doiodrg .and. masterproc ) then
-       write(iulog,*) ' '
-       write(iulog,*) 'iondrag_init: Does not have waccm level. Ion drag does not apply. '
-       write(iulog,*) ' '
-       return
-    endif
-
-    if( masterproc ) then
-       write(iulog,*) ' '
-       write(iulog,*) 'iondrag_init: nbot_lev,press = ',nbot_lev,pref_mid(nbot_lev)
-       write(iulog,*) ' '
     end if
 
     call cnst_get_ind( 'e', id_elec, abort=.false. )
@@ -313,7 +296,7 @@ contains
     if ( do_waccm_ions ) then
        call ions_init
     else
-       call ion_drag_ghg_init(pver, pref_mid, masterproc, iulog, doiodrg, errmsg, errflg)
+       call ion_drag_ghg_init(do_waccm_ions, pver, pref_mid, masterproc, iulog, doiodrg, errmsg, errflg)
        if (errflg /= 0) then
           call endrun('iondrag_init: '//trim(errmsg))
        end if
@@ -950,8 +933,11 @@ contains
 
     call get_rlat_all_p(lchnk, pcols, clat)
 
+    ptend%u = 0._r8
+    ptend%v = 0._r8
+
     ! ptend%u and ptend%v are zero from physics_ptend_init outside 1:ncol
-    call ion_drag_ghg_run(ncol, clat(:ncol), state%u(:ncol,:), state%v(:ncol,:), &
+    call ion_drag_ghg_run(doiodrg, do_waccm_ions, ncol, clat(:ncol), state%u(:ncol,:), state%v(:ncol,:), &
                           ptend%u(:ncol,:), ptend%v(:ncol,:), errmsg, errflg)
     if (errflg /= 0) then
        call endrun('iondrag_calc_ghg: '//trim(errmsg))
