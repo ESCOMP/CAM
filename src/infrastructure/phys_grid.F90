@@ -191,6 +191,7 @@ CONTAINS
       use scamMod,          only: scmlon,scmlat,single_column
       use scamMod,          only: have_iop_geometry
       use scamMod,          only: scm_grid_ncol, scm_col_idx
+      use scol_nearest_mod, only: scol_nearest
       use scamMod,          only: scm_col_lat, scm_col_lon, scm_col_area
       use scamMod,          only: iop_lat_rad, iop_lon_rad, iop_area
 
@@ -220,9 +221,8 @@ CONTAINS
       character(len=hclen)                :: copy_gridname
       character(len=*),       parameter   :: subname = 'phys_grid_init: '
       real(r8),               parameter   :: rarea_sphere = 1.0_r8 / (4.0_r8*PI)
-      real (r8),              allocatable :: dynlats(:),dynlons(:),pos_dynlons(:)
-      real (r8)                           :: pos_scmlon,minpoint,testpoint
-      integer                             :: scm_col_index, model_ncol, i, num_lev
+      real (r8),              allocatable :: dynlats(:),dynlons(:)
+      integer                             :: scm_col_index, model_ncol, num_lev
 
       nullify(lonvals)
       nullify(latvals)
@@ -249,28 +249,16 @@ CONTAINS
       columns_on_task = size(dyn_columns)
 
       if (single_column) then
-         allocate(dynlats(columns_on_task),dynlons(columns_on_task),pos_dynlons(columns_on_task))
+         allocate(dynlats(columns_on_task),dynlons(columns_on_task))
          dynlats(:) = dyn_columns(:)%lat_deg
          dynlons(:) = dyn_columns(:)%lon_deg
-
-         pos_dynlons(:)= mod(dynlons(:) + 360._r8,360._r8)
-         pos_scmlon = mod(scmlon  + 360._r8,360._r8)
-
-         if (unstructured) then
-            minpoint=1000.0_r8
-            do i=1,columns_on_task
-               testpoint=abs(pos_dynlons(i)-pos_scmlon)+abs(dynlats(i)-scmlat)
-               if (testpoint < minpoint) then
-                  minpoint=testpoint
-                  scm_col_index=i
-               endif
-            enddo
-         end if
+         ! the same great-circle search as the configured-grid column (scamMod)
+         if (unstructured) scm_col_index = scol_nearest(dynlats, dynlons, scmlat, scmlon)
          model_ncol = hdim1_d * hdim2_d
          hdim1_d = 1
          hdim2_d = 1
          phys_columns_on_task = 1
-         deallocate(dynlats,dynlons,pos_dynlons)
+         deallocate(dynlats,dynlons)
       else
          phys_columns_on_task = columns_on_task
       end if

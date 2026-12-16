@@ -2267,8 +2267,10 @@ Default: 'YEARLY'
 
 <entry id="write_camiop" type="logical"  category="history"
        group="cam_history_nl" valid_values="" >
-If true, write CAMIOP output (the fields that drive SCAM). inithist = 'CAMIOP' also
-sets it; with write_camiop, inithist can set the frequency of initial files.
+If true, write CAMIOP output (the fields that drive SCAM) on history tape 2. inithist = 'CAMIOP'
+also sets it; with write_camiop, inithist can set the frequency of initial files. For an exact
+SCAM replay tape 2 must be instantaneous, double precision and written every step; unless set,
+build-namelist uses ndens = 1,1, mfilt = 1,10 and nhtfrq = 0,1.
 Default: FALSE
 </entry>
 

@@ -227,7 +227,7 @@ subroutine dyn_grid_init()
       max_normDinv_loc = max(max_normDinv_loc, elem(ie)%normDinv)
    end do
    ! SCAM: grid spacing of the configured grid
-   if (single_column) max_normDinv_loc = max_normDinv_loc * real(scm_se_ne, r8) / real(ne, r8)
+   if (single_column .and. scm_se_ne > 0) max_normDinv_loc = max_normDinv_loc * real(scm_se_ne, r8) / real(ne, r8)
    call set_global_max_normDinv(max_normDinv_loc, mpicom)
 
    ! Dynamics timestep

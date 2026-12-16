@@ -47,8 +47,10 @@ use se_dyn_time_mod,        only: nsplit
 use edge_mod,               only: initEdgeBuffer, edgeVpack, edgeVunpack, FreeEdgeBuffer
 use edgetype_mod,           only: EdgeBuffer_t
 use bndry_mod,              only: bndry_exchange
-use se_single_column_mod,   only: scm_setinitial, scm_dyn_grid_indicies, ie_scm, i_scm, j_scm, indx_scm
-use scamMod,                only: single_column, readiopdata, use_iop, setiopupdate_init, scmlat, scmlon
+use se_single_column_mod,   only: scm_setinitial, scm_dyn_grid_indicies, scm_set_thelev, &
+                                  ie_scm, i_scm, j_scm, indx_scm
+use scamMod,                only: single_column, readiopdata, use_iop, setiopupdate_init, scmlat, scmlon, &
+                                  use_camiop
 use hycoef,                 only: hyai, hybi, ps0
 
 implicit none
@@ -337,7 +339,14 @@ subroutine dyn_readnl(NLFileName)
    refined_mesh             = se_refined_mesh
    ne                       = se_ne
    if (single_column) then
-      ! SCAM: the column runs on the ne3 grid
+      ! SCAM: the column runs on the ne3 grid, with GLL physics
+      if (se_fv_nphys > 0) call endrun('dyn_readnl: SCAM needs GLL physics (se_fv_nphys = 0)')
+      if (se_refined_mesh) then
+         ! a refined mesh has no se_ne: the 3-D run's rsplit is set explicitly
+         if (se_rsplit < 0) call endrun('dyn_readnl: SCAM on a refined mesh needs se_rsplit '// &
+              'set to the 3-D run''s rsplit')
+         refined_mesh = .false.
+      end if
       scm_se_ne = se_ne
       ne        = 3
    end if
@@ -799,8 +808,13 @@ subroutine dyn_init(dyn_in, dyn_out)
       end if
       call clean_iodesc_list()
    else if (single_column) then
-      ! restart: the column's element and point
+      ! restart: the column's element and point; the level where the IOP data begin, from the
+      ! IOP's start sample (the forcing is read again at the first step)
       call scm_dyn_grid_indicies(dyn_in%elem, scmlat, scmlon, ie_scm, i_scm, j_scm, indx_scm)
+      if (use_iop .and. masterproc .and. .not. use_camiop) then
+         call readiopdata( hvcoord%hyam, hvcoord%hybm, hvcoord%hyai, hvcoord%hybi, hvcoord%ps0 )
+         call scm_set_thelev()
+      end if
    end if
    !
    ! initialize diffusion in dycore
@@ -1014,26 +1028,28 @@ subroutine dyn_init(dyn_in, dyn_out)
                       longname="dE/dt residual (dEdt_floating_dyn-dEdt_del2_del4_tot)" )
    end if
    !
-   ! add dynamical core tracer tendency output
+   ! add dynamical core tracer tendency output (not computed in SCAM)
    !
-   if (use_cslam) then
-     do m = 1, pcnst
-       call addfld(tottnam(m),(/ 'lev' /),'A','kg/kg/s',trim(cnst_name(m))//' horz + vert',  &
-            gridname='FVM')
-     end do
-   else
-     do m = 1, pcnst
-       call addfld(tottnam(m),(/ 'lev' /),'A','kg/kg/s',trim(cnst_name(m))//' horz + vert',  &
-            gridname='GLL')
-     end do
-   end if
-   call phys_getopts(history_budget_out=history_budget, history_budget_histfile_num_out=budget_hfile_num)
-   if ( history_budget ) then
-      call cnst_get_ind('CLDLIQ', ixcldliq)
-      call cnst_get_ind('CLDICE', ixcldice)
-      call add_default(tottnam(       1), budget_hfile_num, ' ')
-      call add_default(tottnam(ixcldliq), budget_hfile_num, ' ')
-      call add_default(tottnam(ixcldice), budget_hfile_num, ' ')
+   if (.not. single_column) then
+      if (use_cslam) then
+        do m = 1, pcnst
+          call addfld(tottnam(m),(/ 'lev' /),'A','kg/kg/s',trim(cnst_name(m))//' horz + vert',  &
+               gridname='FVM')
+        end do
+      else
+        do m = 1, pcnst
+          call addfld(tottnam(m),(/ 'lev' /),'A','kg/kg/s',trim(cnst_name(m))//' horz + vert',  &
+               gridname='GLL')
+        end do
+      end if
+      call phys_getopts(history_budget_out=history_budget, history_budget_histfile_num_out=budget_hfile_num)
+      if ( history_budget ) then
+         call cnst_get_ind('CLDLIQ', ixcldliq)
+         call cnst_get_ind('CLDICE', ixcldice)
+         call add_default(tottnam(       1), budget_hfile_num, ' ')
+         call add_default(tottnam(ixcldliq), budget_hfile_num, ' ')
+         call add_default(tottnam(ixcldice), budget_hfile_num, ' ')
+      end if
    end if
 
    call test_mapping_addfld

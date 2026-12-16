@@ -29,6 +29,7 @@ public scm_setfield
 public apply_SC_forcing
 public iop_broadcast
 public scm_dyn_grid_indicies
+public scm_set_thelev
 
 integer, public :: indx_scm, ie_scm, i_scm, j_scm
 
@@ -121,10 +122,6 @@ subroutine scm_setfield(elem,iop_update_phase1)
 
   tl_f = timelevel%n0
   call TimeLevel_Qdp(timelevel, qsplit, tl_fqdp)
-
-  ! restart: the level where the IOP data begin (set by scm_setinitial in an initial run)
-  if (iop_update_phase1 .and. is_first_restart_step() .and. .not. use_camiop) &
-       thelev = minloc(abs(tobs), 1, mask=abs(tobs) > 0)
 
   if (have_ps .and. use_camiop .and. .not. iop_update_phase1) elem(ie_scm)%state%psdry(:,:) = psobs
   if (have_ps .and. .not. use_camiop) elem(ie_scm)%state%psdry(:,:) = psobs
@@ -374,4 +371,10 @@ subroutine apply_SC_forcing(elem,hvcoord,tl,n,t_before_advance)
 
     end subroutine scm_dyn_grid_indicies
 
- end module se_single_column_mod
+ !=========================================================================
+subroutine scm_set_thelev()
+  ! restart: the level where the IOP data begin, from the IOP's start sample as in scm_setinitial
+  thelev = minloc(abs(tobs), 1, mask=abs(tobs) > 0)
+end subroutine scm_set_thelev
+!=========================================================================
+end module se_single_column_mod

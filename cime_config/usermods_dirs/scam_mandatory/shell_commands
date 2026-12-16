@@ -5,7 +5,4 @@
 # SCAM works in SPMD mode with a single task.
 ./xmlchange NTASKS=1
 
-# SCAM doesn't have restart functionality yet.
-./xmlchange REST_OPTION=never
-
 # CLM starts from its initial file, interpolated to the column.

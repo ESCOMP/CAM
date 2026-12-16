@@ -10,7 +10,7 @@ module history_scam
 !-----------------------------------------------------------------------
    use shr_kind_mod, only: r8 => shr_kind_r8
    use cam_history, only: addfld, add_default, horiz_only
-   use cam_grid_support, only: max_hcoordname_len
+   use cam_grid_support, only: max_hcoordname_len, cam_grid_check, cam_grid_id
 
    implicit none
 
@@ -160,8 +160,8 @@ CONTAINS
        call add_default ('beta',2,' ')
     end if
 
-    if (trim(outgrid) == 'GLL') then
-       ! exact column geometry
+    if (trim(outgrid) == 'GLL' .and. .not. cam_grid_check(cam_grid_id('FVM'))) then
+       ! exact column geometry (GLL physics; not written with CSLAM)
        call addfld ('scm_clat', horiz_only, 'A', 'radians', 'Column latitude for SCAM',  gridname=trim(outgrid))
        call add_default ('scm_clat',2,' ')
        call addfld ('scm_clon', horiz_only, 'A', 'radians', 'Column longitude for SCAM', gridname=trim(outgrid))

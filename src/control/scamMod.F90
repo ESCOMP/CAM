@@ -365,7 +365,7 @@ subroutine scm_read_iop_geometry(ncid)
 !-----------------------------------------------------------------------
    integer, intent(in) :: ncid
 
-   integer  :: dimid, varid, ierr, ntime, itime, latdim, londim
+   integer  :: dimid, varid, ierr, ntime, itime, latdim, londim, nd
    integer  :: dimids(NF90_MAX_VAR_DIMS)
    character(len=*), parameter :: sub = 'scm_read_iop_geometry'
 
@@ -375,17 +375,15 @@ subroutine scm_read_iop_geometry(ncid)
    latdim = -1
    londim = -1
    if (nf90_inq_varid(ncid, 'lat', varid) == NF90_NOERR) then
-      ierr = nf90_inquire_variable(ncid, varid, dimids=dimids)
-      latdim = dimids(1)
+      ierr = nf90_inquire_variable(ncid, varid, ndims=nd, dimids=dimids)
+      if (ierr == NF90_NOERR .and. nd == 1) latdim = dimids(1)
    end if
    if (nf90_inq_varid(ncid, 'lon', varid) == NF90_NOERR) then
-      ierr = nf90_inquire_variable(ncid, varid, dimids=dimids)
-      londim = dimids(1)
+      ierr = nf90_inquire_variable(ncid, varid, ndims=nd, dimids=dimids)
+      if (ierr == NF90_NOERR .and. nd == 1) londim = dimids(1)
    end if
-   if (latdim < 0 .or. londim < 0) then
-      call endrun(sub//': IOP file has no lat/lon coordinate variables')
-   end if
-   if (latdim /= londim) return    ! exact geometry is only written for unstructured grids
+   ! exact geometry is only written for unstructured grids (1-D lat and lon on one dimension)
+   if (latdim < 0 .or. londim < 0 .or. latdim /= londim) return
    call scm_check_iop_metadata()
 
    ! only with the IOP column (scm_force_latlon false)
@@ -1476,6 +1474,16 @@ subroutine scm_set_grid_column(ncdata, bnd_topo)
       call endrun(sub//': no column coordinates in ncdata or bnd_topo')
    end if
 
+   ! the column area from bnd_topo if ncdata has none
+   if (scm_col_area <= 0._r8 .and. ifile == 1 .and. len_trim(bnd_topo) > 0 .and. &
+        trim(bnd_topo) /= 'bnd_topo') then
+      call getfil(bnd_topo, path)
+      if (nf90_open(trim(path), NF90_NOWRITE, fid) == NF90_NOERR) then
+         call read_area(fid)
+         ierr = nf90_close(fid)
+      end if
+   end if
+
    if (masterproc) then
       dist = scol_distance_deg(scmlat, scmlon, scm_col_lat, scm_col_lon)
       write(iulog,*) sub//': column ', scm_col_idx, ' of ', scm_grid_ncol, ' (', trim(fname), &
@@ -1491,12 +1499,29 @@ contains
       ! nearest column on the GLL dimension ncol_d if the file has it, otherwise on ncol
       integer, intent(in)  :: fid
       logical, intent(out) :: found
+      character(len=8) :: dname
+      integer          :: dimid, ilat
+      found = .false.
+      dname = 'ncol_d'
+      if (nf90_inq_dimid(fid, dname, dimid) /= NF90_NOERR) then
+         dname = 'ncol'
+         if (nf90_inq_dimid(fid, dname, dimid) /= NF90_NOERR) return
+      end if
+      call scam_find_column(fid, (/dname/), scmlat, scmlon, scm_col_lat, scm_col_lon, &
+           ilat, scm_col_idx, found=found)
+      if (.not. found) return
+      ierr = nf90_inquire_dimension(fid, dimid, len=scm_grid_ncol)
+      call read_area(fid)
+   end subroutine find_nearest
+
+   subroutine read_area(fid)
+      ! area (sr) of the configured-grid column: area_d on ncol_d, otherwise area on ncol
+      integer, intent(in) :: fid
       character(len=8)  :: dname, aname
       character(len=64) :: units
-      integer  :: dimid, areaid, nd, ilat, dimids(NF90_MAX_VAR_DIMS)
+      integer  :: dimid, areaid, nd, n, dimids(NF90_MAX_VAR_DIMS)
       real(r8) :: aval(1)
       real(r8), parameter :: pi_local = 3.14159265358979323846_r8
-      found = .false.
       dname = 'ncol_d'
       aname = 'area_d'
       if (nf90_inq_dimid(fid, dname, dimid) /= NF90_NOERR) then
@@ -1504,22 +1529,18 @@ contains
          aname = 'area'
          if (nf90_inq_dimid(fid, dname, dimid) /= NF90_NOERR) return
       end if
-      call scam_find_column(fid, (/dname/), scmlat, scmlon, scm_col_lat, scm_col_lon, &
-           ilat, scm_col_idx, found=found)
-      if (.not. found) return
-      ierr = nf90_inquire_dimension(fid, dimid, len=scm_grid_ncol)
-      ! area in sr (radians^2)
-      if (nf90_inq_varid(fid, trim(aname), areaid) == NF90_NOERR) then
-         ierr = nf90_inquire_variable(fid, areaid, ndims=nd, dimids=dimids)
-         if (nf90_get_att(fid, areaid, 'units', units) /= NF90_NOERR) units = ' '
-         if (nd == 1 .and. dimids(1) == dimid .and. (len_trim(units) == 0 .or. &
-              index(units, 'rad') > 0 .or. index(units, 'sr') > 0)) then
-            ierr = nf90_get_var(fid, areaid, aval, start=(/scm_col_idx/), count=(/1/))
-            if (ierr == NF90_NOERR .and. aval(1) > 0._r8 .and. aval(1) < 4._r8*pi_local) &
-                 scm_col_area = aval(1)
-         end if
+      ierr = nf90_inquire_dimension(fid, dimid, len=n)
+      if (n /= scm_grid_ncol) return
+      if (nf90_inq_varid(fid, trim(aname), areaid) /= NF90_NOERR) return
+      ierr = nf90_inquire_variable(fid, areaid, ndims=nd, dimids=dimids)
+      if (nf90_get_att(fid, areaid, 'units', units) /= NF90_NOERR) units = ' '
+      if (nd == 1 .and. dimids(1) == dimid .and. (len_trim(units) == 0 .or. &
+           index(units, 'rad') > 0 .or. index(units, 'sr') > 0)) then
+         ierr = nf90_get_var(fid, areaid, aval, start=(/scm_col_idx/), count=(/1/))
+         if (ierr == NF90_NOERR .and. aval(1) > 0._r8 .and. aval(1) < 4._r8*pi_local) &
+              scm_col_area = aval(1)
       end if
-   end subroutine find_nearest
+   end subroutine read_area
 
 end subroutine scm_set_grid_column
 

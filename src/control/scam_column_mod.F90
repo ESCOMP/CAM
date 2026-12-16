@@ -186,7 +186,8 @@ contains
       if (nf90_inquire_variable(ncid, vid, ndims=nd, dimids=dimids) /= nf90_noerr) return
       if (nd /= 1) return
       st = nf90_inquire_dimension(ncid, dimids(1), name=dimname, len=n)
-      allocate(vals(n))
+      allocate(vals(n), stat=st)
+      if (st /= 0) call endrun('scam_column_mod: cannot allocate vals for '//trim(name))
       if (nf90_get_var(ncid, vid, vals) /= nf90_noerr) call endrun('scam_column_mod: cannot read '//trim(name))
       if (nf90_get_att(ncid, vid, 'units', units) /= nf90_noerr) units = ' '
       if (is_radians(units)) vals = vals*180._r8/pi
@@ -279,7 +280,8 @@ contains
       if (st == pio_noerr .and. nd == 1) then
          st = pio_inquire_variable(file, vid, dimids=dimids)
          st = pio_inquire_dimension(file, dimids(1), name=dimname, len=n)
-         allocate(vals(n))
+         allocate(vals(n), stat=st)
+         if (st /= 0) call endrun('scam_column_mod: cannot allocate vals for '//trim(name))
          if (pio_get_var(file, vid, vals) /= pio_noerr) call endrun('scam_column_mod: cannot read '//trim(name))
          if (pio_get_att(file, vid, 'units', units) /= pio_noerr) units = ' '
          if (is_radians(units)) vals = vals*180._r8/pi
