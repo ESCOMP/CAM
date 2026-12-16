@@ -4346,7 +4346,7 @@ if ($cfg->get('scam')) {
     if ($scam_iop) {
 	add_default($nl, 'iopfile');
     }
-    if ($scam_iop eq 'SAS') {
+    if ($scam_iop eq 'sas') {
 	add_default($nl, 'use_gw_front');
 	add_default($nl, 'scm_backfill_iop_w_init');
     }
