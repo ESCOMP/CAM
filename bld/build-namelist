@@ -2331,7 +2331,7 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
     $emis_bb_ver = $emis_ver unless ($emis_bb_ver);
 
     # OASISS (ocean) DMS emissions
-    if (!$aqua_mode and !$scam and chem_has_species($cfg, 'DMS')) {
+    if (!$aqua_mode and chem_has_species($cfg, 'DMS')) {
         my $rel_filepath = get_default_value('dms_ocn_emis_file');
         my $abs_filepath = set_abs_filepath($rel_filepath, $inputdata_rootdir);
         my $val = quote_string("DMS -> ". $abs_filepath);
@@ -4385,7 +4385,7 @@ if ($cfg->get('scam')) {
     if ($scam_iop) {
 	add_default($nl, 'iopfile');
     }
-    if ($scam_iop eq 'SAS') {
+    if ($scam_iop eq 'sas') {
 	add_default($nl, 'use_gw_front');
 	add_default($nl, 'scm_backfill_iop_w_init');
     }
@@ -4395,12 +4395,17 @@ if ($cfg->get('scam')) {
     }
 }
 
-# CAM generates IOP file for SCAM
-if ($cfg->get('camiop')) {
-    add_default($nl, 'inithist', 'val'=>'CAMIOP');
-    add_default($nl, 'ndens', 'val'=>'1,1');
-    add_default($nl, 'mfilt', 'val'=>'1,10');
-    add_default($nl, 'nhtfrq', 'val'=>'0,1');
+# CAMIOP output (write_camiop or inithist = 'CAMIOP'): tape 2 instantaneous, double precision,
+# every step, as SCAM needs for an exact replay
+{
+    my $write_camiop = $nl->get_value('write_camiop');
+    my $inithist     = $nl->get_value('inithist');
+    if ((defined $write_camiop and $write_camiop =~ m/$TRUE/io) or
+        (defined $inithist and $inithist =~ m/CAMIOP/i)) {
+        add_default($nl, 'ndens',  'val'=>'1,1');
+        add_default($nl, 'mfilt',  'val'=>'1,10');
+        add_default($nl, 'nhtfrq', 'val'=>'0,1');
+    }
 }
 
 # Spectral Element dycore

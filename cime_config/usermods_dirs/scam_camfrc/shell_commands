@@ -6,7 +6,7 @@
 # Specify the starting/ending time for the IOP
 # The complete time slice of IOP file is specified below
 # but you may simulate any within the IOP start and end times.
-./xmlchange RUN_STARTDATE=1997-01-01
+./xmlchange RUN_STARTDATE=1997-06-19
 ./xmlchange START_TOD=0
 ./xmlchange STOP_OPTION=ndays
 ./xmlchange STOP_N=1
