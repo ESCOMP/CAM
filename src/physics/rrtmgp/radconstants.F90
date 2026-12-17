@@ -29,6 +29,7 @@ logical :: wavenumber_boundaries_set = .true.
 integer, public, protected :: band2gpt_sw(2,nswbands)
 
 ! These are indices to specific bands for diagnostic output and COSP input.
+! SW indices follow RRTMG band order used by CAM optics datasets mapped to RRTMGP in rrtmgp_inputs_cam.
 integer, public, protected :: idx_sw_diag = -1     ! band contains 500-nm wave
 integer, public, protected :: idx_nir_diag = -1    ! band contains 1000-nm wave
 integer, public, protected :: idx_uv_diag = -1     ! band contains 400-nm wave
