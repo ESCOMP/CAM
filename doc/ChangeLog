@@ -35,7 +35,7 @@ List any changes to the defaults for the boundary datasets: N/A
 
 Describe any substantial timing or memory changes: N/A
 
-Code reviewed by: TBD
+Code reviewed by: jimmielin, tilmes
 
 List all files eliminated: N/A
 
@@ -66,14 +66,14 @@ M       src/chemistry/carma_aero/carma_aero_gasaerexch.F90
  - MAM a_min1/g_min1 and single-species volatility parameters in the SOA
    solver
 
-M   src/chemistry/pp_waccm_ma_noaero/chem_mech.doc
-M   src/chemistry/pp_waccm_ma_noaero/chem_mech.in
-M   src/chemistry/pp_waccm_ma_noaero/mo_sim_dat.F90
- - SOAG elemental composition C15H38O2 (was C)
-
 M       src/physics/carma/models/trop_strat_soa1/carma_model_mod.F90
 M       src/physics/carma/models/trop_strat_soa5/carma_model_mod.F90
  - Simone's change to improve proformance -- remove ds_threshold in CARMAGAS_Create call
+
+M       src/chemistry/pp_waccm_ma_noaero/chem_mech.doc
+M       src/chemistry/pp_waccm_ma_noaero/chem_mech.in
+M       src/chemistry/pp_waccm_ma_noaero/mo_sim_dat.F90
+ - SOAG elemental composition C15H38O2 (was C)
 
 If there were any failures reported from running test_driver.sh on any test
 platform, and checkin with these failures has been OK'd by the gatekeeper,
