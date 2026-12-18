@@ -1,4 +1,104 @@
+===============================================================
 
+Tag name: cam6_4_231
+Originator(s): fvitt
+Date: 17 Dec 2026
+One-line Summary: CARMA updates and bug fixes
+Github PR URL: https://github.com/ESCOMP/CAM/pull/1784
+
+Purpose of changes (include the issue number and title text for each relevant GitHub issue):
+
+ Issue #1781 -- CARMA updates
+
+ - CARMA SOA gas-aerosol exchange (carma_aero_gasaerexch):
+     - condensation sink corrected: the bin wet radius was used as a
+       diameter (doubling the Knudsen number) and a factor of sqrt(pi)
+       was missing (2*sqrt(pi)*N*Dp, left over from the modal
+       Gauss-Hermite form, is now 2*pi*N*Dp); each bin is treated as
+       monodisperse at its wet diameter
+     - the SOA solver uses the MAM minimum-value parameters (a_min1,
+       g_min1 = 1e-20, were 1e-40) and the MAM volatility parameters for
+       a single SOA species (p0_soa_298 = 9.7831e-11 atm, was 1.0e-12;
+       delh_vap_soa = 131 kJ/mol, was 156)
+
+ - waccm_ma_noaero chemistry (used with CARMA trop_strat_soa1, CARMAWM):
+   SOAG elemental composition changed from C to C15H38O2 for consistency
+   with the SOA molecular weight used in the SOA scheme.
+
+ - update CARMA base tag to carma4_11 (PE-layout independent and thread safe)
+
+Describe any changes made to build system: N/A
+
+Describe any changes made to the namelist: N/A
+
+List any changes to the defaults for the boundary datasets: N/A
+
+Describe any substantial timing or memory changes: N/A
+
+Code reviewed by: jimmielin, tilmes
+
+List all files eliminated: N/A
+
+List all files added and what they do: N/A
+
+List all existing files that have been modified, and describe the changes:
+
+M       .gitmodules
+ - update CARMA base tag to carma4_11 -- PE-layout independent and thread safe
+
+M       bld/namelist_files/namelist_defaults_cam.xml
+M       bld/namelist_files/use_cases/carma_trop_strat_cam6.xml
+M       bld/namelist_files/use_cases/carma_trop_strat_hist_cam6.xml
+M       bld/namelist_files/use_cases/carma_trop_strat_nudged_cam6.xml
+M       bld/namelist_files/use_cases/carma_trop_strat_sd_cam6.xml
+M       bld/namelist_files/use_cases/carma_waccm_ma_nudged_cam6.xml
+ - update default CARMA IC files
+
+M       cime_config/testdefs/testlist_cam.xml
+ - add WACCM-CARMA light weight threaded restart test
+
+M       src/chemistry/carma_aero/aero_model.F90
+ - wet radius in meters
+
+M       src/chemistry/carma_aero/carma_aero_gasaerexch.F90
+ - correct the condensation sink (monodisperse bins at the wet diameter,
+   2*pi factor)
+ - MAM a_min1/g_min1 and single-species volatility parameters in the SOA
+   solver
+
+M       src/physics/carma/models/trop_strat_soa1/carma_model_mod.F90
+M       src/physics/carma/models/trop_strat_soa5/carma_model_mod.F90
+ - Simone's change to improve proformance -- remove ds_threshold in CARMAGAS_Create call
+
+M       src/chemistry/pp_waccm_ma_noaero/chem_mech.doc
+M       src/chemistry/pp_waccm_ma_noaero/chem_mech.in
+M       src/chemistry/pp_waccm_ma_noaero/mo_sim_dat.F90
+ - SOAG elemental composition C15H38O2 (was C)
+
+If there were any failures reported from running test_driver.sh on any test
+platform, and checkin with these failures has been OK'd by the gatekeeper,
+then copy the lines from the td.*.status files for the failed tests to the
+appropriate machine below.  All failed tests must be justified.
+
+derecho/intel/aux_cam:
+  DIFF ERC_D_Ln9_P32x4.f10_f10_mt233.QPCARMAWM.derecho_intel.cam-outfrq3s
+  - new test
+
+  DIFF SMS_D_Ln9.f19_f19_mt233.FCARMA2000climo.derecho_intel.cam-outfrq9s_carma_rad_diag
+  - expected baseline failure due to CARMA changes
+
+derecho/nvhpc/aux_cam: All PASS
+
+izumi/nag/aux_cam:
+  FAIL ERC_D_Ln9.f10_f10_mt233.FHIST_C5.izumi_nag.cam-outfrq3s_subcol
+  - pre-existing failure -- see https://github.com/ESCOMP/CAM/issues/1795
+
+izumi/gnu/aux_cam: All PASS
+
+Summarize any changes to answers:
+ larger than roundoff for CARMA, otherwise bit-for-bit
+
+===============================================================
 ===============================================================
 
 Tag name: cam6_4_230
@@ -733,82 +833,6 @@ Summarize any changes to answers: PM diagnostic fields expected difference due t
  Model state is B4B.
 
 ===============================================================
-
-Tag name: cam6_4_2xx
-Originator(s): g8j39
-Date: <merge date>
-One-line Summary: Cache static species optical properties in modal_aerosol_properties and hoist SW diagnostic MMR pointers
-Github PR URL: <fill at merge>
-
-Purpose of changes (include the issue number and title text for each relevant GitHub issue):
-- Fixes #1763: modal_aerosol_properties / aerosol_optics_cam: repeated static physprop lookups and per-column SW MMR pointer calls
-
-Describe any changes made to build system:
-None.
-
-Describe any changes made to the namelist:
-None.
-
-List any changes to the defaults for the boundary datasets:
-None.
-
-Describe any substantial timing or memory changes:
-On cesm3_0_beta10 (gfortran 13.4.0 -O2, 32 MPI ranks, measured with other local optimization patches active in both arms): an earlier, slightly broader version of modal_aerosol_properties caching saved 1.15% total run time on 3-hour B1850CM (896.18 to 885.87 s, 2 pairs; 1.38% ATM), and hoisting aerostate%get_ambient_mmr on iwav == idx_sw_diag in aerosol_optics_cam_sw saved 1.51% on 6-hour F2000climo (173.39 to 170.78 s, 3 pairs; 1.53% ATM; within 2-pair spread on 3-hour B1850CM). Negligible memory overhead.
-
-Code reviewed by:
-
-List all files eliminated:
-None.
-
-List all files added and what they do:
-None.
-
-List all existing files that have been modified, and describe the changes:
-M  src/chemistry/aerosol/modal_aerosol_properties_mod.F90
-   - Cache per-species density, hygroscopicity, species type, and SW/LW refractive-index pointers in constructor after rad_aer_init, deallocate in destructor, and serve hot get() and species_type() queries from the cache.
-M  src/physics/cam/aerosol_optics_cam.F90
-   - Look up per-bin aerostate%get_ambient_mmr pointers once on entering iwav == idx_sw_diag in aerosol_optics_cam_sw.
-
-If there were any failures reported from running test_driver.sh on any test
-platform, and checkin with these failures has been OK'd by the gatekeeper,
-then copy the lines from the td.*.status files for the failed tests to the
-appropriate machine below.  All failed tests must be justified.
-
-derecho/intel/aux_cam:
-
-derecho/nvhpc/aux_cam:
-
-izumi/nag/aux_cam:
-
-izumi/gnu/aux_cam:
-
-CAM tag used for the baseline comparison tests if different than previous
-tag:
-
-Summarize any changes to answers, i.e.,
-- what code configurations: none, bit-for-bit unchanged
-- what platforms/compilers: N/A
-- nature of change (roundoff; larger than roundoff but same climate; new
-  climate): none (bit-for-bit)
-
-If bitwise differences were observed, how did you show they were no worse
-than roundoff?
-N/A
-
-If this tag changes climate describe the run(s) done to evaluate the new
-climate in enough detail that it(they) could be reproduced, i.e.,
-- source tag (all code used must be in the repository): N/A
-- platform/compilers: N/A
-- configure commandline: N/A
-- build-namelist command (or complete namelist): N/A
-- MSS location of output: N/A
-
-MSS location of control simulations used to validate new climate:
-N/A
-
-URL for AMWG diagnostics output used to validate new climate:
-N/A
-
 ===============================================================
 
 Tag name: cam6_4_223
