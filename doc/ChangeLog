@@ -2,7 +2,7 @@
 
 Tag name: cam6_4_231
 Originator(s): fvitt
-Date: TBD
+Date: 17 Dec 2026
 One-line Summary: CARMA updates and bug fixes
 Github PR URL: https://github.com/ESCOMP/CAM/pull/1784
 
@@ -80,36 +80,23 @@ platform, and checkin with these failures has been OK'd by the gatekeeper,
 then copy the lines from the td.*.status files for the failed tests to the
 appropriate machine below.  All failed tests must be justified.
 
-derecho/intel/aux_cam: TBD
+derecho/intel/aux_cam:
+  DIFF ERC_D_Ln9_P32x4.f10_f10_mt233.QPCARMAWM.derecho_intel.cam-outfrq3s
+  - new test
 
-derecho/nvhpc/aux_cam: TBD
+  DIFF SMS_D_Ln9.f19_f19_mt233.FCARMA2000climo.derecho_intel.cam-outfrq9s_carma_rad_diag
+  - expected baseline failure due to CARMA changes
 
-izumi/nag/aux_cam: TBD
+derecho/nvhpc/aux_cam: All PASS
 
-izumi/gnu/aux_cam: TBD
+izumi/nag/aux_cam:
+  FAIL ERC_D_Ln9.f10_f10_mt233.FHIST_C5.izumi_nag.cam-outfrq3s_subcol
+  - pre-existing failure -- see https://github.com/ESCOMP/CAM/issues/1795
 
-CAM tag used for the baseline comparison tests if different than previous
-tag:
+izumi/gnu/aux_cam: All PASS
 
-Summarize any changes to answers, i.e.,
-- what code configurations: CARMA trop_strat SOA configurations
-  (CARMATS: condensation sink and a_min1/g_min1; CARMAWM: all changes)
-- what platforms/compilers: all
-- nature of change (roundoff; larger than roundoff but same climate; new
-  climate): larger than roundoff; climate impact TBD
-
-If bitwise differences were observed, how did you show they were no worse
-than roundoff?
-
-If this tag changes climate describe the run(s) done to evaluate the new
-climate in enough detail that it(they) could be reproduced, i.e.,
-- source tag (all code used must be in the repository): TBD
-- platform/compilers:
-- configure commandline:
-- build-namelist command (or complete namelist):
-- MSS location of output:
-
-MSS location of control simulations used to validate new climate:
+Summarize any changes to answers:
+ larger than roundoff for CARMA, otherwise bit-for-bit
 
 ===============================================================
 ===============================================================
