@@ -1,0 +1,2 @@
+# ocean column: an aquaplanet column must be ocean in the grid mask (single-column fractions)
+./xmlchange PTS_LAT=0.0,PTS_LON=180.0
