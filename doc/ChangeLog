@@ -1,13 +1,14 @@
 ===============================================================
 
-Tag name: TBD
+Tag name: cam6_4_233
 Originator(s): fvitt
-Date: TBD
+Date: Dec 19 2026
 One-line Summary: Generalize gas-aerosol exchange
-Github PR URL: TBD
+Github PR URL: https://github.com/ESCOMP/CAM/pull/1785
 
 Purpose of changes (include the issue number and title text for each relevant GitHub issue):
- TBD (#issue): <issue title>
+
+  Issue #1780: Generalize gas-aerosol exchange
 
   Generalize the MAM and CARMA gas-aerosol exchange modules through the abstract aerosol_properties
   interface. Code duplicated between the portable MAM core (atmos_phys modal_aero_gasaerexch) and
@@ -20,13 +21,13 @@ Purpose of changes (include the issue number and title text for each relevant Gi
 Describe any changes made to build system: N/A
  (the new atmos_phys file is in the already-listed schemes/aerosol/core)
 
-Describe any changes made to the namelist:
+Describe any changes made to the namelist: N/A
 
 List any changes to the defaults for the boundary datasets: N/A
 
 Describe any substantial timing or memory changes:
 
-Code reviewed by: TBD
+Code reviewed by: jimmielin
 
 List all files eliminated: N/A
 
@@ -40,28 +41,20 @@ A   src/chemistry/aerosol/aero_gasaerexch.F90
    densities and wet radii of modes/bins; column tendencies), and species
    and SOA gas lookups
 
-A   src/atmos_phys/schemes/aerosol/core/aero_gasaerexch_core.F90 (atmos_phys)
- - portable gas-aerosol exchange science shared by the aerosol models:
-   non-volatile gas uptake (partitioning, reversible uptake, NH4 limit),
-   SOA gas uptake per grid cell and per chunk, and the reversible SOA
-   gas-aerosol partitioning solver
-
 List all existing files that have been modified, and describe the changes:
 
 M   .gitmodules
 M   src/physics/carma/base
  - CARMA base tag carma4_11
+ - atmos_phys tag atmos_phys0_35_001
 
-M   src/atmos_phys (atmospheric_physics tag TBD)
+M   src/atmos_phys (atmospheric_physics tag atmos_phys0_35_001)
  - schemes/modal_aero/core/modal_aero_gasaerexch.F90: condensation sink,
    H2SO4/MSA/NH3 condensation and SOA uptake through aero_gasaerexch_core;
    modal_aero_soaexch removed; new dqdt_soa_mode output of
    modal_aero_gasaerexch_run; condensation sink from the new aero_props
    argument of modal_aero_gasaerexch_run (aero_props%gas_uptkrate);
    sigmag_amode argument of modal_aero_gasaerexch_init removed
-
-M   bld/namelist_files/namelist_defaults_cam.xml
- - f10 L32 ncdata default for trop_strat_mam5_vbsext
 
 M   src/chemistry/aerosol/aerosol_properties_mod.F90
  - add deferred gas_uptkrate procedure: H2SO4 gas-to-aerosol mass transfer
@@ -119,49 +112,25 @@ M   src/chemistry/modal_aero/modal_aero_gasaerexch_cam.F90
    condensation/evaporation and column tendency (_sfgaex1, _sfgaex2)
    diagnostics; new modal_aero_gasaerexch_cam_outfld
 
-M   src/chemistry/pp_waccm_ma_noaero/chem_mech.doc
-M   src/chemistry/pp_waccm_ma_noaero/chem_mech.in
-M   src/chemistry/pp_waccm_ma_noaero/mo_sim_dat.F90
- - SOAG elemental composition C15H38O2
-
 If there were any failures reported from running test_driver.sh on any test
 platform, and checkin with these failures has been OK'd by the gatekeeper,
 then copy the lines from the td.*.status files for the failed tests to the
 appropriate machine below.  All failed tests must be justified.
 
-derecho/intel/aux_cam: TBD
+derecho/intel/aux_cam: All PASS
 
-derecho/nvhpc/aux_cam: TBD
+derecho/nvhpc/aux_cam: All PASS
 
-izumi/nag/aux_cam: TBD
+izumi/nag/aux_cam:
+  FAIL ERC_D_Ln9.f10_f10_mt233.FHIST_C5.izumi_nag.cam-outfrq3s_subcol COMPARE_base_rest
+  - pre-existing failure -- see https://github.com/ESCOMP/CAM/issues/1795
 
-izumi/gnu/aux_cam: TBD
+izumi/gnu/aux_cam: All PASS
 
 CAM tag used for the baseline comparison tests if different than previous
 tag: N/A
 
-Summarize any changes to answers (expected; to be confirmed by testing):
-- what code configurations:
-   - MAM: bit-for-bit, except the SOA condensation/evaporation history
-     fields (qcon_gaex, qevap_gaex, qconff_gaex, ...), which again use the
-     per-mode condensation tendencies (values as before the MAM portable
-     refactor; the accumulation mode no longer includes SOA transferred by
-     primary-carbon aging)
-   - CARMA trop_strat with SOA (CARMATS, CARMAWM compsets): answers change
-     (CARMA test category, e.g.,
-      SMS_D_Ln9.f19_f19_mg17.FCARMA2000climo.derecho_intel.cam-outfrq9s_carma_rad_diag
-      SMS_D_Ln9.f19_f19_mg17.FWmaCARMAHIST.derecho_intel.cam-outfrq9s)
-   - all other configurations: bit-for-bit
-   - history field lists: MAM runs with history_aerosol=.true. no longer
-     include the never-written SOA condensation/evaporation fields (see
-     above); values of all written fields are unchanged
-- what platforms/compilers: all
-- nature of change: CARMA SOA: larger than roundoff (corrected condensation
-  sink, SOA solver parameters, and for CARMAWM the SOAG molecular weight).
-  In addition, the CARMA wet diameter used in the condensation sink is now
-  2*r from aero_state%wet_diameter rather than 2*((r*1e2)*1e-2) (cm<->m
-  conversion of the CARMA wet radius r), a roundoff-level change on its
-  own. Climate impact of the CARMA SOA changes: TBD
+Summarize any changes to answers (expected; to be confirmed by testing): bit-for-bit
 
 ===============================================================
 ===============================================================
