@@ -547,6 +547,7 @@ contains
     real(r8) ::  xphlwc(ncol,pver)                    ! pH value multiplied by lwc
     real(r8) ::  nh3_beg(ncol,pver)
     real(r8) ::  mw_carma(ncnst_tot)
+
     real(r8), allocatable :: rmass(:)     ! CARMA rmass
 
     real(r8) :: old_total_number
@@ -617,9 +618,9 @@ contains
 
        ! Init pointers to mode number and species mass mixing ratios in
        ! intersitial and cloud borne phases.
-       do l = 1, nspec(m)
+       do l = 0, nspec(m) ! l=0 is bin number
           mm = aero_props%indexer(m,l)
-          if (l <= nspec(m)) then
+          if (l > 0) then
              call aero_props%get(bin_ndx=m, species_ndx=l, spec_mw=mw_carma(mm))
           end if
           mmrcw(:ncol,:,mm) = qqcw(mm)%fld(:ncol,:)

@@ -166,6 +166,1032 @@ Summarize any changes to answers (expected; to be confirmed by testing):
 ===============================================================
 ===============================================================
 
+Tag name: cam6_4_231
+Originator(s): fvitt
+Date: 17 Dec 2026
+One-line Summary: CARMA updates and bug fixes
+Github PR URL: https://github.com/ESCOMP/CAM/pull/1784
+
+Purpose of changes (include the issue number and title text for each relevant GitHub issue):
+
+ Issue #1781 -- CARMA updates
+
+ - CARMA SOA gas-aerosol exchange (carma_aero_gasaerexch):
+     - condensation sink corrected: the bin wet radius was used as a
+       diameter (doubling the Knudsen number) and a factor of sqrt(pi)
+       was missing (2*sqrt(pi)*N*Dp, left over from the modal
+       Gauss-Hermite form, is now 2*pi*N*Dp); each bin is treated as
+       monodisperse at its wet diameter
+     - the SOA solver uses the MAM minimum-value parameters (a_min1,
+       g_min1 = 1e-20, were 1e-40) and the MAM volatility parameters for
+       a single SOA species (p0_soa_298 = 9.7831e-11 atm, was 1.0e-12;
+       delh_vap_soa = 131 kJ/mol, was 156)
+
+ - waccm_ma_noaero chemistry (used with CARMA trop_strat_soa1, CARMAWM):
+   SOAG elemental composition changed from C to C15H38O2 for consistency
+   with the SOA molecular weight used in the SOA scheme.
+
+ - update CARMA base tag to carma4_11 (PE-layout independent and thread safe)
+
+Describe any changes made to build system: N/A
+
+Describe any changes made to the namelist: N/A
+
+List any changes to the defaults for the boundary datasets: N/A
+
+Describe any substantial timing or memory changes: N/A
+
+Code reviewed by: jimmielin, tilmes
+
+List all files eliminated: N/A
+
+List all files added and what they do: N/A
+
+List all existing files that have been modified, and describe the changes:
+
+M       .gitmodules
+ - update CARMA base tag to carma4_11 -- PE-layout independent and thread safe
+
+M       bld/namelist_files/namelist_defaults_cam.xml
+M       bld/namelist_files/use_cases/carma_trop_strat_cam6.xml
+M       bld/namelist_files/use_cases/carma_trop_strat_hist_cam6.xml
+M       bld/namelist_files/use_cases/carma_trop_strat_nudged_cam6.xml
+M       bld/namelist_files/use_cases/carma_trop_strat_sd_cam6.xml
+M       bld/namelist_files/use_cases/carma_waccm_ma_nudged_cam6.xml
+ - update default CARMA IC files
+
+M       cime_config/testdefs/testlist_cam.xml
+ - add WACCM-CARMA light weight threaded restart test
+
+M       src/chemistry/carma_aero/aero_model.F90
+ - wet radius in meters
+
+M       src/chemistry/carma_aero/carma_aero_gasaerexch.F90
+ - correct the condensation sink (monodisperse bins at the wet diameter,
+   2*pi factor)
+ - MAM a_min1/g_min1 and single-species volatility parameters in the SOA
+   solver
+
+M       src/physics/carma/models/trop_strat_soa1/carma_model_mod.F90
+M       src/physics/carma/models/trop_strat_soa5/carma_model_mod.F90
+ - Simone's change to improve proformance -- remove ds_threshold in CARMAGAS_Create call
+
+M       src/chemistry/pp_waccm_ma_noaero/chem_mech.doc
+M       src/chemistry/pp_waccm_ma_noaero/chem_mech.in
+M       src/chemistry/pp_waccm_ma_noaero/mo_sim_dat.F90
+ - SOAG elemental composition C15H38O2 (was C)
+
+If there were any failures reported from running test_driver.sh on any test
+platform, and checkin with these failures has been OK'd by the gatekeeper,
+then copy the lines from the td.*.status files for the failed tests to the
+appropriate machine below.  All failed tests must be justified.
+
+derecho/intel/aux_cam:
+  DIFF ERC_D_Ln9_P32x4.f10_f10_mt233.QPCARMAWM.derecho_intel.cam-outfrq3s
+  - new test
+
+  DIFF SMS_D_Ln9.f19_f19_mt233.FCARMA2000climo.derecho_intel.cam-outfrq9s_carma_rad_diag
+  - expected baseline failure due to CARMA changes
+
+derecho/nvhpc/aux_cam: All PASS
+
+izumi/nag/aux_cam:
+  FAIL ERC_D_Ln9.f10_f10_mt233.FHIST_C5.izumi_nag.cam-outfrq3s_subcol
+  - pre-existing failure -- see https://github.com/ESCOMP/CAM/issues/1795
+
+izumi/gnu/aux_cam: All PASS
+
+Summarize any changes to answers:
+ larger than roundoff for CARMA, otherwise bit-for-bit
+
+===============================================================
+===============================================================
+
+Tag name: cam6_4_230
+Originator(s): cacraigucar, g8j39
+Date: Dec 16, 2026
+One-line Summary: CAM SE/CSLAM and aerosol optimizations
+Github PR URL: https://github.com/ESCOMP/CAM/pull/1797
+
+Purpose of changes (include the issue number and title text for each relevant GitHub issue):
+  - se/cslam: hoist tracer-invariant reconstruction, Lagrange mapping and swept-flux work: https://github.com/ESCOMP/CAM/pull/1777
+  - aerosol: cache static species optical properties in modal_aerosol_properties and hoist SW MMR pointers:
+  https://github.com/ESCOMP/CAM/pull/1764
+Describe any changes made to build system:
+
+Describe any changes made to the namelist: N/A
+
+List any changes to the defaults for the boundary datasets: N/A
+
+Describe any substantial timing or memory changes:
+Measured on cesm3_0_beta10 (gfortran 13.4.0 -O2, 32 MPI tasks): commits 1 and 2 were each worth about 1% of total run time or less
+on 6-hour QPC6 (earlier revisions; close to run-to-run spread); commits 3 and 4 together with the separate SE diagnostic-buffer
+change saved 3.64% total run time (899.98 to 867.23 s, 4.21% less atmosphere time) on 3-hour 141-tracer B1850CM with commits 1 and 2
+and other local optimization patches active in both arms. Resident memory is unchanged.
+
+On cesm3_0_beta10 (gfortran 13.4.0 -O2, 32 MPI ranks, measured with other local optimization patches active in both arms): an
+earlier, slightly broader version of modal_aerosol_properties caching saved 1.15% total run time on 3-hour B1850CM (896.18 to
+885.87 s, 2 pairs; 1.38% ATM), and hoisting aerostate%get_ambient_mmr on iwav == idx_sw_diag in aerosol_optics_cam_sw saved 1.51% on
+6-hour F2000climo (173.39 to 170.78 s, 3 pairs; 1.53% ATM; within 2-pair spread on 3-hour B1850CM). Negligible memory overhead.
+
+Code reviewed by: jimmielin
+
+List all files eliminated: N/A
+
+List all files added and what they do: N/A
+
+List all existing files that have been modified, and describe the changes:
+M  src/dynamics/se/dycore/fvm_reconstruction_mod.F90
+   - Hoist cell-invariant metric integrals and corner weights outside the tracer loop in slope_limiter case(6), fuse the part#3
+     origin shift, pass interior cubed-sphere elements directly to get_gradients with npanel=1, and pre-screen quadratic extremum
+     numerators against cell half-widths before division.
+M  src/dynamics/se/dycore/fvm_mapping.F90
+   - Split lagrange_1d into pure lagrange_1d_weights and lagrange_1d_apply helpers and precompute 1D stencil indices and weights
+     once per element in tensor_lagrange_interp.
+M  src/dynamics/se/dycore/fvm_consistent_se_cslam.F90
+   - Scale ctracer contiguously in swept_flux and lazily initialize inv_dp_area and c_tmp inside large_courant_number_increment when
+     a face exceeds eps.
+
+M  src/chemistry/aerosol/modal_aerosol_properties_mod.F90
+   - Cache per-species density, hygroscopicity, species type, and SW/LW refractive-index pointers in constructor after rad_aer_init,
+     deallocate in destructor, and serve hot get() and species_type() queries from the cache.
+M  src/physics/cam/aerosol_optics_cam.F90
+   - Look up per-bin aerostate%get_ambient_mmr pointers once on entering iwav == idx_sw_diag in aerosol_optics_cam_sw.
+
+If there were any failures reported from running test_driver.sh on any test
+platform, and checkin with these failures has been OK'd by the gatekeeper,
+then copy the lines from the td.*.status files for the failed tests to the
+appropriate machine below.  All failed tests must be justified.
+
+derecho/intel/aux_cam: all BFB
+
+derecho/nvhpc/aux_cam: all BFB
+
+izumi/nag/aux_cam: all BFB
+
+izumi/gnu/aux_cam: all BFB
+
+===============================================================
+===============================================================
+
+Tag name: cam6_4_229
+Originator(s): pel, cacraigucar
+Date: Dec 14, 2026
+One-line Summary: Fix bugs that were verified with CESM coupled run 438
+Github PR URL: https://github.com/ESCOMP/CAM/pull/1794
+
+Purpose of changes (include the issue number and title text for each relevant GitHub issue):
+
+   - Fixing issue https://github.com/ESCOMP/CAM/issues/1765 - RRTMGP diagnostic
+  band indices applied to RRTMG-ordered optics (AODVIS samples ~390 nm).
+  Convert idx_sw_diag/idx_nir_diag/idx_uv_diag to the optics-dataset (RRTMG)
+  band order at radconstants init; AOD diagnostics sample the documented
+  wavelengths and the dust asphericity enhancement acts in the right band.
+
+   - Fixing issue https://github.com/ESCOMP/CAM/issues/1759 - SE dycore
+  frontogenesis mixes dry interface pressure with moist midpoint pressure.
+  Accumulate the interface pressure with the same moist layer thickness as
+  the midpoint so the frontogenesis function uses consistent moist pressures.
+
+   - Both above: Found by an AI code audit of CAM (Claude, claude-fable-5); fix authored
+  with AI assistance and reviewed/confirmed by a human.
+
+  - Fixing issue https://github.com/ESCOMP/CAM/issues/1790 - default
+  diff_sponge_fac to 0.1 for MT model tops.
+  Turn on the sponge-layer vertical diffusion of the winds near the model
+  top (kvm_sponge scaling) by default in MT configurations, with and
+  without WACCM physics.
+
+  Also add the optional Z010 history field (geopotential height at 10 hPa),
+  following the existing Z050/Z100 pattern; carried until now as a SourceMod
+  in CESM3 development cases (Cecile Hannay). Bit-for-bit.
+
+  - Update atmos_phys external to atmos_phys0_34_007.
+       - Fix graupel sublimation ventilation exponent, embryo number units, and size-bound number reset (from PUMAS #84)
+       - Zm conv fixes- #484⁠
+       - Fix convective aerosol wet-removal bookkeeping (aero_convproc)- #487⁠
+
+Describe any changes made to build system: none
+
+Describe any changes made to the namelist:
+
+  diff_sponge_fac now defaults to 0.1 for model_top="mt" (previously 0.0);
+  all other configurations unchanged.
+
+List any changes to the defaults for the boundary datasets: none
+
+Describe any substantial timing or memory changes: none
+Code reviewed by: jimmielin, cacraigucar, Brian Medeiros, pel
+
+List all files eliminated: none
+
+List all files added and what they do: none
+
+List all existing files that have been modified, and describe the changes:
+
+M .gitmodules
+M src/atmos_phys
+  - update atmos_phys to atmos_phys0_34_007
+
+M bld/namelist_files/namelist_defaults_cam.xml
+  - diff_sponge_fac default 0.0 -> 0.1 for model_top="mt" (new generic mt
+    entry; waccm_phys mt entry updated)
+
+M src/dynamics/se/gravity_waves_sources.F90
+  - accumulate moist (not dry) layer thickness in the frontogenesis
+    interface pressure
+
+M src/physics/cam/cam_diagnostics.F90
+  - add Z010 addfld and the hist_fld_active-guarded vertinterp/outfld (BFB)
+
+M src/physics/rrtmgp/radconstants.F90
+M src/physics/rrtmgp/radiation.F90
+M src/physics/rrtmgp/rrtmgp_inputs_cam.F90
+  - store diagnostic SW band indices in optics-dataset (RRTMG) order
+
+If there were any failures reported from running test_driver.sh on any test
+platform, and checkin with these failures has been OK'd by the gatekeeper,
+then copy the lines from the td.*.status files for the failed tests to the
+appropriate machine below.  All failed tests must be justified.
+
+derecho/intel/aux_cam:
+  ERC_D_Ln9.f09_f09_mt233.FHIST_BDRD.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  ERC_D_Ln9.f19_f19_mt233.QPC6.derecho_intel.cam-outfrq3s_cosp (Overall: DIFF) details:
+  ERC_D_Ln9.f19_f19_mt233.QPMOZ.derecho_intel.cam-outfrq3s (Overall: DIFF) details:
+  ERC_D_Ln9.mpasa120_mpasa120.F2000climo.derecho_intel.cam-outfrq9s_mpasa120 (Overall: DIFF) details:
+  ERC_D_Ln9.mpasa120_mpasa120.FHISTC_LTso.derecho_intel.cam-outfrq9s_mpasa120 (Overall: DIFF) details:
+  ERC_D_Ln9.mpasa120_mpasa120.QPC7.derecho_intel.cam-outfrq9s_mpasa120 (Overall: DIFF) details:
+  ERC_D_Ln9.ne30pg2_ne30pg2_mt233.QPC7.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  ERC_D_Ln9.ne30pg3_ne30pg3_mt233.F1850C_LTso.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  ERC_D_Ln9.ne3_ne3_mg37.QPC7.derecho_intel.cam-outfrq9s_rttov (Overall: DIFF) details:
+  ERC_D_Ln9.ne3pg3_ne3pg3_mt233.FHISTC_LTso.derecho_intel.cam-outfrq9s_mcsp (Overall: DIFF) details:
+  ERC_D_Ln9_P128x4.ne30pg3_ne30pg3_mt233.F1850C_LTso.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  ERC_Ln9.C96_C96_mt233.F2000climo.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  ERI_D_Ln18.f09_f09_mt233.FHIST.derecho_intel.cam-outfrq3s_eri (Overall: DIFF) details:
+  ERI_D_Ln18.f19_f19_mt233.FHIST_C5.derecho_intel.cam-outfrq3s_eri (Overall: DIFF) details:
+  ERI_D_Ln18.ne16pg3_ne16pg3_mt233.FHIST_C4.derecho_intel.cam-outfrq3s_eri (Overall: DIFF) details:
+  ERI_D_Ln18.ne30pg3_ne30pg3_mt233.FHISTC_LTso.derecho_intel.cam-outfrq3s_eri (Overall: DIFF) details:
+  ERP_D_Ln9.ne30pg3_ne30pg3_mt233.F1850C_MTso.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  ERP_D_Ln9_P64x2.f09_f09_mt233.QSC6.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  ERP_Ld3.ne16pg3_ne16pg3_mt233.FHISTC_WAt1ma.derecho_intel.cam-reduced_hist1d (Overall: DIFF)
+  details:
+  ERP_Ld3.ne30pg3_ne30pg3_mt233.FHISTC_MTt4s.derecho_intel.cam-outfrq1d_aoa (Overall: DIFF)
+  details:
+  ERP_Ln9.f09_f09_mt233.FCSD_HCO.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  ERP_Ln9.f19_f19_mt233.FWsc1850.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  ERP_Ln9.ne30pg3_ne30pg3_mt233.FCnudged.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  ERP_Ln9.ne30pg3_ne30pg3_mt233.FHISTC_WAma.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  ERR_Ld3.ne16pg3_ne16pg3_mt233.FHISTC_LTso.derecho_intel.cam-outfrq1d_bwic_newyear (Overall: DIFF) details:
+  ERS_Ln9.f09_f09_mt233.FX2000.derecho_intel.cam-outfrq9s_ltr (Overall: DIFF) details:
+  ERS_Ln9.f19_f19_mt233.FXSD.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  ERS_Ln9.ne30pg3_ne30pg3_mt233.FHISTC_WXma.derecho_intel.cam-outfrq9s_ctem (Overall: DIFF) details:
+  SCT_D_Ln7.ne3_ne3_mg37.QPC5.derecho_intel.cam-scm_prep (Overall: DIFF) details:
+  SMS_C2_D_Ln9.ne16pg3_ne16pg3_mt233.FHISTC_WXma.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  SMS_D_Ln9.f09_f09_mt233.FCts2nudged.derecho_intel.cam-outfrq9s_leapday (Overall: DIFF) details:
+  SMS_D_Ln9.f09_f09_mt233.FCvbsxHIST.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  SMS_D_Ln9.f09_f09_mt233.FSD.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  SMS_D_Ln9.f19_f19_mt233.FCARMA2000climo.derecho_intel.cam-outfrq9s_carma_rad_diag (Overall: DIFF) details:
+  SMS_D_Ln9.f19_f19_mt233.FCHIST_SLH.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  SMS_D_Ln9.f19_f19_mt233.FHIST_C5.derecho_intel.cam-mam7 (Overall: DIFF) details:
+  SMS_D_Ln9.f19_f19_mt233.FWma2000climo.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  SMS_D_Ln9.f19_f19_mt233.FWma2000climo.derecho_intel.cam-outfrq9s_waccm_ma_mam4 (Overall: DIFF) details:
+  SMS_D_Ln9.f19_f19_mt233.QPC2000climo.derecho_intel.cam-outfrq3s_usecase (Overall: DIFF) details:
+  SMS_D_Ln9.ne0ARCTICne30x4_ne0ARCTICne30x4_mt12.FHIST.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  SMS_D_Ln9.ne16_ne16_mt233.QPX2000.derecho_intel.cam-outfrq9s_amie (Overall: DIFF) details:
+  SMS_D_Ln9.ne30pg3_ne30pg3_mt233.1850_CAM70%MT%CT4S2_CLM60%SP_CICE%PRES_DOCN%DOM_MOSART_SGLC_SWAV_SESP.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  SMS_D_Ln9.ne30pg3_ne30pg3_mt233.FHISTC_MTso.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  SMS_D_Ln9_P1280x1.ne30pg3_ne30pg3_mt233.FHISTC_MTt1s.derecho_intel.cam-outfrq9s_Leung_dust (Overall: DIFF) details:
+  SMS_D_Ln9_P1536x1.ne0CONUSne30x8_ne0CONUSne30x8_mt12.FCHIST.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  SMS_Ld1.f09_f09_mt233.FCHIST_GC.derecho_intel.cam-outfrq1d (Overall: DIFF) details:
+  SMS_Ld1.f09_f09_mt233.FW2000climo.derecho_intel.cam-outfrq1d (Overall: DIFF) details:
+  SMS_Ld1.ne30pg3_ne30pg3_mt233.FC2010climo.derecho_intel.cam-outfrq1d (Overall: DIFF) details:
+  SMS_Lh12.f09_f09_mt233.FCSD_HCO.derecho_intel.cam-outfrq3h (Overall: DIFF) details:
+  SMS_Ln9.f09_f09_mt233.F2010climo.derecho_intel.cam-nudging (Overall: DIFF) details:
+  SMS_Ln9.f09_f09_mt233.FW1850.derecho_intel.cam-reduced_hist3s (Overall: DIFF) details:
+  SMS_Ln9.ne30pg3_ne30pg3_mt233.FW2000climo.derecho_intel.cam-outfrq9s_rrtmgp (Overall: DIFF) details:
+    - answer differences expected (see below)
+
+derecho/nvhpc/aux_cam:
+  ERS_Ln9.ne3pg3_ne3pg3_mt233.FHISTC_LTso.derecho_nvhpc.cam-outfrq9s_gpu_ne3 (Overall: DIFF) details:
+    - answer differences expected (see below)
+
+izumi/nag/aux_cam:
+  ERC_D_Ln9.f10_f10_mt233.FHIST_C5.izumi_nag.cam-outfrq3s_subcol (Overall: FAIL) details:
+    - failing test reappeared with these bug fixes (thought was fixed with #1702)
+    - see issue: https://github.com/ESCOMP/CAM/issues/1795
+
+  ERC_D_Ln9.f10_f10_mt233.FHIST.izumi_nag.cam-outfrq3s_cospsathist (Overall: DIFF) details:
+  ERC_D_Ln9.mpasa480_mpasa480_mt233.QPC7.izumi_nag.cam-outfrq9s_mpasa480 (Overall: DIFF) details:
+  ERC_D_Ln9.ne3pg3_ne3pg3_mt233.FHISTC_LTso.izumi_nag.cam-cosp_rad_diags (Overall: DIFF) details:
+  ERC_D_Ln9.ne3pg3_ne3pg3_mt233.FHISTC_LTso.izumi_nag.cam-outfrq9s_nochem (Overall: DIFF) details:
+  ERC_D_Ln9.ne3pg3_ne3pg3_mt233.QPC4.izumi_nag.cam-outfrq9s (Overall: DIFF) details:
+  SMS_D_Ln3.ne5pg3_ne5pg3_mg37.QPX2000.izumi_nag.cam-outfrq3s (Overall: DIFF) details:
+  SMS_D_Ln6.ne5_ne5_mg37.QPWmaC4.izumi_nag.cam-outfrq3s_physgrid_tem (Overall: DIFF) details:
+  SMS_D_Ln9.f10_f10_mt233.F1850.izumi_nag.cam-outfrq9s (Overall: DIFF) details:
+  SMS_D_Ln9.ne3pg3_ne3pg3_mt233.QPC7.izumi_nag.cam-carma_test_tracers (Overall: DIFF) details:
+  TMC_D_Ln9.f10_f10_mt233.FHIST_C5.izumi_nag.cam-mc_ttrac (Overall: DIFF) details:
+    - answer differences expected (see below)
+
+izumi/gnu/aux_cam:
+  ERC_D_Ln9.C48_C48_mt233.QPC6.izumi_gnu.cam-outfrq9s (Overall: DIFF) details:
+  ERC_D_Ln9.f10_f10_mg37.QPC4.izumi_gnu.cam-outfrq3s_diags (Overall: DIFF) details:
+  ERC_D_Ln9.f10_f10_mt233.FHIST_C5.izumi_gnu.cam-rad_diag (Overall: DIFF) details:
+  ERC_D_Ln9.f19_f19_mt233.FHIST.izumi_gnu.cam-lonlat_fv_diags (Overall: DIFF) details:
+  ERC_D_Ln9.mpasa480_mpasa480_mt233.FHISTC_LTso.izumi_gnu.cam-outfrq9s_mpasa480 (Overall: DIFF) details:
+  ERC_D_Ln9.ne3pg3_ne3pg3_mt233.F1850_C4.izumi_gnu.cam-co2rmp (Overall: DIFF) details:
+  ERC_D_Ln9.ne3pg3_ne3pg3_mt233.FHIST_C5.izumi_gnu.cam-carma_cosp_rad_diag_mam (Overall: DIFF) details:
+  ERC_D_Ln9.ne3pg3_ne3pg3_mt233.FHISTC_LTso.izumi_gnu.cam-nochem_clubbmf (Overall: DIFF) details:
+  ERC_D_Ln9.ne3pg3_ne3pg3_mt233.FHISTC_LTso.izumi_gnu.cam-sat_lcltod (Overall: DIFF) details:
+  ERC_D_Ln9.ne3pg3_ne3pg3_mt233.QPC7.izumi_gnu.cam-outfrq9s (Overall: DIFF) details:
+  ERC_D_Ln9.ne5_ne5_mg37.QPC4.izumi_gnu.cam-outfrq3s_nudging_ne5_L26 (Overall: DIFF) details:
+  ERS_Ln9_P24x1.mpasa480_mpasa480.F2000climo.izumi_gnu.cam-outfrq9s_mpasa480 (Overall: DIFF) details:
+  PLB_D_Ln9.f10_f10_mt233.FHIST_C5.izumi_gnu.cam-ttrac_loadbal0 (Overall: DIFF) details:
+  PLB_D_Ln9.f10_f10_mt233.FHIST_C5.izumi_gnu.cam-ttrac_loadbal1 (Overall: DIFF) details:
+  PLB_D_Ln9.f10_f10_mt233.FHIST_C5.izumi_gnu.cam-ttrac_loadbal3 (Overall: DIFF) details:
+  SCT_D_Ln7.ne3_ne3_mg37.QPC6.izumi_gnu.cam-scm_prep_c6 (Overall: DIFF) details:
+  SMS_D_Ln3.f10_f10_mg37.QPMOZ.izumi_gnu.cam-outfrq3s_chemproc (Overall: DIFF) details:
+  SMS_D_Ln3.ne3pg3_ne3pg3_mt233.PC7.izumi_gnu.cam-pc7_ne3pg3 (Overall: DIFF) details:
+  SMS_D_Ln9.f10_f10_mg37.FWmaHIST.izumi_gnu.cam-outfrq9s_mee_fluxes (Overall: DIFF) details:
+  SMS_D_Ln9.f10_f10_mg37.QPWmaC4.izumi_gnu.cam-outfrq9s_apmee (Overall: DIFF) details:
+  SUB_D_Ln9.ne3pg3_ne3pg3_mt233.FHIST.izumi_gnu.cam-outfrq9s (Overall: DIFF) details:
+    - answer differences expected (see below)
+
+Summarize any changes to answers:
+ IMPACT SUMMARY (from Peter)
+    -  RESTOM doesn't change (+0.007 W/m²).
+    -  The QBO is unchanged.
+    -  The one detectable signal is the expected one from the band-order fix: clear-sky shortwave drops by 0.1 W/m², which brings it
+    -  slightly closer to CERES.
+    -  ENSO: Isla and Adam P. reviewed it with CVDP. Amplitude may be a little higher but is within the CESM range and looks good
+    -  compared with CESM2. Structure may also be slightly better. Adam P.'s verdict was "we'd definitely take the ENSO shown here."
+    -  Adam H. has also reviewed all the changes and is fine with them.
+
+ RRTMGP diagnostic band indices (PR #1766):
+- what code configurations: RRTMGP builds only (RRTMG unaffected)
+- what platforms/compilers: all
+- nature of change: larger than roundoff (dust asphericity SW band; AOD
+  diagnostics shift to the documented wavelengths); same climate expected
+
+ SE frontogenesis interface pressure (PR #1760):
+- what code configurations: SE dycore with frontal GW sources (cam7)
+- what platforms/compilers: all
+- nature of change: larger than roundoff; same climate expected
+
+ diff_sponge_fac default and Z010 diagnostic (PR #1791):
+- what code configurations: MT model tops (e.g. cam7 FHISTC_MTso/MTt4s,
+  B1850C_MTso); all other configurations bit-for-bit
+- what platforms/compilers: all
+- nature of change: larger than roundoff; same climate expected
+  (the Z010 diagnostic addition is bit-for-bit)
+
+===============================================================
+
+Tag name: cam6_4_228
+Originator(s): fvitt
+Date: 9 Dec 2026
+One-line Summary: Namlist defaults for CAM7-Chem and WACCM7(X) compsets
+Github PR URL: https://github.com/ESCOMP/CAM/pull/1783
+
+Purpose of changes (include the issue number and title text for each relevant GitHub issue):
+
+ Set default chemistry namelist settings for CAM7 compsets
+ (issue #1782 -- Namelist updates for chemistry and WACCM compsets)
+  - CMIP7 emissions in CAM7-Chem and WACCM7(X) compsets
+  - f09 CMIP7 emissions for CAM7 compsets on non-ne30pg3 grids
+  - climatological O3 column above the low-top CAM7-Chem (LTt1s compset)
+  - set long-lived species concentrations at upper boundary of low-top CAM7-Chem (LTt1s compset)
+
+Describe any changes made to build system: N/A
+
+Describe any changes made to the namelist: see list above
+
+List any changes to the defaults for the boundary datasets: N/A
+
+Describe any substantial timing or memory changes: N/A
+
+Code reviewed by: cacraigucar, jimmielin
+
+List all files eliminated:
+D       bld/namelist_files/use_cases/1850_trop_strat_t4s_cam7.xml
+D       bld/namelist_files/use_cases/hist_trop_strat_t4s_cam7.xml
+ - replaced by camchem_*cam7.xml use case files
+
+List all files added and what they do:
+A       bld/namelist_files/use_cases/camchem_t1_hist_cam7.xml
+A       bld/namelist_files/use_cases/camchem_t4_1850_cam7.xml
+A       bld/namelist_files/use_cases/camchem_t4_hist_cam7.xml
+ - for cam-chem compsets
+
+List all existing files that have been modified, and describe the changes:
+M       bld/build-namelist
+ - use CMIP7 emissions in CAM7 compsets
+ - use climatological O3 column above the low-top CAM-Chem (LTt1s compset)
+ - set long-lived species concentrations at upper boundary of low-top CAM-Chem (LTt1s compset)
+
+M       bld/namelist_files/namelist_defaults_cam.xml
+ - CMIP7 emissions (ne30pg3 and f09)
+ - UBC specifier for low-top cam-chem (LTt1s compset)
+
+M       bld/namelist_files/use_cases/1850_cam_lt.xml
+M       bld/namelist_files/use_cases/1850_cam_mt.xml
+M       bld/namelist_files/use_cases/hist_cam_lt.xml
+M       bld/namelist_files/use_cases/hist_cam_mt.xml
+ - default emission files moved to namelist_defaults_cam.xml
+
+M       bld/namelist_files/use_cases/waccm_ma_hist_cam7.xml
+M       bld/namelist_files/use_cases/waccm_sc_hist_cam7.xml
+ - new defaults for WA and WX compsets
+
+M       cime_config/config_component.xml
+ - remove extraneous "-chem ghg_mam4" config option
+ - new cam-chem uses cases in CAM7 compsets
+
+If there were any failures reported from running test_driver.sh on any test
+platform, and checkin with these failures has been OK'd by the gatekeeper,
+then copy the lines from the td.*.status files for the failed tests to the
+appropriate machine below.  All failed tests must be justified.
+
+derecho/intel/aux_cam:
+  DIFF ERC_D_Ln9.mpasa120_mpasa120.FHISTC_LTso.derecho_intel.cam-outfrq9s_mpasa120
+  DIFF ERC_D_Ln9.ne3pg3_ne3pg3_mt233.FHISTC_LTso.derecho_intel.cam-outfrq9s_mcsp
+  DIFF ERP_Ld3.ne16pg3_ne16pg3_mt233.FHISTC_WAt1ma.derecho_intel.cam-reduced_hist1d
+  DIFF ERR_Ld3.ne16pg3_ne16pg3_mt233.FHISTC_LTso.derecho_intel.cam-outfrq1d_bwic_newyear
+  DIFF ERS_Ln9.ne30pg3_ne30pg3_mt233.FHISTC_WXma.derecho_intel.cam-outfrq9s_ctem
+  DIFF SMS_C2_D_Ln9.ne16pg3_ne16pg3_mt233.FHISTC_WXma.derecho_intel.cam-outfrq9s
+  - expected differences -- switch to cmip7 emissions on f09 grid
+
+  DIFF ERP_Ld3.ne30pg3_ne30pg3_mt233.FHISTC_MTt4s.derecho_intel.cam-outfrq1d_aoa
+  DIFF ERP_Ln9.ne30pg3_ne30pg3_mt233.FHISTC_WAma.derecho_intel.cam-outfrq9s
+  DIFF SMS_D_Ln9.ne30pg3_ne30pg3_mt233.1850_CAM70%MT%CT4S2_CLM60%SP_CICE%PRES_DOCN%DOM_MOSART_SGLC_SWAV_SESP.derecho_intel.cam-outfrq9s
+  DIFF SMS_D_Ln9_P1280x1.ne30pg3_ne30pg3_mt233.FHISTC_MTt1s.derecho_intel.cam-outfrq9s_Leung_dust
+  - expected differences -- switch to cmip7 emissions other misc namelist updates
+
+  NLFAIL ERC_D_Ln9.ne30pg3_ne30pg3_mt233.F1850C_LTso.derecho_intel.cam-outfrq9s
+  NLFAIL ERC_D_Ln9_P128x4.ne30pg3_ne30pg3_mt233.F1850C_LTso.derecho_intel.cam-outfrq9s
+  NLFAIL ERI_D_Ln18.ne30pg3_ne30pg3_mt233.FHISTC_LTso.derecho_intel.cam-outfrq3s_eri
+  NLFAIL ERP_D_Ln9.ne30pg3_ne30pg3_mt233.F1850C_MTso.derecho_intel.cam-outfrq9s
+  NLFAIL ERP_Ln9.f19_f19_mt233.FWsc1850.derecho_intel.cam-outfrq9s
+  NLFAIL SMS_D_Ln9.ne30pg3_ne30pg3_mt233.FHISTC_MTso.derecho_intel.cam-outfrq9s
+  - namelist compare failures due to new order of emissions files, otherwise bit-for-bit
+
+derecho/nvhpc/aux_cam:
+  DIFF ERS_Ln9.ne3pg3_ne3pg3_mt233.FHISTC_LTso.derecho_nvhpc.cam-outfrq9s_gpu_ne3
+  - expected differences -- switch to cmip7 emissions on f09 grid
+
+izumi/nag/aux_cam:
+  DIFF ERC_D_Ln9.ne3pg3_ne3pg3_mt233.FHISTC_LTso.izumi_nag.cam-cosp_rad_diags
+  - expected differences -- switch to cmip7 emissions on f09 grid
+
+izumi/gnu/aux_cam:
+  DIFF ERC_D_Ln9.mpasa480_mpasa480_mt233.FHISTC_LTso.izumi_gnu.cam-outfrq9s_mpasa480
+  DIFF ERC_D_Ln9.ne3pg3_ne3pg3_mt233.FHISTC_LTso.izumi_gnu.cam-sat_lcltod
+  NLFAIL SMS_D_Ln3.ne3pg3_ne3pg3_mt233.PC7.izumi_gnu.cam-pc7_ne3pg3
+  - expected differences -- switch to cmip7 emissions on f09 grid
+
+Summarize any changes to answers:
+  larger than roundoff for CAM7-Chem and WACCM7(X) compsets
+
+===============================================================
+===============================================================
+
+Tag name: cam6_4_227
+Originator(s): pel, peverwhee, cacraigucar
+Date: Dec 4, 2026
+One-line Summary: CAM misc tag
+Github PR URL: https://github.com/ESCOMP/CAM/pull/1788
+
+Purpose of changes (include the issue number and title text for each relevant GitHub issue):
+  - clubb_l_stability_correct_tau_zm broadcast with mpi_real8 instead of mpi_logical:  https://github.com/ESCOMP/CAM/pull/1768
+  - average graupel cloud fraction into cldfgrau_grid under subcolumns: https://github.com/ESCOMP/CAM/pull/1771
+  - failing prebeta tests due to ocn grid issues:  https://github.com/ESOCMP/CAM/issues/1787
+  - update atmos_phys external to keep it current (no mods should impact CAM)
+
+Describe any changes made to build system: N/A
+
+Describe any changes made to the namelist: N/A
+
+List any changes to the defaults for the boundary datasets: N/A
+
+Describe any substantial timing or memory changes: N/A
+
+Code reviewed by: peverwhee
+
+List all files eliminated: N/A
+
+List all files added and what they do: N/A
+
+List all existing files that have been modified, and describe the changes:
+M       .gitmodules
+M       src/atmos_phys
+M       ccs_config
+           - update ccs_config external (to fix prebeta tests) and atmos_phys (to keep it current)
+
+M       src/physics/cam/clubb_intr.F90
+           - fix bcast from real to logical
+
+M       src/physics/cam7/micro_pumas_cam.F90
+           - fix graupel in subcolumns
+
+
+If there were any failures reported from running test_driver.sh on any test
+platform, and checkin with these failures has been OK'd by the gatekeeper,
+then copy the lines from the td.*.status files for the failed tests to the
+appropriate machine below.  All failed tests must be justified.
+
+derecho/intel/aux_cam: all BFB
+
+derecho/nvhpc/aux_cam: all BFB
+
+izumi/nag/aux_cam: all BFB
+
+izumi/gnu/aux_cam: all BFB
+
+===============================================================
+===============================================================
+
+Tag name: cam6_4_226
+Originator(s): fvitt
+Date: 3 Dec 2026
+One-line Summary: Use prognostic O2 in RRTMGP for MTt1s and MTt4s
+Github PR URL: https://github.com/ESCOMP/CAM/pull/1786
+
+Purpose of changes (include the issue number and title text for each relevant GitHub issue):
+
+  Include prognostic O2 in the rad_climate namelist setting if the chemistry prognoses O2.
+  Issue #1758: Use prognostic O2 in RRTMGP for MTt4s
+
+Describe any changes made to build system: N/A
+
+Describe any changes made to the namelist:
+ Default rad_climate namelist includes 'A:O2:O2' for MTt4s and MTt4s compsets so that
+ advected O2 is used in RRTMGP
+
+List any changes to the defaults for the boundary datasets: N/A
+
+Describe any substantial timing or memory changes: N/A
+
+Code reviewed by: cacraigucar
+
+List all files eliminated: N/A
+
+List all files added and what they do: N/A
+
+List all existing files that have been modified, and describe the changes:
+
+M       bld/build-namelist
+ - key off of 'O2' and 'CO2' in chemical mechanism for including
+   'A:O2:O2','A:CO2:CO2' in rad_climate namelist setting
+
+If there were any failures reported from running test_driver.sh on any test
+platform, and checkin with these failures has been OK'd by the gatekeeper,
+then copy the lines from the td.*.status files for the failed tests to the
+appropriate machine below.  All failed tests must be justified.
+
+derecho/intel/aux_cam:
+  DIFF ERP_Ld3.ne30pg3_ne30pg3_mt233.FHISTC_MTt4s.derecho_intel.cam-outfrq1d_aoa
+  DIFF SMS_D_Ln9.ne30pg3_ne30pg3_mt233.1850_CAM70%MT%CT4S2_CLM60%SP_CICE%PRES_DOCN%DOM_MOSART_SGLC_SWAV_SESP.derecho_intel.cam-outfrq9s
+  DIFF SMS_D_Ln9_P1280x1.ne30pg3_ne30pg3_mt233.FHISTC_MTt1s.derecho_intel.cam-outfrq9s_Leung_dust
+  - expected baseline differences due to inclusion of 'A:O2:O2' in rad_climate
+
+derecho/nvhpc/aux_cam: All PASS
+
+izumi/nag/aux_cam: All PASS
+
+izumi/gnu/aux_cam: All PASS
+
+Summarize any changes to answers: larger than roundoff for MTt1s and MTt4s compsets
+
+===============================================================
+===============================================================
+
+Tag name: cam6_4_225
+Originator(s): JulioTBacmeister, PeterHjortLauritzen, jimmielin
+Date: Nov 20, 2026
+One-line Summary: Gravity wave moving mountain bug fixes and roo diagnostic
+Github PR URL: https://github.com/ESCOMP/CAM/pull/1750
+
+Purpose of changes (include the issue number and title text for each relevant GitHub issue):
+- Moving mountain tilt criterion for source
+- GW moving mountain bug fix for momentum
+- Fixes #1753 - Ridge-beta orographic GW bug for tracer mixing
+
+Describe any changes made to build system: N/A
+
+Describe any changes made to the namelist: N/A
+
+List any changes to the defaults for the boundary datasets: N/A
+
+Describe any substantial timing or memory changes: N/A
+
+Code reviewed by: cacraig (CAM, atmos_phys), peverwhee (atmos_phys)
+
+List all files eliminated: N/A
+
+List all files added and what they do: N/A
+
+List all existing files that have been modified, and describe the changes:
+M       src/physics/cam/gw_drag_cam.F90
+  - interface fixes for ridge-beta bug fix.
+  - ROO_BLOCK_MOVMTN diagnostic
+
+M       .gitmodules
+M       src/atmos_phys
+  - update to atmos_phys0_34_004 which includes the GW bug fixes and roo criterion.
+
+If there were any failures reported from running test_driver.sh on any test
+platform, and checkin with these failures has been OK'd by the gatekeeper,
+then copy the lines from the td.*.status files for the failed tests to the
+appropriate machine below.  All failed tests must be justified.
+
+derecho/intel/aux_cam:
+  ERC_D_Ln9.f09_f09_mt233.FHIST_BDRD.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  ERC_D_Ln9.mpasa120_mpasa120.F2000climo.derecho_intel.cam-outfrq9s_mpasa120 (Overall: DIFF) details:
+  ERC_D_Ln9.mpasa120_mpasa120.FHISTC_LTso.derecho_intel.cam-outfrq9s_mpasa120 (Overall: DIFF) details:
+  ERC_D_Ln9.mpasa120_mpasa120.QPC7.derecho_intel.cam-outfrq9s_mpasa120 (Overall: DIFF) details:
+  ERC_D_Ln9.ne30pg2_ne30pg2_mt233.QPC7.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  ERC_D_Ln9.ne30pg3_ne30pg3_mt233.F1850C_LTso.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  ERC_D_Ln9.ne3pg3_ne3pg3_mt233.FHISTC_LTso.derecho_intel.cam-outfrq9s_mcsp (Overall: DIFF) details:
+  ERC_D_Ln9_P128x4.ne30pg3_ne30pg3_mt233.F1850C_LTso.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  ERC_Ln9.C96_C96_mt233.F2000climo.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  ERI_D_Ln18.f09_f09_mt233.FHIST.derecho_intel.cam-outfrq3s_eri (Overall: DIFF) details:
+  ERI_D_Ln18.ne30pg3_ne30pg3_mt233.FHISTC_LTso.derecho_intel.cam-outfrq3s_eri (Overall: DIFF) details:
+  ERP_D_Ln9.ne30pg3_ne30pg3_mt233.F1850C_MTso.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  ERP_Ld3.ne16pg3_ne16pg3_mt233.FHISTC_WAt1ma.derecho_intel.cam-reduced_hist1d (Overall: DIFF) details:
+  ERP_Ld3.ne30pg3_ne30pg3_mt233.FHISTC_MTt4s.derecho_intel.cam-outfrq1d_aoa (Overall: DIFF) details:
+  ERP_Ln9.f09_f09_mt233.FCSD_HCO.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  ERP_Ln9.f19_f19_mt233.FWsc1850.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  ERP_Ln9.ne30pg3_ne30pg3_mt233.FCnudged.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  ERP_Ln9.ne30pg3_ne30pg3_mt233.FHISTC_WAma.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  ERR_Ld3.ne16pg3_ne16pg3_mt233.FHISTC_LTso.derecho_intel.cam-outfrq1d_bwic_newyear (Overall: DIFF) details:
+  ERS_Ln9.f09_f09_mt233.FX2000.derecho_intel.cam-outfrq9s_ltr (Overall: DIFF) details:
+  ERS_Ln9.f19_f19_mt233.FXSD.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  ERS_Ln9.ne30pg3_ne30pg3_mt233.FHISTC_WXma.derecho_intel.cam-outfrq9s_ctem (Overall: DIFF) details:
+  SMS_C2_D_Ln9.ne16pg3_ne16pg3_mt233.FHISTC_WXma.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  SMS_D_Ln9.f09_f09_mt233.FCts2nudged.derecho_intel.cam-outfrq9s_leapday (Overall: DIFF) details:
+  SMS_D_Ln9.f09_f09_mt233.FCvbsxHIST.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  SMS_D_Ln9.f09_f09_mt233.FSD.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  SMS_D_Ln9.f19_f19_mt233.FCARMA2000climo.derecho_intel.cam-outfrq9s_carma_rad_diag (Overall: DIFF) details:
+  SMS_D_Ln9.f19_f19_mt233.FCHIST_SLH.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  SMS_D_Ln9.f19_f19_mt233.FWma2000climo.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  SMS_D_Ln9.f19_f19_mt233.FWma2000climo.derecho_intel.cam-outfrq9s_waccm_ma_mam4 (Overall: DIFF) details:
+  SMS_D_Ln9.ne0ARCTICne30x4_ne0ARCTICne30x4_mt12.FHIST.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  SMS_D_Ln9.ne30pg3_ne30pg3_mt233.1850_CAM70%MT%CT4S2_CLM60%SP_CICE%PRES_DOCN%DOM_MOSART_SGLC_SWAV_SESP.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  SMS_D_Ln9.ne30pg3_ne30pg3_mt233.FHISTC_MTso.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  SMS_D_Ln9_P1280x1.ne30pg3_ne30pg3_mt233.FHISTC_MTt1s.derecho_intel.cam-outfrq9s_Leung_dust (Overall: DIFF) details:
+  SMS_D_Ln9_P1536x1.ne0CONUSne30x8_ne0CONUSne30x8_mt12.FCHIST.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  SMS_Ld1.f09_f09_mt233.FCHIST_GC.derecho_intel.cam-outfrq1d (Overall: DIFF) details:
+  SMS_Ld1.f09_f09_mt233.FW2000climo.derecho_intel.cam-outfrq1d (Overall: DIFF) details:
+  SMS_Ld1.ne30pg3_ne30pg3_mt233.FC2010climo.derecho_intel.cam-outfrq1d (Overall: DIFF) details:
+  SMS_Lh12.f09_f09_mt233.FCSD_HCO.derecho_intel.cam-outfrq3h (Overall: DIFF) details:
+  SMS_Ln9.f09_f09_mt233.F2010climo.derecho_intel.cam-nudging (Overall: DIFF) details:
+  SMS_Ln9.f09_f09_mt233.FW1850.derecho_intel.cam-reduced_hist3s (Overall: DIFF) details:
+  SMS_Ln9.f19_f19_mt233.F2000climo.derecho_intel.cam-silhs (Overall: DIFF) details:
+  SMS_Ln9.ne30pg3_ne30pg3_mt233.FW2000climo.derecho_intel.cam-outfrq9s_rrtmgp (Overall: DIFF) details:
+    - answer changes due to bug fixes in GW ridge and moving mountain schemes.
+
+derecho/nvhpc/aux_cam:
+  ERS_Ln9.ne3pg3_ne3pg3_mt233.FHISTC_LTso.derecho_nvhpc.cam-outfrq9s_gpu_ne3 (Overall: DIFF) details:
+    - answer changes due to bug fixes in GW ridge and moving mountain schemes.
+
+izumi/nag/aux_cam:
+  ERC_D_Ln9.f10_f10_mt233.FHIST.izumi_nag.cam-outfrq3s_cospsathist (Overall: DIFF) details:
+  ERC_D_Ln9.mpasa480_mpasa480_mt233.QPC7.izumi_nag.cam-outfrq9s_mpasa480 (Overall: DIFF) details:
+  ERC_D_Ln9.ne3pg3_ne3pg3_mt233.FHISTC_LTso.izumi_nag.cam-cosp_rad_diags (Overall: DIFF) details:
+  ERC_D_Ln9.ne3pg3_ne3pg3_mt233.FHISTC_LTso.izumi_nag.cam-outfrq9s_nochem (Overall: DIFF) details:
+  SMS_D_Ln9.f10_f10_mt233.F1850.izumi_nag.cam-outfrq9s (Overall: DIFF) details:
+    - answer changes due to bug fixes in GW ridge and moving mountain schemes.
+
+izumi/gnu/aux_cam:
+  ERC_D_Ln9.f19_f19_mt233.FHIST.izumi_gnu.cam-lonlat_fv_diags (Overall: DIFF) details:
+  ERC_D_Ln9.mpasa480_mpasa480_mt233.FHISTC_LTso.izumi_gnu.cam-outfrq9s_mpasa480 (Overall: DIFF) details:
+  ERC_D_Ln9.ne3pg3_ne3pg3_mt233.FHISTC_LTso.izumi_gnu.cam-nochem_clubbmf (Overall: DIFF) details:
+  ERC_D_Ln9.ne3pg3_ne3pg3_mt233.FHISTC_LTso.izumi_gnu.cam-sat_lcltod (Overall: DIFF) details:
+  ERS_Ln9_P24x1.mpasa480_mpasa480.F2000climo.izumi_gnu.cam-outfrq9s_mpasa480 (Overall: DIFF) details:
+  SMS_D_Ln9.f10_f10_mg37.FWmaHIST.izumi_gnu.cam-outfrq9s_mee_fluxes (Overall: DIFF) details:
+  SUB_D_Ln9.ne3pg3_ne3pg3_mt233.FHIST.izumi_gnu.cam-outfrq9s (Overall: DIFF) details:
+    - answer changes due to bug fixes in GW ridge and moving mountain schemes.
+
+CAM tag used for the baseline comparison tests if different than previous
+tag:
+
+Summarize any changes to answers:
+Answer changes larger than roundoff for all configs running the ridge GW scheme
+from applying the ridge GW vertical mixing once with the diffusivity summed over ridges, and
+for CAM7 moving-mountain configs only in columns where
+the wind reverses across the GW source interface. Other configurations are bfb.
+
+===============================================================
+
+Tag name: cam6_4_224
+Originator(s): dmleung, lkemmons, jimmielin
+Date: Nov 19, 2026
+One-line Summary: Fix MAM PM diagnostics to use mass median aerodynamic diameter; error message for reaction rates
+Github PR URL: https://github.com/ESCOMP/CAM/pull/1748
+
+Purpose of changes (include the issue number and title text for each relevant GitHub issue):
+- Fixes #1747 - Updating MAM PM diagnostics calculation to use volume/mass aerodynamic diameter
+- Fixes #1751 - Add check for chemistry user reaction rates
+
+Describe any changes made to build system: N/A
+
+Describe any changes made to the namelist: N/A
+
+List any changes to the defaults for the boundary datasets: N/A
+
+Describe any substantial timing or memory changes: N/A
+
+Code reviewed by: fvitt, cacraig
+
+List all files eliminated: N/A
+
+List all files added and what they do: N/A
+
+List all existing files that have been modified, and describe the changes:
+M       src/chemistry/mozart/mo_gas_phase_chemdr.F90
+  - fixes #1751
+M       src/chemistry/utils/modal_aero_wateruptake_cam.F90
+  - fixes #1747
+
+If there were any failures reported from running test_driver.sh on any test
+platform, and checkin with these failures has been OK'd by the gatekeeper,
+then copy the lines from the td.*.status files for the failed tests to the
+appropriate machine below.  All failed tests must be justified.
+
+derecho/intel/aux_cam:
+  ERC_D_Ln9.f09_f09_mt233.FHIST_BDRD.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  ERC_D_Ln9.f19_f19_mt233.QPC6.derecho_intel.cam-outfrq3s_cosp (Overall: DIFF) details:
+  ERC_D_Ln9.mpasa120_mpasa120.F2000climo.derecho_intel.cam-outfrq9s_mpasa120 (Overall: DIFF) details:
+  ERC_D_Ln9.mpasa120_mpasa120.FHISTC_LTso.derecho_intel.cam-outfrq9s_mpasa120 (Overall: DIFF) details:
+  ERC_D_Ln9.ne30pg3_ne30pg3_mt233.F1850C_LTso.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  ERC_D_Ln9.ne3pg3_ne3pg3_mt233.FHISTC_LTso.derecho_intel.cam-outfrq9s_mcsp (Overall: DIFF) details:
+  ERC_D_Ln9_P128x4.ne30pg3_ne30pg3_mt233.F1850C_LTso.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  ERC_Ln9.C96_C96_mt233.F2000climo.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  ERI_D_Ln18.f09_f09_mt233.FHIST.derecho_intel.cam-outfrq3s_eri (Overall: DIFF) details:
+  ERI_D_Ln18.f19_f19_mt233.FHIST_C5.derecho_intel.cam-outfrq3s_eri (Overall: DIFF) details:
+  ERI_D_Ln18.ne30pg3_ne30pg3_mt233.FHISTC_LTso.derecho_intel.cam-outfrq3s_eri (Overall: DIFF) details:
+  ERP_D_Ln9.ne30pg3_ne30pg3_mt233.F1850C_MTso.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  ERP_D_Ln9_P64x2.f09_f09_mt233.QSC6.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  ERP_Ld3.ne16pg3_ne16pg3_mt233.FHISTC_WAt1ma.derecho_intel.cam-reduced_hist1d (Overall: DIFF) details:
+  ERP_Ld3.ne30pg3_ne30pg3_mt233.FHISTC_MTt4s.derecho_intel.cam-outfrq1d_aoa (Overall: DIFF) details:
+  ERP_Ln9.f09_f09_mt233.FCSD_HCO.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  ERP_Ln9.f19_f19_mt233.FWsc1850.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  ERP_Ln9.ne30pg3_ne30pg3_mt233.FCnudged.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  ERP_Ln9.ne30pg3_ne30pg3_mt233.FHISTC_WAma.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  ERR_Ld3.ne16pg3_ne16pg3_mt233.FHISTC_LTso.derecho_intel.cam-outfrq1d_bwic_newyear (Overall: DIFF) details:
+  ERS_Ln9.f09_f09_mt233.FX2000.derecho_intel.cam-outfrq9s_ltr (Overall: DIFF) details:
+  ERS_Ln9.f19_f19_mt233.FXSD.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  ERS_Ln9.ne30pg3_ne30pg3_mt233.FHISTC_WXma.derecho_intel.cam-outfrq9s_ctem (Overall: DIFF) details:
+  SMS_C2_D_Ln9.ne16pg3_ne16pg3_mt233.FHISTC_WXma.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  SMS_D_Ln9.f09_f09_mt233.FCts2nudged.derecho_intel.cam-outfrq9s_leapday (Overall: DIFF) details:
+  SMS_D_Ln9.f09_f09_mt233.FCvbsxHIST.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  SMS_D_Ln9.f09_f09_mt233.FSD.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  SMS_D_Ln9.f19_f19_mt233.FCHIST_SLH.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  SMS_D_Ln9.f19_f19_mt233.FHIST_C5.derecho_intel.cam-mam7 (Overall: DIFF) details:
+  SMS_D_Ln9.f19_f19_mt233.FWma2000climo.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  SMS_D_Ln9.f19_f19_mt233.FWma2000climo.derecho_intel.cam-outfrq9s_waccm_ma_mam4 (Overall: DIFF) details:
+  SMS_D_Ln9.f19_f19_mt233.QPC2000climo.derecho_intel.cam-outfrq3s_usecase (Overall: DIFF) details:
+  SMS_D_Ln9.ne0ARCTICne30x4_ne0ARCTICne30x4_mt12.FHIST.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  SMS_D_Ln9.ne30pg3_ne30pg3_mt233.1850_CAM70%MT%CT4S2_CLM60%SP_CICE%PRES_DOCN%DOM_MOSART_SGLC_SWAV_SESP.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  SMS_D_Ln9.ne30pg3_ne30pg3_mt233.FHISTC_MTso.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  SMS_D_Ln9_P1280x1.ne30pg3_ne30pg3_mt233.FHISTC_MTt1s.derecho_intel.cam-outfrq9s_Leung_dust (Overall: DIFF) details:
+  SMS_D_Ln9_P1536x1.ne0CONUSne30x8_ne0CONUSne30x8_mt12.FCHIST.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+  SMS_Ld1.f09_f09_mt233.FCHIST_GC.derecho_intel.cam-outfrq1d (Overall: DIFF) details:
+  SMS_Ld1.f09_f09_mt233.FW2000climo.derecho_intel.cam-outfrq1d (Overall: DIFF) details:
+  SMS_Ld1.ne30pg3_ne30pg3_mt233.FC2010climo.derecho_intel.cam-outfrq1d (Overall: DIFF) details:
+  SMS_Lh12.f09_f09_mt233.FCSD_HCO.derecho_intel.cam-outfrq3h (Overall: DIFF) details:
+  SMS_Ln9.f09_f09_mt233.FW1850.derecho_intel.cam-reduced_hist3s (Overall: DIFF) details:
+  SMS_Ln9.f19_f19_mt233.F2000climo.derecho_intel.cam-silhs (Overall: DIFF) details:
+  SMS_Ln9.ne30pg3_ne30pg3_mt233.FW2000climo.derecho_intel.cam-outfrq9s_rrtmgp (Overall: DIFF) details:
+  - PM diagnostic fields DIFF due to #1747 fix in MAM PM diagnostics calculation
+
+derecho/nvhpc/aux_cam:
+  ERS_Ln9.ne3pg3_ne3pg3_mt233.FHISTC_LTso.derecho_nvhpc.cam-outfrq9s_gpu_ne3 (Overall: DIFF) details:
+  - PM diagnostic fields DIFF due to #1747 fix in MAM PM diagnostics calculation
+
+izumi/nag/aux_cam:
+  ERC_D_Ln9.f10_f10_mg37.QPWmaC6.izumi_nag.cam-outfrq9s_tuvx_waccm_ma_mam5 (Overall: DIFF) details:
+  ERC_D_Ln9.f10_f10_mt233.FHIST_C5.izumi_nag.cam-outfrq3s_subcol (Overall: DIFF) details:
+  ERC_D_Ln9.f10_f10_mt233.FHIST.izumi_nag.cam-outfrq3s_cospsathist (Overall: DIFF) details:
+  ERC_D_Ln9.ne3pg3_ne3pg3_mt233.FHISTC_LTso.izumi_nag.cam-cosp_rad_diags (Overall: DIFF) details:
+  SMS_D_Ln9.f10_f10_mt233.F1850.izumi_nag.cam-outfrq9s (Overall: DIFF) details:
+  TMC_D_Ln9.f10_f10_mt233.FHIST_C5.izumi_nag.cam-mc_ttrac (Overall: DIFF) details:
+  - PM diagnostic fields DIFF due to #1747 fix in MAM PM diagnostics calculation
+
+izumi/gnu/aux_cam:
+  ERC_D_Ln9.C48_C48_mt233.QPC6.izumi_gnu.cam-outfrq9s (Overall: DIFF) details:
+  ERC_D_Ln9.f19_f19_mt233.FHIST.izumi_gnu.cam-lonlat_fv_diags (Overall: DIFF) details:
+  ERC_D_Ln9.mpasa480_mpasa480_mt233.FHISTC_LTso.izumi_gnu.cam-outfrq9s_mpasa480 (Overall: DIFF) details:
+  ERC_D_Ln9.ne3pg3_ne3pg3_mt233.FHIST_C5.izumi_gnu.cam-carma_cosp_rad_diag_mam (Overall: DIFF) details:
+  ERC_D_Ln9.ne3pg3_ne3pg3_mt233.FHISTC_LTso.izumi_gnu.cam-sat_lcltod (Overall: DIFF) details:
+  ERC_D_Ln9.ne3pg3_ne3pg3_mt233.QPC5.izumi_gnu.cam-outfrq9s (Overall: DIFF) details:
+  ERS_Ln9_P24x1.mpasa480_mpasa480.F2000climo.izumi_gnu.cam-outfrq9s_mpasa480 (Overall: DIFF) details:
+  PLB_D_Ln9.f10_f10_mt233.FHIST_C5.izumi_gnu.cam-ttrac_loadbal0 (Overall: DIFF) details:
+  PLB_D_Ln9.f10_f10_mt233.FHIST_C5.izumi_gnu.cam-ttrac_loadbal1 (Overall: DIFF) details:
+  PLB_D_Ln9.f10_f10_mt233.FHIST_C5.izumi_gnu.cam-ttrac_loadbal3 (Overall: DIFF) details:
+  SMS_D_Ln9.f10_f10_mg37.FWmaHIST.izumi_gnu.cam-outfrq9s_mee_fluxes (Overall: DIFF) details:
+  SUB_D_Ln9.ne3pg3_ne3pg3_mt233.FHIST.izumi_gnu.cam-outfrq9s (Overall: DIFF) details:
+  - PM diagnostic fields DIFF due to #1747 fix in MAM PM diagnostics calculation
+
+CAM tag used for the baseline comparison tests if different than previous
+tag:
+
+Summarize any changes to answers: PM diagnostic fields expected difference due to updated calculation (bug fix).
+ Model state is B4B.
+
+===============================================================
+===============================================================
+
+Tag name: cam6_4_223
+Originator(s): cacraigucar, peverwhee, billsacks
+Date: Nov 18, 2026
+One-line Summary: Update externals to match cesm_alpha11f and fix prealpha/prebeta test failures
+Github PR URL: https://github.com/ESCOMP/CAM/pull/1757
+
+Purpose of changes (include the issue number and title text for each relevant GitHub issue):
+  - Update externals to match cesm_alpha11f (except for ccs_config needed for 1755 below)
+  - Update to the new share repo: EPS_Share from CESM_share
+  - Fix failing prealpha/prebeta tests - https://github.com/ESCOMP/CAM/pull/1755
+  - Update to latest git-fleximod - https://github.com/ESCOMP/CAM/issues/1756
+
+Describe any changes made to build system: N/A
+
+Describe any changes made to the namelist: N/A
+
+List any changes to the defaults for the boundary datasets: N/A
+
+Describe any substantial timing or memory changes: N/A
+
+Code reviewed by: jimmielin
+
+List all files eliminated: N/A
+
+List all files added and what they do: N/A
+
+List all existing files that have been modified, and describe the changes:
+M       .gitmodules
+M       ccs_config
+M       cime
+M       components/cdeps
+M       components/clm
+M       components/cmeps
+M       share
+M       src/dynamics/mpas/dycore
+M       tools/CUPiD
+          - update externals
+
+M       bld/namelist_files/namelist_defaults_cam.xml
+M       cime_config/testdefs/testmods_dirs/cam/outfrq9s_camchem_mam4/shell_commands
+M       cime_config/testdefs/testmods_dirs/cam/outfrq9s_waccm_mam4/shell_commands
+           - fixes for prealpha and prebeta tests
+
+M       .lib/git-fleximod/git_fleximod/cli.py
+           - update to latest git-fleximod
+
+If there were any failures reported from running test_driver.sh on any test
+platform, and checkin with these failures has been OK'd by the gatekeeper,
+then copy the lines from the td.*.status files for the failed tests to the
+appropriate machine below.  All failed tests must be justified.
+
+derecho/intel/aux_cam:
+  ERC_D_Ln9.f09_f09_mt233.FHIST_BDRD.derecho_intel.cam-outfrq9s (Overall: DIFF) details:
+     - cprnc diffs due to externals update (CLM has two extra history fields)
+
+derecho/nvhpc/aux_cam:
+  ERS_Ln9.ne3pg3_ne3pg3_mt233.FHISTC_LTso.derecho_nvhpc.cam-outfrq9s_gpu_ne3 (Overall: DIFF) details:
+     - answer differences due to updated externals, most likely due to compiler changes for nvhpc in ccs_config
+
+izumi/nag/aux_cam: all BFB
+
+izumi/gnu/aux_cam: all BFB
+
+===============================================================
+===============================================================
+
+Tag name: cam6_4_222
+Originator(s): cacraigucar, nusbaume, jtruesdal, fvitt, samsrabin
+Date: Nov 17, 2026
+One-line Summary: More misc changes
+Github PR URL: https://github.com/ESCOMP/CAM/pull/1752
+
+Purpose of changes (include the issue number and title text for each relevant GitHub issue):
+  - build-namelist hangs (infinite loop) on #-commented line in user_nl_cam - https://github.com/ESCOMP/CAM/issues/1701
+  - Fix issue with extended CO2 cooling scheme - https://github.com/ESCOMP/CAM/pull/1736
+  - Start MPAS dycore clock at current date on restarts - https://github.com/ESCOMP/pull/1733
+  - typo in ACNUM (is ACNUNM) in snapshot code - https://github.com/ESCOMP/CAM/issues/1744
+  - Fix broken location of rttov for regression testing - https://github.com/ESCOMP/CAM/issues/1745
+  - fleximod-test workflow job now actually tests Python 3.7 and latest -  https://github.com/ESCOMP/CAM/pull/1746
+  - Rename some GW namelists - https://github.com/ESCOMP/CAM/issues/1742
+
+Describe any changes made to build system: N/A
+
+Describe any changes made to the namelist:
+   use_gw_movmtn_pbl   -> use_gw_movmtn
+   effgw_movmtn_pbl    -> gwcli_movmtn
+   effgw_rdg_beta      -> gwcli_rdg_beta
+   effgw_rdg_beta_max  -> gwcli_rdg_beta_max
+   effgw_rdg_gamma     -> gwcli_rdg_gamma
+   effgw_rdg_gamma_max -> gwcli_rdg_gamma_max
+
+List any changes to the defaults for the boundary datasets: N/A
+
+Describe any substantial timing or memory changes: N/A
+
+Code reviewed by: jimmielin, adamrher (MPAS dycore clock)
+
+List all files eliminated: N/A
+
+List all files added and what they do: N/A
+
+List all existing files that have been modified, and describe the changes:
+
+
+M  .github/workflows/fleximod_test.yaml
+  - PR #1746 (fleximod-test workflow now actually tests Python 3.7 and latest)
+  - Use a python-version/os matrix (Python 3.7 on ubuntu-22.04, 3.x on ubuntu-latest)
+    and add an actions/setup-python step so the requested Python version is used
+
+M  .gitmodules
+M  src/atmos_phys
+  - Issue #1742 (Rename some GW namelists)
+  - Update atmos_phys to atmos_phys0_34_002, which contains the matching GW renames
+    (atmospheric_physics PR #479)
+
+M  bld/build-namelist
+M  bld/namelist_files/namelist_defaults_cam.xml
+M  bld/namelist_files/namelist_definition.xml
+  - Issue #1742 (Rename some GW namelists)
+  - Rename namelist variables:
+      use_gw_movmtn_pbl   -> use_gw_movmtn
+      effgw_movmtn_pbl    -> gwcli_movmtn
+      effgw_rdg_beta      -> gwcli_rdg_beta
+      effgw_rdg_beta_max  -> gwcli_rdg_beta_max
+      effgw_rdg_gamma     -> gwcli_rdg_gamma
+      effgw_rdg_gamma_max -> gwcli_rdg_gamma_max
+
+M  bld/perl5lib/Build/Namelist.pm
+  - Issue #1701 (build-namelist hangs (infinite loop) on #-commented line in user_nl_cam)
+  - Stop with an error instead of looping forever when the parser consumes nothing
+    (for example, a '#' comment or a missing quote)
+
+M  cime_config/buildlib
+M  cime_config/testdefs/testmods_dirs/cam/outfrq9s_rttov/user_nl_cam
+  - Issue #1745 (Fix broken location of rttov for regression testing)
+  - Point the RTTOV source directory and the instrument namelist file to
+    /glade/campaign/cesm/amwg/soft_eng/rttov/RTTOV
+
+M  cime_config/testdefs/testlist_cam.xml
+  - Raise the wallclock of the derecho/intel aux_cam test with the "CAM7-LT, branch,
+    hybrid starts" comment from 00:30:00 to 01:00:00
+
+M  src/control/cam_snapshot_common.F90
+  - Issue #1744 (typo in ACNUM (is ACNUNM) in snapshot code)
+  - Change 'ACNUNM' to 'ACNUM' in the integer pbuf field check
+
+M  src/dynamics/mpas/dyn_comp.F90
+  - Set MPAS config_start_time from get_curr_date instead of get_start_date
+  - Set MPAS config_run_duration to 'none' so the MPAS clock stop time
+    comes from config_stop_time
+  - Issue #1742 (Rename some GW namelists)
+    - use_gw_movmtn_pbl -> use_gw_movmtn
+
+M  src/dynamics/mpas/dp_coupling.F90
+M  src/dynamics/se/dp_coupling.F90
+M  src/dynamics/se/dyn_comp.F90
+M  src/physics/cam/phys_control.F90
+  - Issue #1742 (Rename some GW namelists)
+  - use_gw_movmtn_pbl -> use_gw_movmtn
+
+M  src/physics/cam/gw_drag_cam.F90
+  - Issue #1742 (Rename some GW namelists)
+  - Rename use_gw_movmtn_pbl, effgw_movmtn_pbl, effgw_rdg_beta(_max) and
+    effgw_rdg_gamma(_max) to the new names, including the namelist read, the
+    broadcasts, the error messages and the calls into atmos_phys
+
+M  src/physics/waccm/nlte_extco2.F90
+  - PR #1736 (Fix issue with extended CO2 cooling scheme)
+  - Add an extra level at 1000 hPa (pverp) to the column passed to co2_nlte_cool,
+    copying the bottom-level values, so the scheme does not extrapolate temperature
+    below the model's lowest level
+If there were any failures reported from running test_driver.sh on any test
+platform, and checkin with these failures has been OK'd by the gatekeeper,
+then copy the lines from the td.*.status files for the failed tests to the
+appropriate machine below.  All failed tests must be justified.
+
+All tests with GW namelists had namelist names changes, but no answer diffs due to those changes
+
+derecho/intel/aux_cam:
+  SMS_D_Ln9.f19_f19_mt233.FWma2000climo.derecho_intel.cam-outfrq9s_waccm_ma_mam4 (Overall: DIFF) details:
+   - answer differences expected when nlt_use_extco2=.true. which this test uses, due to changes in nlte_extco2.F90
+
+derecho/nvhpc/aux_cam: all BFB
+
+izumi/nag/aux_cam: all BFB
+
+izumi/gnu/aux_cam: all BFB
+
+===============================================================
+===============================================================
+
 Tag name: cam6_4_221
 Originator(s): jtruesdal
 Date: Nov 12, 2026
@@ -1219,7 +2245,6 @@ izumi/gnu/aux_cam:
   ERC_D_Ln9.C48_C48_mt233.QPC6.izumi_gnu.cam-outfrq9s (Overall: NLFAIL) details:
      - update fv3 tests to use mt233 mask
 
-===============================================================
 ===============================================================
 
 Tag name: cam6_4_213
