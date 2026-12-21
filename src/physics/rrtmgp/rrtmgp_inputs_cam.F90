@@ -55,12 +55,6 @@ public :: &
 ! when a quantity is effectively zero.
 real(r8), parameter :: tiny = 1.0e-80_r8
 
-! Mapping from RRTMG shortwave bands to RRTMGP.  Currently needed to continue using
-! the SW optics datasets from RRTMG (even thought there is a slight mismatch in the
-! band boundaries of the 2 bands that overlap with the LW bands).
-integer, parameter, dimension(14) :: rrtmg_to_rrtmgp_swbands = &
-     [ 14, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 ]
-
 ! aerosol optical properties TUV-x
 integer :: swaertau_idx   = -1       ! shortwave aerosol extinction optical depth. tau
 integer :: swaertauw_idx  = -1       ! shortwave aerosol extinction optical depth * single scattering albedo. tau*w
