@@ -38,6 +38,7 @@ use cam_history_support,   only: fillvalue
 use cam_abortutils,   only: endrun
 use error_messages,   only: alloc_err
 use radiation_utils, only: get_sw_spectral_boundaries_ccpp
+use radiation_utils, only: rrtmg_to_rrtmgp_swbands
 
 implicit none
 private
@@ -47,8 +48,7 @@ public :: &
    rrtmgp_inputs_cam_init, &
    rrtmgp_get_gas_mmrs, &
    rrtmgp_set_aer_lw,   &
-   rrtmgp_set_aer_sw,   &
-   rrtmg_to_rrtmgp_swbands
+   rrtmgp_set_aer_sw
 
 
 ! This value is to match the arbitrary small value used in RRTMG to decide

@@ -3164,7 +3164,7 @@ subroutine micro_pumas_cam_tend(state, ptend, dtime, pbuf)
               rho_grid(:ngrdcol,top_lev:), rhog)
 
          reff_grau_grid(:ngrdcol,top_lev:) = dgout2_grid(:ngrdcol,top_lev:) * &
-              1.5_r8 * 1.e6_r8
+              1.5_r8 * meter2micron
          degrau_grid(:ngrdcol,top_lev:) = dgout2_grid(:ngrdcol,top_lev:) *&
               3._r8 * rhog/rhows
       end where
@@ -3187,7 +3187,7 @@ subroutine micro_pumas_cam_tend(state, ptend, dtime, pbuf)
 
    where (icimrst_grid(:ngrdcol,top_lev:) >= qsmall)
       rei_grid(:ngrdcol,top_lev:) = 1.5_r8/rei_grid(:ngrdcol,top_lev:) &
-           * 1.e6_r8
+           * meter2micron
    elsewhere
       rei_grid(:ngrdcol,top_lev:) = 25._r8
    end where
