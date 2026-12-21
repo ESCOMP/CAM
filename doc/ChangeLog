@@ -1,5 +1,199 @@
 ===============================================================
 
+Tag name: cam6_4_233
+Originator(s): fvitt
+Date: Dec 19 2026
+One-line Summary: Generalize gas-aerosol exchange
+Github PR URL: https://github.com/ESCOMP/CAM/pull/1785
+
+Purpose of changes (include the issue number and title text for each relevant GitHub issue):
+
+  Issue #1780: Generalize gas-aerosol exchange
+
+  Generalize the MAM and CARMA gas-aerosol exchange modules through the abstract aerosol_properties
+  interface. Code duplicated between the portable MAM core (atmos_phys modal_aero_gasaerexch) and
+  carma_aero_gasaerexch is moved to shared modules.
+
+  This moves the shared science into one portable atmos_phys module. Everything that depends on how a
+  model represents particle sizes now goes through the abstract aerosol_properties interface. What's
+  left in each model is a thin layer that handles indices, history output and the physics buffer.
+
+Describe any changes made to build system: N/A
+ (the new atmos_phys file is in the already-listed schemes/aerosol/core)
+
+Describe any changes made to the namelist: N/A
+
+List any changes to the defaults for the boundary datasets: N/A
+
+Describe any substantial timing or memory changes:
+
+Code reviewed by: jimmielin
+
+List all files eliminated: N/A
+
+List all files added and what they do:
+
+A   src/chemistry/aerosol/aero_gasaerexch.F90
+ - CAM-side gas-aerosol exchange routines shared by the aerosol models:
+   condensation sink for all modes/bins (aerosol_properties), SOA species
+   configuration (soa_exch_t) and SOA gas uptake per chunk, history
+   diagnostics (SOA condensation/evaporation; uptake rates, number
+   densities and wet radii of modes/bins; column tendencies), and species
+   and SOA gas lookups
+
+List all existing files that have been modified, and describe the changes:
+
+M   .gitmodules
+M   src/physics/carma/base
+ - CARMA base tag carma4_11
+ - atmos_phys tag atmos_phys0_35_001
+
+M   src/atmos_phys (atmospheric_physics tag atmos_phys0_35_001)
+ - schemes/modal_aero/core/modal_aero_gasaerexch.F90: condensation sink,
+   H2SO4/MSA/NH3 condensation and SOA uptake through aero_gasaerexch_core;
+   modal_aero_soaexch removed; new dqdt_soa_mode output of
+   modal_aero_gasaerexch_run; condensation sink from the new aero_props
+   argument of modal_aero_gasaerexch_run (aero_props%gas_uptkrate);
+   sigmag_amode argument of modal_aero_gasaerexch_init removed
+
+M   src/chemistry/aerosol/aerosol_properties_mod.F90
+ - add deferred gas_uptkrate procedure: H2SO4 gas-to-aerosol mass transfer
+   rates (condensation sink, 1/s) of a mode/bin, implemented by each
+   concrete aerosol properties class
+
+M   src/chemistry/aerosol/bulk_aerosol_properties_mod.F90
+ - gas_uptkrate stub (not implemented; endrun if called)
+
+M   src/chemistry/aerosol/carma_aerosol_properties_mod.F90
+ - gas_uptkrate for CARMA bins, treated as monodisperse (Fuchs-Sutugin
+   corrected condensation rate at the bin wet diameter); moved from
+   gas_aer_uptkrates in carma_aero_gasaerexch
+
+M   src/chemistry/aerosol/modal_aerosol_properties_mod.F90
+ - gas_uptkrate for MAM lognormal modes (Gauss-Hermite integration over the
+   size distribution, using the mode's log of geometric standard deviation,
+   alogsig); moved from gas_aer_uptkrates in the atmos_phys
+   modal_aero_gasaerexch, which now calls it through aero_props
+
+M   src/chemistry/carma_aero/aero_model.F90
+ - remove wet radius calculation (now from aero_state%wet_diameter)
+ - pass the aerosol properties and state objects to carma_aero_gasaerexch;
+   remove arguments no longer used by carma_aero_gasaerexch_sub
+ - remove the FRACVBS physics buffer field and the SOAG species count used
+   to size it
+
+M   src/chemistry/carma_aero/carma_aero_gasaerexch.F90
+ - use shared aero_gasaerexch and aero_gasaerexch_core routines, including the
+   shared history diagnostics (including column tendencies) and species/SOA
+   gas lookups; SOA/POA species tables set at initialization; aerosol
+   properties and state objects passed as arguments; bins, species and
+   names from the aerosol properties object; unused arguments removed;
+   module data private; condensation/evaporation diagnostic mask and
+   factor set at initialization; SOA/POA molecular weights from the
+   aerosol properties object; unused parameters removed; lumped VBS
+   (FRACVBS) path removed, one SOA species per SOAG species required;
+   SOA species configuration, SOA uptake and condensation/evaporation
+   diagnostics through the shared soa_exch_t; corrections listed above
+
+M   src/chemistry/modal_aero/aero_model.F90
+ - pass the aerosol properties object to modal_aero_gasaerexch_cam_init
+   and modal_aero_gasaerexch_run;
+   history output of the gas-aerosol exchange column tendencies and SOA
+   condensation/evaporation moved to modal_aero_gasaerexch_cam_outfld,
+   using the per-mode SOA tendencies from modal_aero_gasaerexch_run
+ - wet diameters passed to modal_aero_gasaerexch_run from
+   aero_state%wet_diameter
+
+M   src/chemistry/modal_aero/modal_aero_gasaerexch_cam.F90
+ - species and SOA gas indices, mode information and SOA/POA molecular
+   weights from the aerosol properties object and shared lookups
+   (cross-checked with modal_aero_data); register only the SOA
+   condensation/evaporation fields that are written; shared SOA
+   condensation/evaporation and column tendency (_sfgaex1, _sfgaex2)
+   diagnostics; new modal_aero_gasaerexch_cam_outfld
+
+If there were any failures reported from running test_driver.sh on any test
+platform, and checkin with these failures has been OK'd by the gatekeeper,
+then copy the lines from the td.*.status files for the failed tests to the
+appropriate machine below.  All failed tests must be justified.
+
+derecho/intel/aux_cam: All PASS
+
+derecho/nvhpc/aux_cam: All PASS
+
+izumi/nag/aux_cam:
+  FAIL ERC_D_Ln9.f10_f10_mt233.FHIST_C5.izumi_nag.cam-outfrq3s_subcol COMPARE_base_rest
+  - pre-existing failure -- see https://github.com/ESCOMP/CAM/issues/1795
+
+izumi/gnu/aux_cam: All PASS
+
+CAM tag used for the baseline comparison tests if different than previous
+tag: N/A
+
+Summarize any changes to answers (expected; to be confirmed by testing): bit-for-bit
+
+===============================================================
+===============================================================
+
+Tag name: cam6_4_232
+Originator(s): fvitt
+Date: 18 Dec 2026
+One-line Summary: Include missing CMIP7 emissions
+Github PR URL: https://github.com/ESCOMP/CAM/pull/1798
+
+Purpose of changes (include the issue number and title text for each relevant GitHub issue):
+
+ Iusse #1796: Missing CMIP7 emissions for T1 chemistry
+
+ Inlcude additional CMIP7 emissions in default namelist which are needed
+ for T1 chemistry configurations (for species CH3CN, HCN, HCOOH, and MEK)
+
+Describe any changes made to build system: N/A
+
+Describe any changes made to the namelist: N/A
+
+List any changes to the defaults for the boundary datasets:
+ see description above
+
+Describe any substantial timing or memory changes: N/A
+
+Code reviewed by: cacraigucar
+
+List all files eliminated: N/A
+
+List all files added and what they do: N/A
+
+List all existing files that have been modified, and describe the changes:
+M       bld/build-namelist
+ - include additional CMIP7 emissions
+
+M       bld/namelist_files/namelist_defaults_cam.xml
+ - add default CMIP7 emissions
+
+If there were any failures reported from running test_driver.sh on any test
+platform, and checkin with these failures has been OK'd by the gatekeeper,
+then copy the lines from the td.*.status files for the failed tests to the
+appropriate machine below.  All failed tests must be justified.
+
+derecho/intel/aux_cam:
+  DIFF ERP_Ld3.ne16pg3_ne16pg3_mt233.FHISTC_WAt1ma.derecho_intel.cam-reduced_hist1d
+  DIFF SMS_D_Ln9_P1280x1.ne30pg3_ne30pg3_mt233.FHISTC_MTt1s.derecho_intel.cam-outfrq9s_Leung_dust
+  - expected difference -- corrections to emissions
+
+derecho/nvhpc/aux_cam: All PASS
+
+izumi/nag/aux_cam:
+  FAIL ERC_D_Ln9.f10_f10_mt233.FHIST_C5.izumi_nag.cam-outfrq3s_subcol COMPARE_base_rest
+  - pre-existing failure -- see https://github.com/ESCOMP/CAM/issues/1795
+
+izumi/gnu/aux_cam: All PASS
+
+Summarize any changes to answers:
+  larger than roundoff for T1 chemistry configurations, otherwise bit-for-bit
+
+===============================================================
+===============================================================
+
 Tag name: cam6_4_231
 Originator(s): fvitt
 Date: 17 Dec 2026

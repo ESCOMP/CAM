@@ -2490,9 +2490,7 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
                     'TOLUENE_an_srf_file' => 'TOLUENE',
                     'TOLUENE_bb_srf_file' => 'TOLUENE',
                     'XYLENES_an_srf_file' => 'XYLENES',
-                    'XYLENES_bb_srf_file' => 'XYLENES' ) ;
-            if ($emis_ver !~ /^cmip7/) {
-                %species = (%species,
+                    'XYLENES_bb_srf_file' => 'XYLENES',
                     'CH3CN_an_srf_file' => 'CH3CN',
                     'CH3CN_bb_srf_file' => 'CH3CN',
                     'HCN_an_srf_file' => 'HCN',
@@ -2500,9 +2498,7 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
                     'HCOOH_an_srf_file' => 'HCOOH',
                     'HCOOH_bb_srf_file' => 'HCOOH',
                     'MEK_an_srf_file' => 'MEK',
-                    'MEK_bb_srf_file' => 'MEK' );
-
-            }
+                    'MEK_bb_srf_file' => 'MEK' ) ;
         }
         if ($chem =~ /trop_strat_mam4_ts2/ or $chem =~ /trop_strat_mam5_t2s1/) {
             %species = (%species,
