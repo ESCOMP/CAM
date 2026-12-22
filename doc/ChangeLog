@@ -9,7 +9,7 @@ Github PR URL: https://github.com/ESCOMP/CAM/pull/1802
 
 Purpose of changes (include the issue number and title text for each relevant GitHub issue):
   - Paired fix with CAM-SIMA rrtmgp optics fix (for atmos_phys update) - https://github.com/ESCOMP/CAM/pull/1799
-  - micro_pumas_cam.F90 uses incorrect shapeparm=1.e5_r8 instead of 1.5_r8 - https://github.com/ESCOMP/CAM/pull/1778
+  - micro_pumas_cam.F90 uses incorrect shapeparm=1.e5_r8 instead of 1.5_r8 - https://github.com/ESCOMP/CAM/issues/1778
   - FV pole wind sum is not reproducible across PE counts when reprosum_recompute=.true. - https://github.com/ESOCMP/CAM/issues/1795
 
 Describe any changes made to build system: N/A
