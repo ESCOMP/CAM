@@ -224,6 +224,9 @@ real(kind=r8) :: tiny
 integer :: idx_sw_diag
 integer :: idx_nir_diag
 integer :: idx_uv_diag
+integer :: idx_sw_diag_dataset
+integer :: idx_nir_diag_dataset
+integer :: idx_uv_diag_dataset
 integer :: idx_sw_cloudsim
 integer :: idx_lw_diag
 integer :: idx_lw_cloudsim
@@ -418,7 +421,8 @@ subroutine radiation_register
                    is_first_step(), use_rad_dt_cosz, dtime_r8, get_nstep(), iradsw, dt_avg, irad_always,     &
                    is_first_restart_step(), p_top_for_equil_rad, nradgas, gasnamelength, get_curr_calday(),  &
                    ktopcam, ktoprad, nlaycam, sw_low_bounds, sw_high_bounds, idx_sw_diag, idx_nir_diag,      &
-                   idx_uv_diag, idx_sw_cloudsim, idx_lw_diag, idx_lw_cloudsim, nswgpts, nlwgpts, changeseed, &
+                   idx_uv_diag, idx_sw_diag_dataset, idx_nir_diag_dataset, idx_uv_diag_dataset,              &
+                   idx_sw_cloudsim, idx_lw_diag, idx_lw_cloudsim, nswgpts, nlwgpts, changeseed,              &
                    nlay, nlayp, nextsw_cday, band2gpt_sw, irad_always_modified, errmsg, errflg)
    if (errflg /= 0) then
       call endrun(sub//': '//errmsg)
@@ -457,7 +461,7 @@ end function radiation_do
 !================================================================================================
 
 subroutine radiation_init(pbuf2d)
-   use rrtmgp_inputs_cam,         only: rrtmgp_inputs_cam_init, rrtmg_to_rrtmgp_swbands
+   use rrtmgp_inputs_cam,         only: rrtmgp_inputs_cam_init
    use rrtmgp_cloud_optics_setup, only: rrtmgp_cloud_optics_setup_init
    use rrtmgp_sw_solar_var_setup, only: rrtmgp_sw_solar_var_setup_init
    use solar_irrad_data,          only: do_spctrl_scaling, has_spectrum
@@ -488,11 +492,11 @@ subroutine radiation_init(pbuf2d)
    call rrtmgp_inputs_cam_init()
 
    ! Set radconstants module-level band indices from the CCPP scheme.
-   ! Map SW indices from RRTMGP to RRTMG band order, since optics arrays
-   ! stay in dataset (RRTMG) order until rrtmgp_set_aer_sw. LW order is unchanged.
-   call radconstants_init(rrtmg_to_rrtmgp_swbands(idx_sw_diag), &
-                          rrtmg_to_rrtmgp_swbands(idx_nir_diag), &
-                          rrtmg_to_rrtmgp_swbands(idx_uv_diag), &
+   ! Use optics-dataset (RRTMG) order for SW indices since optics arrays stay in
+   ! dataset order until rrtmgp_set_aer_sw. LW order is unchanged.
+   call radconstants_init(idx_sw_diag_dataset, &
+                          idx_nir_diag_dataset, &
+                          idx_uv_diag_dataset, &
                           idx_lw_diag)
 
    call rrtmgp_sw_solar_var_setup_init(nswbands, do_spctrl_scaling, has_spectrum, errmsg, errflg)
