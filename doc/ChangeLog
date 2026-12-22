@@ -1,3 +1,64 @@
+
+===============================================================
+
+Tag name: cam6_4_234
+Originator(s): cacraigucar, jimmielin
+Date: Dec 22, 2026
+One-line Summary: Fix shapeparam value, bring in updated RRTMGP interface and remove problematic settings for subcol regression test
+Github PR URL: https://github.com/ESCOMP/CAM/pull/1802
+
+Purpose of changes (include the issue number and title text for each relevant GitHub issue):
+  - Paired fix with CAM-SIMA rrtmgp optics fix (for atmos_phys update) - https://github.com/ESCOMP/CAM/pull/1799
+  - micro_pumas_cam.F90 uses incorrect shapeparm=1.e5_r8 instead of 1.5_r8 - https://github.com/ESCOMP/CAM/pull/1778
+  - FV pole wind sum is not reproducible across PE counts when reprosum_recompute=.true. - https://github.com/ESOCMP/CAM/issues/1795
+
+Describe any changes made to build system: N/A
+
+Describe any changes made to the namelist: Removed problematic settings from subcol regression test
+
+List any changes to the defaults for the boundary datasets: N/A
+
+Describe any substantial timing or memory changes: N/A
+
+Code reviewed by: peverwhee, brianpm
+
+List all files eliminated:
+D       cime_config/testdefs/testmods_dirs/cam/outfrq3s_subcol/user_nl_cpl
+           - These settings were having the subcol test periodically fail
+
+List all files added and what they do: N/A
+
+List all existing files that have been modified, and describe the changes:
+M       .gitmodules
+M       src/atmos_phys
+           - update atmos_phys external to sync the RRTMGP changes
+
+M       src/physics/cam7/micro_pumas_cam.F90
+           - shapeparam had the wrong value.  This change only impacts COSP
+
+M       src/physics/rrtmgp/radiation.F90
+M       src/physics/rrtmgp/rrtmgp_inputs_cam.F90
+           - changes to support RRTMGP changes in atmos_phys
+
+If there were any failures reported from running test_driver.sh on any test
+platform, and checkin with these failures has been OK'd by the gatekeeper,
+then copy the lines from the td.*.status files for the failed tests to the
+appropriate machine below.  All failed tests must be justified.
+
+derecho/intel/aux_cam: all BFB
+
+derecho/nvhpc/aux_cam: all BFB
+
+izumi/nag/aux_cam:
+  ERC_D_Ln9.f10_f10_mt233.FHIST_C5.izumi_nag.cam-outfrq3s_subcol (Overall: NLFAIL) details:
+     - Removed namelist settings from subcol test
+
+  ERC_D_Ln9.ne3pg3_ne3pg3_mt233.FHISTC_LTso.izumi_nag.cam-cosp_rad_diags (Overall: DIFF) details:
+     - Answer differences expected for COSP runs
+
+izumi/gnu/aux_cam: all BFB
+
+===============================================================
 ===============================================================
 
 Tag name: cam6_4_233
