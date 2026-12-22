@@ -198,6 +198,8 @@
       <value compset="_CAM.*%SCAMTOGA2">-scam togaII</value>
       <value compset="_CAM.*%SCAMTWP06">-scam twp06</value>
       <value compset="_CAM.*%SCAMCAMFRC">-scam camfrc</value>
+      <!-- generic SCAM with chemistry (FCSCAM): the ARM97 IOP unless the user sets another -->
+      <value compset="_CAM60%SCAM%CT1S1">-scam arm97</value>
 
       <!-- Simple models -->
       <value compset="_CAM%ADIAB">-phys adiabatic -analytic_ic</value>
@@ -385,6 +387,8 @@
       <value compset="_CAM60%WCTS%1PCT"> flbc_file='$DIN_LOC_ROOT/atm/waccm/lb/LBC_CMIP6_1pctCO2ramp_y1-165_0p5degLat_c180930.nc'</value>
       <value compset="_CAM60%WCTS%1PCT"> nlte_limit_co2=.true.</value>
       <value compset="_BGC%BDRD"> co2_cycle_rad_passive=.true. </value>
+      <!-- generic SCAM with chemistry: the default SCAM initial file has no age-of-air tracers -->
+      <value compset="_CAM60%SCAM%CT1S1"> aoa_read_from_ic_file=.false. </value>
       <!-- hemco (harmonized emissions component) option -->
       <value compset="_CAM.*%HEMCO"> use_hemco=.true. </value>
       <!-- rearth provided by FMS for FV3 and must remain fixed to that value to maintain consistency between phys/dyn. -->
