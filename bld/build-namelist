@@ -750,6 +750,15 @@ if (not $waccm_phys) {
     add_default($nl, 'p_bot_for_radmrg');
 }
 
+# Check TUV-X configuration
+my $tuvx_active = $nl->get_value('tuvx_active');
+if ($tuvx_active =~ /$TRUE/io) {
+    my $tuvx_config = $cfg->get('tuvx');
+    if (!$tuvx_config) {
+	die "$ProgName - ERROR: must use -tuvx CAM configure flag \n";
+    }
+}
+
 # Solar irradiance
 
 # First check that solar_const and solar_irrad_data_file are not both defined
@@ -903,7 +912,7 @@ my @aerosources = ();
 # and commas) that will be assigned to the namelist variable rad_climate.
 my $radval = "'A:Q:H2O'";
 
-if (($chem =~ /waccm_ma/ or $chem =~ /waccm_tsmlt/ or $chem =~ /waccm_t4ma/) and !$chem_rad_passive) {
+if (chem_has_species($cfg, 'O2') and chem_has_species($cfg, 'CO2') and ($chem !~ /geoschem/) and !$chem_rad_passive) {
     $radval .= ",'A:O2:O2','A:CO2:CO2'";
 }
 elsif (($chem =~ /trop_strat/ or $chem =~ /geoschem/) and !$chem_rad_passive) {
@@ -1780,6 +1789,7 @@ if ($chem =~ /waccm_sc/) {
     add_default($nl, 'nlte_use_aliarms', 'val'=>".false.");
     add_default($nl, 'h2orates');
     add_default($nl, 'solar_parms_data_file');
+    if ($chem =~ /_mam/) { add_default($nl, 'flbc_file'); }
 }
 if ($chem =~ /ghg_mam4/) {
     add_default($nl, 'h2orates');
@@ -2309,6 +2319,17 @@ if ($chem eq 'trop_mam3') {
 # CMIP6 emissions
 if ($phys =~ /cam6/ or $phys =~ /cam7/) {
 
+    # The emissions dataset version selects which set of per-species files is used
+    # (the 'ver' attribute in namelist_defaults_cam.xml).  A use case may set
+    # emis_data_ver (e.g. 'cmip7'); the default is the CMIP6 'cam6' set.
+    # It is an error if a required species has no file for the selected version and grid.
+    my $emis_ver = get_default_value('emis_data_ver');
+    $emis_ver = 'cam6' unless ($emis_ver);
+    # Biomass burning (*_bb_srf_file) files may use a different dataset version
+    # (e.g. 'cmip7_smoothed'), set by emis_bb_data_ver; defaults to emis_data_ver.
+    my $emis_bb_ver = get_default_value('emis_bb_data_ver');
+    $emis_bb_ver = $emis_ver unless ($emis_bb_ver);
+
     # OASISS (ocean) DMS emissions
     if (!$aqua_mode and !$scam and chem_has_species($cfg, 'DMS')) {
         my $rel_filepath = get_default_value('dms_ocn_emis_file');
@@ -2328,10 +2349,14 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
         }
     }
 
-    my %species = ('dms_bb_srf_file'     => 'DMS',
-                   'so2_ag_sh_file'      => 'SO2',
-                   'so2_an_srf_file'     => 'SO2',
+    my %species = ('so2_an_srf_file'     => 'SO2',
                    'so2_bb_srf_file'     => 'SO2');
+    # CMIP6-only files (no CMIP7 equivalent)
+    if ($emis_ver !~ /^cmip7/) {
+      %species = (%species,
+                  'dms_bb_srf_file'     => 'DMS',
+                  'so2_ag_sh_file'      => 'SO2' );
+    }
 
     if ($chem =~ /_mam4/ or $chem =~ /_mam5/) {
 
@@ -2349,7 +2374,17 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
                   'num_a4_oc_srf_file'  => 'num_a4',
                   'num_a4_bb_srf_file'  => 'num_a4',
                   'num_pom_bb_srf_file' => 'num_a4' );
-      if ((not defined $nl->get_value('csw_specifier')) or (not $nl->get_value('csw_specifier') ~~ /DMS/)) {
+      # CMIP7 splits a1 sulfate anthro (ag/sol/was) from shipping; in CMIP6
+      # so4_a1_an and num_a1_sh both hold the combined anthro-ag-ship emissions.
+      if ($emis_ver =~ /^cmip7/) {
+        %species = (%species,
+                    'so4_a1_sh_srf_file'  => 'so4_a1',
+                    'num_a1_an_srf_file'  => 'num_a1' );
+      }
+      # match the species field of the specifier entries (e.g. 'DMS -> /path/file.nc'),
+      # not the file path, which may also contain the species name
+      my $csw_specifier = $nl->get_value('csw_specifier');
+      if ((not defined $csw_specifier) or ($csw_specifier !~ /\bDMS\s*->/)) {
         %species = (%species,
                     'dms_ot_srf_file'     => 'DMS' );
       }
@@ -2375,19 +2410,19 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
     # for short-lived halogen (SLH) chemistry
     if ($chem =~ /_slh/) {
         %species = (%species,
-		    'c2cl4_slh_emis_file'   => 'C2CL4',
-		    'ch2br2_slh_emis_file'  => 'CH2BR2',
-		    'ch2brcl_slh_emis_file' => 'CH2BRCL',
-		    'ch2cl2_slh_emis_file'  => 'CH2CL2',
-		    'ch2i2_slh_emis_file'   => 'CH2I2',
-		    'ch2ibr_slh_emis_file'  => 'CH2IBR',
-		    'ch2icl_slh_emis_file'  => 'CH2ICL',
-		    'ch3i_slh_emis_file'    => 'CH3I',
-		    'chbr2cl_slh_emis_file' => 'CHBR2CL',
-		    'chbr3_slh_emis_file'   => 'CHBR3',
-		    'chbrcl2_slh_emis_file' => 'CHBRCL2',
-		    'hoi_slh_emis_file'     => 'HOI',
-		    'i2_slh_emis_file'      => 'I2' );
+                    'c2cl4_slh_emis_file'   => 'C2CL4',
+                    'ch2br2_slh_emis_file'  => 'CH2BR2',
+                    'ch2brcl_slh_emis_file' => 'CH2BRCL',
+                    'ch2cl2_slh_emis_file'  => 'CH2CL2',
+                    'ch2i2_slh_emis_file'   => 'CH2I2',
+                    'ch2ibr_slh_emis_file'  => 'CH2IBR',
+                    'ch2icl_slh_emis_file'  => 'CH2ICL',
+                    'ch3i_slh_emis_file'    => 'CH3I',
+                    'chbr2cl_slh_emis_file' => 'CHBR2CL',
+                    'chbr3_slh_emis_file'   => 'CHBR3',
+                    'chbrcl2_slh_emis_file' => 'CHBRCL2',
+                    'hoi_slh_emis_file'     => 'HOI',
+                    'i2_slh_emis_file'      => 'I2' );
     }
 
 
@@ -2399,9 +2434,12 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
                     'NO_ot_srf_file' => 'NO',
                     'CO_an_srf_file' => 'CO',
                     'CO_bb_srf_file' => 'CO',
-                    'CO_ot_srf_file' => 'CO',
                     'CH2O_an_srf_file' => 'CH2O',
                     'CH2O_bb_srf_file' => 'CH2O' );
+        if ($emis_ver !~ /^cmip7/) {
+            %species = (%species,
+                        'CO_ot_srf_file' => 'CO' );
+        }
     }
 
     # for troposphere gas-phase chemistry
@@ -2442,13 +2480,17 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
                     'E90_srf_file' => 'E90' );
         }
         if ($chem !~ /_t4s/ and $chem !~ /_t4ma/) {
-	    %species = (%species,
+            %species = (%species,
                     'BENZENE_an_srf_file' => 'BENZENE',
                     'BENZENE_bb_srf_file' => 'BENZENE',
                     'BIGENE_an_srf_file' => 'BIGENE',
                     'BIGENE_bb_srf_file' => 'BIGENE',
                     'C2H2_an_srf_file' => 'C2H2',
                     'C2H2_bb_srf_file' => 'C2H2',
+                    'TOLUENE_an_srf_file' => 'TOLUENE',
+                    'TOLUENE_bb_srf_file' => 'TOLUENE',
+                    'XYLENES_an_srf_file' => 'XYLENES',
+                    'XYLENES_bb_srf_file' => 'XYLENES',
                     'CH3CN_an_srf_file' => 'CH3CN',
                     'CH3CN_bb_srf_file' => 'CH3CN',
                     'HCN_an_srf_file' => 'HCN',
@@ -2456,11 +2498,7 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
                     'HCOOH_an_srf_file' => 'HCOOH',
                     'HCOOH_bb_srf_file' => 'HCOOH',
                     'MEK_an_srf_file' => 'MEK',
-                    'MEK_bb_srf_file' => 'MEK',
-                    'TOLUENE_an_srf_file' => 'TOLUENE',
-                    'TOLUENE_bb_srf_file' => 'TOLUENE',
-                    'XYLENES_an_srf_file' => 'XYLENES',
-                    'XYLENES_bb_srf_file' => 'XYLENES' ) ;
+                    'MEK_bb_srf_file' => 'MEK' ) ;
         }
         if ($chem =~ /trop_strat_mam4_ts2/ or $chem =~ /trop_strat_mam5_t2s1/) {
             %species = (%species,
@@ -2468,7 +2506,7 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
         } elsif ($chem =~ /_t4s/ or $chem =~ /_t4ma/) {
             %species = (%species,
                     'MTERP_bb_srf_file' => 'TERP') ;
-	} else {
+        } else {
             %species = (%species,
                     'MTERP_bb_srf_file' => 'MTERP' );
         }
@@ -2499,15 +2537,16 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
         }
     }
 
-    # Note, this section might need to be modified if cam7 values
-    #   diverge from cam6 values
-    my %verhash = ('ver'=>'cam6');
+    my %verhash = ('ver'=>$emis_ver);
+    my %bbverhash = ('ver'=>$emis_bb_ver);
     my $first = 1;
     my $pre = "";
     my $val = "";
 
     foreach my $id (sort keys %species) {
-        my $rel_filepath = get_default_value($id, \%verhash);
+        my $vh = ($id =~ /_bb_srf_file$/) ? \%bbverhash : \%verhash;
+        my $rel_filepath = get_default_value($id, $vh);
+        if (not $rel_filepath) { die "$ProgName - ERROR: $id is undefined for ver=$vh->{ver}"; }
         my $abs_filepath = set_abs_filepath($rel_filepath, $inputdata_rootdir);
         $val .= $pre . quote_string("$species{$id} -> " . $abs_filepath);
         if ($first) {
@@ -2531,7 +2570,9 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
                           'SVOC_an_srf_file'    => '16.650D0',
                           'SVOC_bb_srf_file'    => '16.650D0');
         foreach my $id (sort keys %soae_fctrs) {
-            my $rel_filepath = get_default_value($id, \%verhash);
+            my $vh = ($id =~ /_bb_srf_file$/) ? \%bbverhash : \%verhash;
+            my $rel_filepath = get_default_value($id, $vh);
+            if (not $rel_filepath) { die "$ProgName - ERROR: $id is undefined for ver=$vh->{ver}"; }
             my $abs_filepath = set_abs_filepath($rel_filepath, $inputdata_rootdir);
             $val .= $pre . quote_string("SOAE -> $soae_fctrs{$id}*" . $abs_filepath);
             if ($first) {
@@ -2570,7 +2611,7 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
         %species = (%species,
                     'no2_ar_ext_file'    => 'NO2',
                     'so2_ar_ext_file'    => 'SO2' );
-    } elsif ($chem =~ /ghg_mam/) {
+    } elsif ($chem =~ /ghg_mam/ or $chem =~ /waccm_sc_mam/) {
         %species = (%species,
                     'bc_a4_ar_ext_file'  => 'bc_a4',
                     'num_a4_ar_ext_file' => 'num_a4',
@@ -2609,6 +2650,7 @@ if ($phys =~ /cam6/ or $phys =~ /cam7/) {
     $val = "";
     foreach my $id (sort keys %species) {
         my $rel_filepath = get_default_value($id, \%verhash);
+        if (not $rel_filepath) { die "$ProgName - ERROR: $id is undefined for ver=$verhash{ver}"; }
         my $abs_filepath = set_abs_filepath($rel_filepath, $inputdata_rootdir);
         $val .= $pre . quote_string("$species{$id} -> " . $abs_filepath);
         if ($first) {
@@ -2956,6 +2998,11 @@ if (($chem =~ /waccm_ma/ or $chem =~ /waccm_tsmlt/ or $chem =~ /waccm_t4ma/) and
     $ubc_ver = 'waccmchem';
 } elsif ($chem =~ /waccm_sc/ or ($model_top eq "ht" and $chem =~ /ghg_mam/)) {
     $ubc_ver = 'waccmsc';
+} elsif ($chem =~ /trop_strat/ and $model_top eq "lt") {
+    $ubc_ver = 'camchem';
+    add_default($nl, 'exo_coldens_file');
+    add_default($nl, 'ubc_file_path');
+    add_default($nl, 'ubc_file_input_type', 'val'=>'CYCLICAL');
 }
 if (defined $ubc_ver) {
     add_default($nl, 'ubc_specifier', 'ver'=>$ubc_ver);
@@ -3303,12 +3350,38 @@ if (($chem ne 'none') and ($chem ne 'terminator') and !($chem =~ /geoschem/)) {
     add_default($nl, 'chem_use_chemtrop');
 }
 
+# CLUBB_SGS
+my $do_clubb_sgs = $nl->get_value('do_clubb_sgs');
+if (defined $do_clubb_sgs) {
+    die "CAM Namelist ERROR: User may not specify the value of do_clubb_sgs.\n".
+        "This variable is set by build-namelist based on information\n".
+        "from the configure cache file.\n";
+}
+add_default($nl, 'do_clubb_sgs');
+my $clubb_sgs = $nl->get_value('do_clubb_sgs');
+
 # Deep convection scheme
 add_default($nl, 'deep_scheme');
+
 my $deep_scheme = $nl->get_value('deep_scheme');
+$deep_scheme =~ s/['"]//g;  # Strip quotes for exact XML attribute matching
+
+# CLUBB+MF dependency checks
+if ($deep_scheme =~ /CLUBB_MF/) {
+    if ($clubb_sgs !~ /$TRUE/io) {
+        die "CAM Namelist ERROR: deep_scheme='CLUBB_MF' but do_clubb_sgs is not active.\n" .
+            "CLUBB+MF requires the CLUBB_SGS package to be enabled.\n";
+    }
+    # CLUBB+MF is only valid cam7 physics
+    if ($phys !~ /cam7/) {
+        die "CAM Namelist ERROR: deep_scheme='CLUBB_MF' but the physics package is '$phys'.\n" .
+            "CLUBB+MF is only supported with cam7 physics (configure with -phys cam7).\n";
+    }
+}
 
 # Aerosol convective processes
-if (($phys =~ /cam6/ or $phys =~ /cam7/) and $deep_scheme =~ /ZM/) {
+if ((($phys =~ /cam6/ or $phys =~ /cam7/) and $deep_scheme =~ /ZM/)
+    or $deep_scheme =~ /CLUBB_MF/) {
     add_default($nl, 'convproc_do_aer', 'val'=>'.true.');
     add_default($nl, 'convproc_do_evaprain_atonce', 'val'=>'.true.');
     add_default($nl, 'convproc_pom_spechygro', 'val'=>'0.2D0');
@@ -3418,13 +3491,12 @@ if ($cfg->get('microphys') =~ /^mg/) {
 }
 
 # Aerosol Namelist options
-add_default($nl, 'microp_aero_bulk_scale');
 add_default($nl, 'microp_aero_npccn_scale');
-add_default($nl, 'microp_aero_wsub_scale');
-add_default($nl, 'microp_aero_wsubi_scale');
 add_default($nl, 'microp_aero_wsub_min');
 add_default($nl, 'microp_aero_wsub_min_asf');
 add_default($nl, 'microp_aero_wsubi_min');
+add_default($nl, 'microp_aero_wsub_scale');
+add_default($nl, 'microp_aero_wsubi_scale');
 
 # Ice nucleation options
 if (!$simple_phys) {
@@ -3515,13 +3587,6 @@ if ($use_subcol_microp =~ /$TRUE/io) {
 }
 
 # CLUBB_SGS
-my $do_clubb_sgs = $nl->get_value('do_clubb_sgs');
-if (defined $do_clubb_sgs) {
-    die "CAM Namelist ERROR: User may not specify the value of do_clubb_sgs.\n".
-        "This variable is set by build-namelist based on information\n".
-        "from the configure cache file.\n";
-}
-add_default($nl, 'do_clubb_sgs');
 my $clubb_sgs = $nl->get_value('do_clubb_sgs');
 if ($clubb_sgs  =~ /$TRUE/io) {
    my $clubb_do_adv = $cfg->get('clubb_do_adv');
@@ -3536,7 +3601,6 @@ if ($clubb_sgs  =~ /$TRUE/io) {
    }
 
    add_default($nl, 'clubb_l_ascending_grid');
-   add_default($nl, 'clubb_do_icesuper');
    add_default($nl, 'clubb_do_energyfix');
    add_default($nl, 'clubb_cloudtop_cooling');
    add_default($nl, 'clubb_rainevap_turb');
@@ -3626,7 +3690,6 @@ if ($clubb_sgs  =~ /$TRUE/io) {
    add_default($nl, 'clubb_detliq_rad');
    add_default($nl, 'clubb_detphase_lowtemp');
    add_default($nl, 'clubb_do_energyfix');
-   add_default($nl, 'clubb_do_liqsupersat');
    add_default($nl, 'clubb_grid_adapt_in_time_method');
    add_default($nl, 'clubb_fill_holes_type');
    add_default($nl, 'clubb_grid_remap_method');
@@ -3638,7 +3701,6 @@ if ($clubb_sgs  =~ /$TRUE/io) {
    add_default($nl, 'clubb_l_call_pdf_closure_twice');
    add_default($nl, 'clubb_l_damp_wp2_using_em');
    add_default($nl, 'clubb_l_damp_wp3_Skw_squared');
-   add_default($nl, 'clubb_l_do_expldiff_rtm_thlm');
    add_default($nl, 'clubb_l_e3sm_config');
    add_default($nl, 'clubb_l_enable_relaxed_clipping');
    add_default($nl, 'clubb_l_godunov_upwind_wpxp_ta');
@@ -3654,7 +3716,6 @@ if ($clubb_sgs  =~ /$TRUE/io) {
    add_default($nl, 'clubb_l_mono_flux_lim_um');
    add_default($nl, 'clubb_l_mono_flux_lim_vm');
    add_default($nl, 'clubb_l_partial_upwind_wp3');
-   add_default($nl, 'clubb_l_predict_upwp_vpwp');
    add_default($nl, 'clubb_l_ho_nontrad_coriolis');
    add_default($nl, 'clubb_l_ho_trad_coriolis');
    add_default($nl, 'clubb_l_rcm_supersat_adj');
@@ -3680,20 +3741,56 @@ if ($clubb_sgs  =~ /$TRUE/io) {
    add_default($nl, 'clubb_Skw_denom_coef');
    add_default($nl, 'clubb_skw_max_mag');
    add_default($nl, 'clubb_tridiag_solve_method');
+   add_default($nl, 'clubb_a_const');
    add_default($nl, 'clubb_up2_sfc_coef');
    add_default($nl, 'clubb_wpxp_L_thresh');
    add_default($nl, 'clubb_wpxp_Ri_exp');
    add_default($nl, 'clubb_z_displace');
 
-   #CLUBB+MF options
-   add_default($nl, 'do_clubb_mf');
-   add_default($nl, 'do_clubb_mf_diag');
-   add_default($nl, 'clubb_mf_L0');
-   add_default($nl, 'clubb_mf_ent0');
-   add_default($nl, 'clubb_mf_nup');
+   add_default($nl, 'clubb_l_predict_upwp_vpwp', 'deep_scheme'=>$deep_scheme);
+   add_default($nl, 'clubb_l_do_expldiff_rtm_thlm', 'deep_scheme'=>$deep_scheme);
 
    #Turn on HB scheme where CLUBB not active
    add_default($nl, 'do_hb_above_clubb');
+
+   # CLUBB-MF options
+   if ($deep_scheme =~ /CLUBB_MF/) {
+       add_default($nl, 'do_clubb_mf_diag');
+       add_default($nl, 'do_clubb_mf_rad');
+       add_default($nl, 'do_clubb_mf_precip');
+       add_default($nl, 'do_clubb_mf_addtke');
+       add_default($nl, 'clubb_mf_L0');
+       add_default($nl, 'clubb_mf_ent0');
+       add_default($nl, 'clubb_mf_alphturb');
+       add_default($nl, 'clubb_mf_Lopt');
+       add_default($nl, 'clubb_mf_a0');
+       add_default($nl, 'clubb_mf_b0');
+       add_default($nl, 'clubb_mf_nup');
+       add_default($nl, 'clubb_mf_max_L0');
+       add_default($nl, 'clubb_mf_fdd');
+       add_default($nl, 'do_clubb_mf_coldpool');
+       add_default($nl, 'clubb_mf_ddalph');
+       add_default($nl, 'clubb_mf_ddbeta');
+       add_default($nl, 'clubb_mf_pwfac');
+       add_default($nl, 'clubb_mf_ddexp');
+       add_default($nl, 'clubb_mf_pwmin');
+       add_default($nl, 'clubb_mf_pwmax');
+       add_default($nl, 'clubb_mf_cldfrac_fac');
+       add_default($nl, 'do_clubb_mf_ustar');
+       add_default($nl, 'do_clubb_mf_mixd');
+       add_default($nl, 'clubb_mf_up_ndt');
+       add_default($nl, 'clubb_mf_cp_ndt');
+       add_default($nl, 'do_clubb_mf_rhtke');
+       add_default($nl, 'do_clubb_mf_cmt');
+       add_default($nl, 'clubb_mf_kseed');
+       add_default($nl, 'do_clubb_mf_lscale_perplume');
+       add_default($nl, 'do_clubb_mf_coldpool_perplume');
+       add_default($nl, 'do_clubb_mf_coldpool_init');
+       add_default($nl, 'do_clubb_mf_aloft');
+       add_default($nl, 'do_clubb_mf_aspd');
+       add_default($nl, 'do_clubb_mf_pblcull');
+       add_default($nl, 'do_clubb_mf_invswitch');
+   }
 }
 
 # Tuning for wet scavenging of modal aerosols
@@ -3799,6 +3896,18 @@ if (!$simple_phys) {
     add_default($nl, 'zmconv_parcel_hscale');
 }
 
+# MCSP (mesoscale coherent structure parameterization); all coefficients default
+# to zero, which leaves the scheme inactive.
+if (!$simple_phys) {
+    add_default($nl, 'mcsp_heat_coeff');
+    add_default($nl, 'mcsp_moisture_coeff');
+    add_default($nl, 'mcsp_uwind_coeff');
+    add_default($nl, 'mcsp_vwind_coeff');
+    add_default($nl, 'mcsp_storm_speed_pref');
+    add_default($nl, 'mcsp_conv_depth_min');
+    add_default($nl, 'mcsp_shear_min');
+}
+
 # moist convection rainwater coefficients
 my $shallow_scheme = $nl->get_value('shallow_scheme');
 $shallow_scheme =~ s/['"]//g;            # strip quotes "'
@@ -3882,6 +3991,34 @@ if ($chem =~ /_mam(\d)/) {
     }
 }
 
+# SAD process participation spec_types
+if ($chem =~ /_mam/) {
+    add_default($nl, 'sad_chem_spec_types',
+       'val'=>"'sulfate','s-organic','p-organic','black-c','ammonium'");
+    # sad_seasalt_spec_types is MAM-only: CARMA does not compute separate
+    # sea-salt SAD (its aero_model_surfarea sets sad_ssa to a sentinel value).
+    add_default($nl, 'sad_seasalt_spec_types',
+       'val'=>"'seasalt'");
+    # b4b default matches sad_chem_spec_types; mo_sad.F90 currently assumes
+    # all strat SAD is sulfate aerosol (see sad_strat_calc/sulfate_sad_calc).
+    add_default($nl, 'sad_strat_spec_types',
+       'val'=>"'sulfate','s-organic','p-organic','black-c','ammonium'");
+}
+if ($carma ne 'none' and $chem !~ /_mam/) {
+    add_default($nl, 'sad_chem_spec_types',
+       'val'=>"'sulfate','s-organic','p-organic','black-c','ammonium'");
+    # b4b default matches sad_chem_spec_types; mo_sad.F90 currently assumes
+    # all strat SAD is sulfate aerosol (see sad_strat_calc/sulfate_sad_calc).
+    add_default($nl, 'sad_strat_spec_types',
+       'val'=>"'sulfate','s-organic','p-organic','black-c','ammonium'");
+}
+if ($aer_model eq 'bam' and $prescribed_aero_model eq 'none') {
+    add_default($nl, 'sad_chem_spec_types',
+       'val'=>"'sulfate','black-c','p-organic','s-organic','nitrate'");
+}
+# ...for prescribed BAM with chemistry (WACCM-4) sad_chem_spec_types should
+# be empty as sulfate is from supplemental SAD from sulf_file, not here.
+
 # Gravity wave drag settings
 
 # By default, orographic waves are always on
@@ -3910,16 +4047,16 @@ if (!$simple_phys) {
 	# (since vorticity needs to be passed to physics in dp_coupling)
 	#
 	if ( $dyn =~ /mpas|se/ ) {
-	    add_default($nl, 'use_gw_movmtn_pbl',        'val'=>'.true.');
+	    add_default($nl, 'use_gw_movmtn',            'val'=>'.true.');
 	} else {
-	    add_default($nl, 'use_gw_movmtn_pbl',        'val'=>'.false.');
+	    add_default($nl, 'use_gw_movmtn',            'val'=>'.false.');
 	}
     }
 
-    my $use_gw_movmtn_pbl = $nl->get_value('use_gw_movmtn_pbl');
-    if ($use_gw_movmtn_pbl =~ /$TRUE/io) {
+    my $use_gw_movmtn = $nl->get_value('use_gw_movmtn');
+    if ($use_gw_movmtn =~ /$TRUE/io) {
         if ( ! ($dyn =~ /mpas|se/) ) {
-            die "$ProgName - ERROR: use_gw_movmtn_pbl is only available with MPAS and SE dycore\n";
+            die "$ProgName - ERROR: use_gw_movmtn is only available with MPAS and SE dycore\n";
         }
     }
 
@@ -3974,7 +4111,8 @@ if ($waccm_phys or
     add_default($nl, 'use_gw_front'     , 'val'=>'.false.');
 }
 # Check if deep convection scheme used.  If not set use_gw_convect_dp=.false.
-if ($deep_scheme =~ /off/) {
+# CLUBB_MF does not (yet) provide TTEND_DP, so treat it like 'off' here
+if ($deep_scheme =~ /off/ or $deep_scheme =~ /CLUBB_MF/) {
     $use_gw_convect_dp = '.false.';
 }
 add_default($nl, 'use_gw_convect_dp', 'val'=>$use_gw_convect_dp);
@@ -3985,7 +4123,7 @@ my $do_gw_front      = ($nl->get_value('use_gw_front')      =~ /$TRUE/io);
 my $do_gw_front_igw  = ($nl->get_value('use_gw_front_igw')  =~ /$TRUE/io);
 my $do_gw_convect_dp = ($nl->get_value('use_gw_convect_dp') =~ /$TRUE/io);
 my $do_gw_convect_sh = ($nl->get_value('use_gw_convect_sh') =~ /$TRUE/io);
-my $do_gw_movmtn_pbl = ($nl->get_value('use_gw_movmtn_pbl') =~ /$TRUE/io);
+my $do_gw_movmtn_pbl = ($nl->get_value('use_gw_movmtn')     =~ /$TRUE/io);
 my $do_gw_rdg_beta   = ($nl->get_value('use_gw_rdg_beta')   =~ /$TRUE/io);
 my $do_gw_rdg_gamma  = ($nl->get_value('use_gw_rdg_gamma')  =~ /$TRUE/io);
 my $do_gw_rdg_resid  = ($nl->get_value('use_gw_rdg_resid')  =~ /$TRUE/io);
@@ -4043,7 +4181,7 @@ if ($do_gw_convect_sh) {
 if ($do_gw_movmtn_pbl) {
     add_default($nl, 'gw_drag_file_mm');
     add_default($nl, 'alpha_gw_movmtn');
-    add_default($nl, 'effgw_movmtn_pbl');
+    add_default($nl, 'gwcli_movmtn');
     add_default($nl, 'movmtn_source');
     add_default($nl, 'movmtn_psteer');
     add_default($nl, 'movmtn_plaunch');
@@ -4054,8 +4192,8 @@ if ($do_gw_rdg_beta) {
         die "$ProgName - ERROR: beta ridge scheme requires data from a topo file.\n";
     }
     add_default($nl, 'n_rdg_beta',          'val'=>'10');
-    add_default($nl, 'effgw_rdg_beta');
-    add_default($nl, 'effgw_rdg_beta_max');
+    add_default($nl, 'gwcli_rdg_beta');
+    add_default($nl, 'gwcli_rdg_beta_max');
     add_default($nl, 'trpd_leewv_rdg_beta', 'val'=>'.false.');
     add_default($nl, 'rdg_beta_cd_llb',     'val'=>'1.0D0');
 }
@@ -4072,8 +4210,8 @@ if ($do_gw_rdg_resid) {
 
 if ($do_gw_rdg_gamma) {
     add_default($nl, 'n_rdg_gamma',           'val'=>'-1');
-    add_default($nl, 'effgw_rdg_gamma',       'val'=>'1.0D0');
-    add_default($nl, 'effgw_rdg_gamma_max',   'val'=>'1.0D0');
+    add_default($nl, 'gwcli_rdg_gamma',       'val'=>'1.0D0');
+    add_default($nl, 'gwcli_rdg_gamma_max',   'val'=>'1.0D0');
     add_default($nl, 'trpd_leewv_rdg_gamma',  'val'=>'.true.');
     add_default($nl, 'rdg_gamma_cd_llb',      'val'=>'1.0D0');
     add_default($nl, 'bnd_rdggm');
@@ -4288,6 +4426,8 @@ if ($dyn =~ /se/) {
                   se_ftype
                   se_horz_num_threads
 		  se_large_Courant_incr
+                  se_cslam_q_filter_nu_fac
+                  se_gll_advect_q
                   se_hypervis_subcycle
                   se_hypervis_subcycle_sponge
                   se_hypervis_subcycle_q
@@ -4311,9 +4451,6 @@ if ($dyn =~ /se/) {
                   se_vert_remap_uvTq_alg
                   se_vert_remap_tracer_alg
 		  se_fvm_supercycling
-		  se_fvm_supercycling_jet
-		  se_kmin_jet
-		  se_kmax_jet
                   se_molecular_diff
 	          se_pgf_formulation
 	          se_dribble_in_rsplit_loop
@@ -5318,7 +5455,8 @@ sub check_snapshot_settings {
         # cam7 physpkg
         push(@validList_ac, ("'chem_emissions'",
                              "'clubb_tend_cam'",
-                             "'microp_section'"));
+                             "'microp_aero'",
+                             "'pumas_tend'"));
         if ($use_subcol_microp =~ /$TRUE/io) {
             push (@validList_bc, ("'microp_driver_tend_subcol'"));
         }
@@ -5335,7 +5473,7 @@ sub check_snapshot_settings {
                               "'qbo_relax'", "'iondrag_calc_section'",
                               "'physics_dme_adjust'"));
         push (@validList_bc, ("'dadadj_tend'", "'convect_deep_tend'",
-			      "'rayleigh_friction_tend'",
+			      "'rayleigh_friction_tend'", "'mcsp_cam_tend'",
                               "'convect_diagnostics_calc'"));
     } else {
         # CAM physpkg
@@ -5351,7 +5489,7 @@ sub check_snapshot_settings {
                               "'qbo_relax'", "'iondrag_calc_section'",
                               "'physics_dme_adjust'"));
         push (@validList_bc, ("'dadadj_tend'", "'convect_deep_tend'",
-			      "'rayleigh_friction_tend'",
+			      "'rayleigh_friction_tend'", "'mcsp_cam_tend'",
                               "'convect_shallow_tend'"));
         if ($microphys =~ /^mg/) {
             if ($clubb_sgs  =~ /$TRUE/io) {
@@ -5359,7 +5497,8 @@ sub check_snapshot_settings {
             } else {
                 push (@validList_bc, ("'macrop_driver_tend'"));
             }
-            push (@validList_bc, ("'microp_section'"));
+            push (@validList_bc, ("'microp_aero'"));
+            push (@validList_bc, ("'pumas_tend'"));
             if ($use_subcol_microp =~ /$TRUE/io) {
                 push (@validList_bc, ("'microp_driver_tend_subcol'"));
             }

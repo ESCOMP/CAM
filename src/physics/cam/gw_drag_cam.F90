@@ -19,7 +19,7 @@ module gw_drag_cam
   ! These are the actual switches for different gravity wave sources.
   use phys_control,   only: use_gw_oro, use_gw_front, use_gw_front_igw, &
                             use_gw_convect_dp, use_gw_convect_sh,       &
-                            use_simple_phys, use_gw_movmtn_pbl, phys_getopts
+                            use_simple_phys, use_gw_movmtn, phys_getopts
 
   implicit none
   private
@@ -47,15 +47,15 @@ module gw_drag_cam
   ! Ridge scheme.
   logical  :: use_gw_rdg_beta      = .false.
   integer  :: n_rdg_beta           = 1
-  real(r8) :: effgw_rdg_beta       = unset_r8
-  real(r8) :: effgw_rdg_beta_max   = unset_r8
+  real(r8) :: gwcli_rdg_beta       = unset_r8
+  real(r8) :: gwcli_rdg_beta_max   = unset_r8
   real(r8) :: rdg_beta_cd_llb      = unset_r8  ! Low-level obstacle drag coefficient Ridge scheme.
   logical  :: trpd_leewv_rdg_beta  = .false.
 
   logical  :: use_gw_rdg_gamma     = .false.
   integer  :: n_rdg_gamma          = -1
-  real(r8) :: effgw_rdg_gamma      = unset_r8
-  real(r8) :: effgw_rdg_gamma_max  = unset_r8
+  real(r8) :: gwcli_rdg_gamma      = unset_r8
+  real(r8) :: gwcli_rdg_gamma_max  = unset_r8
   real(r8) :: rdg_gamma_cd_llb     = unset_r8
   logical  :: trpd_leewv_rdg_gamma = .false.
   character(len=cl) :: bnd_rdggm   = 'bnd_rdggm' ! full pathname for meso-Gamma ridge dataset
@@ -71,7 +71,7 @@ module gw_drag_cam
   ! Beres (shallow convection).
   real(r8) :: effgw_beres_sh = unset_r8
   ! PBL moving mtn
-  real(r8) :: effgw_movmtn_pbl = unset_r8
+  real(r8) :: gwcli_movmtn   = unset_r8
   integer  :: movmtn_ksteer  = -1
   integer  :: movmtn_klaunch = -1
   integer  :: movmtn_source  = -1
@@ -113,6 +113,11 @@ module gw_drag_cam
 
   integer :: vort4gw_idx  = -1
 
+  ! Surface precipitation components, summed to PRECT for the moving mountain source.
+  integer :: prec_dp_idx  = -1
+  integer :: prec_sh_idx  = -1
+  integer :: prec_str_idx = -1
+
   integer :: sgh_idx      = -1
 
   ! From CLUBB
@@ -151,13 +156,6 @@ module gw_drag_cam
   integer :: pgwv_long = -1
   real(r8) :: gw_dc_long = unset_r8
 
-  !  New couplings from CLUBB
-  real(r8), pointer :: ttend_clubb(:,:)
-  real(r8), pointer :: thlp2_clubb_gw(:,:)
-  real(r8), pointer :: wpthlp_clubb_gw(:,:)
-  real(r8), pointer :: upwp_clubb_gw(:,:)
-  real(r8), pointer :: vpwp_clubb_gw(:,:)
-  real(r8), pointer :: vort4gw(:,:)
 
   ! Gravity wave Ridge scheme namelist
   logical  :: gw_rdg_do_divstream, gw_rdg_do_smooth_regimes, gw_rdg_do_adjust_tauoro, &
@@ -209,14 +207,14 @@ subroutine gw_drag_cam_readnl(nlfile)
        effgw_beres_dp, effgw_beres_sh, effgw_cm, effgw_cm_igw, effgw_oro, &
        frontgfc, gw_drag_file, gw_drag_file_sh, gw_drag_file_mm, taubgnd, &
        taubgnd_igw, gw_polar_taper, &
-       use_gw_rdg_beta, n_rdg_beta, effgw_rdg_beta, effgw_rdg_beta_max, &
+       use_gw_rdg_beta, n_rdg_beta, gwcli_rdg_beta, gwcli_rdg_beta_max, &
        rdg_beta_cd_llb, trpd_leewv_rdg_beta, &
-       use_gw_rdg_gamma, n_rdg_gamma, effgw_rdg_gamma, effgw_rdg_gamma_max, &
+       use_gw_rdg_gamma, n_rdg_gamma, gwcli_rdg_gamma, gwcli_rdg_gamma_max, &
        rdg_gamma_cd_llb, trpd_leewv_rdg_gamma, bnd_rdggm, &
        gw_oro_south_fac, &
        gw_lndscl_sgh, gw_prndl, gw_apply_tndmax, gw_qbo_hdepth_scaling, &
        gw_top_taper, front_gaussian_width, alpha_gw_movmtn, use_gw_rdg_resid, &
-       effgw_rdg_resid, effgw_movmtn_pbl, movmtn_source, movmtn_psteer, &
+       effgw_rdg_resid, gwcli_movmtn, movmtn_source, movmtn_psteer, &
        movmtn_plaunch
 
    namelist /gw_rdg_nl/ gw_rdg_do_divstream, gw_rdg_C_BetaMax_DS, gw_rdg_C_GammaMax, &
@@ -266,10 +264,10 @@ subroutine gw_drag_cam_readnl(nlfile)
   if (ierr /= 0) call endrun(sub//": FATAL: mpi_bcast: use_gw_rdg_beta")
   call mpi_bcast(n_rdg_beta, 1, mpi_integer, mstrid, mpicom, ierr)
   if (ierr /= 0) call endrun(sub//": FATAL: mpi_bcast: n_rdg_beta")
-  call mpi_bcast(effgw_rdg_beta, 1, mpi_real8, mstrid, mpicom, ierr)
-  if (ierr /= 0) call endrun(sub//": FATAL: mpi_bcast: effgw_rdg_beta")
-  call mpi_bcast(effgw_rdg_beta_max, 1, mpi_real8, mstrid, mpicom, ierr)
-  if (ierr /= 0) call endrun(sub//": FATAL: mpi_bcast: effgw_rdg_beta_max")
+  call mpi_bcast(gwcli_rdg_beta, 1, mpi_real8, mstrid, mpicom, ierr)
+  if (ierr /= 0) call endrun(sub//": FATAL: mpi_bcast: gwcli_rdg_beta")
+  call mpi_bcast(gwcli_rdg_beta_max, 1, mpi_real8, mstrid, mpicom, ierr)
+  if (ierr /= 0) call endrun(sub//": FATAL: mpi_bcast: gwcli_rdg_beta_max")
   call mpi_bcast(rdg_beta_cd_llb, 1, mpi_real8, mstrid, mpicom, ierr)
   if (ierr /= 0) call endrun(sub//": FATAL: mpi_bcast: rdg_beta_cd_llb")
   call mpi_bcast(trpd_leewv_rdg_beta, 1, mpi_logical, mstrid, mpicom, ierr)
@@ -279,10 +277,10 @@ subroutine gw_drag_cam_readnl(nlfile)
   if (ierr /= 0) call endrun(sub//": FATAL: mpi_bcast: use_gw_rdg_gamma")
   call mpi_bcast(n_rdg_gamma, 1, mpi_integer, mstrid, mpicom, ierr)
   if (ierr /= 0) call endrun(sub//": FATAL: mpi_bcast: n_rdg_gamma")
-  call mpi_bcast(effgw_rdg_gamma, 1, mpi_real8, mstrid, mpicom, ierr)
-  if (ierr /= 0) call endrun(sub//": FATAL: mpi_bcast: effgw_rdg_gamma")
-  call mpi_bcast(effgw_rdg_gamma_max, 1, mpi_real8, mstrid, mpicom, ierr)
-  if (ierr /= 0) call endrun(sub//": FATAL: mpi_bcast: effgw_rdg_gamma_max")
+  call mpi_bcast(gwcli_rdg_gamma, 1, mpi_real8, mstrid, mpicom, ierr)
+  if (ierr /= 0) call endrun(sub//": FATAL: mpi_bcast: gwcli_rdg_gamma")
+  call mpi_bcast(gwcli_rdg_gamma_max, 1, mpi_real8, mstrid, mpicom, ierr)
+  if (ierr /= 0) call endrun(sub//": FATAL: mpi_bcast: gwcli_rdg_gamma_max")
   call mpi_bcast(rdg_gamma_cd_llb, 1, mpi_real8, mstrid, mpicom, ierr)
   if (ierr /= 0) call endrun(sub//": FATAL: mpi_bcast: rdg_gamma_cd_llb")
   call mpi_bcast(trpd_leewv_rdg_gamma, 1, mpi_logical, mstrid, mpicom, ierr)
@@ -326,8 +324,8 @@ subroutine gw_drag_cam_readnl(nlfile)
 
   call mpi_bcast(alpha_gw_movmtn, 1, mpi_real8, mstrid, mpicom, ierr)
   if (ierr /= 0) call endrun(sub//": FATAL: mpi_bcast: alpha_gw_movmtn")
-  call mpi_bcast(effgw_movmtn_pbl, 1, mpi_real8, mstrid, mpicom, ierr)
-  if (ierr /= 0) call endrun(sub//": FATAL: mpi_bcast: effgw_movmtn_pbl")
+  call mpi_bcast(gwcli_movmtn, 1, mpi_real8, mstrid, mpicom, ierr)
+  if (ierr /= 0) call endrun(sub//": FATAL: mpi_bcast: gwcli_movmtn")
   call mpi_bcast(movmtn_source, 1, mpi_integer, mstrid, mpicom, ierr)
   if (ierr /= 0) call endrun(sub//": FATAL: mpi_bcast: movmtn_source")
   call mpi_bcast(movmtn_psteer, 1, mpi_real8, mstrid, mpicom, ierr)
@@ -481,6 +479,7 @@ subroutine gw_drag_cam_init()
   character(len=cl)              :: gw_drag_file_loc
   character(len=cl)              :: gw_drag_file_mm_loc
   character(len=cl)              :: gw_drag_file_sh_loc
+  character(len=16)              :: deep_scheme
 
   !-----------------------------------------------------------------------
 
@@ -499,11 +498,11 @@ subroutine gw_drag_cam_init()
      end if
   end if
   !movmtn files
-  if (use_gw_movmtn_pbl) then
+  if (use_gw_movmtn) then
      if( trim(gw_drag_file_mm) /= "") then
         call getfil(gw_drag_file_mm, gw_drag_file_mm_loc)
      else
-        call endrun('ERROR gw_drag_cam_init: use_gw_movmtn_pbl is true but gw_drag_file_mm is not specified in namelist')
+        call endrun('ERROR gw_drag_cam_init: use_gw_movmtn is true but gw_drag_file_mm is not specified in namelist')
      end if
   end if
 
@@ -544,7 +543,7 @@ subroutine gw_drag_cam_init()
      frontga_idx = pbuf_get_index('FRONTGA')
   endif
 
-  if(use_gw_movmtn_pbl) then
+  if(use_gw_movmtn) then
      ! get pbuf indices for CLUBB couplings
      ttend_clubb_idx     = pbuf_get_index('TTEND_CLUBB')
      thlp2_clubb_gw_idx  = pbuf_get_index('THLP2_CLUBB_GW')
@@ -552,13 +551,20 @@ subroutine gw_drag_cam_init()
      vpwp_clubb_gw_idx   = pbuf_get_index('VPWP_CLUBB_GW')
      wpthlp_clubb_gw_idx = pbuf_get_index('WPTHLP_CLUBB_GW')
      vort4gw_idx         = pbuf_get_index('VORT4GW')
+
+     ! Precipitation components for PRECT.
+     prec_dp_idx  = pbuf_get_index('PREC_DP')
+     prec_sh_idx  = pbuf_get_index('PREC_SH')
+     prec_str_idx = pbuf_get_index('PREC_STR')
   endif
 
   if (use_gw_oro .or. use_gw_rdg_beta .or. use_gw_rdg_gamma) then
      sgh_idx = pbuf_get_index('SGH')
   endif
 
-  if (use_gw_convect_dp .or. use_gw_movmtn_pbl) then
+  call phys_getopts(deep_scheme_out = deep_scheme)
+
+  if (deep_scheme == 'ZM' .and. (use_gw_convect_dp .or. use_gw_movmtn)) then
      ttend_dp_idx = pbuf_get_index('TTEND_DP',errflg)
   end if
 
@@ -566,7 +572,7 @@ subroutine gw_drag_cam_init()
 
   ! Output initialization status
   if(masterproc) then
-    write(iulog,*) "gw_drag_cam_init: use_gw_movmtn_pbl = ", use_gw_movmtn_pbl
+    write(iulog,*) "gw_drag_cam_init: use_gw_movmtn = ", use_gw_movmtn
 
     write(iulog,*) "gw_drag_cam_init: use_gw_convect_dp = ", use_gw_convect_dp
     write(iulog,*) "gw_drag_cam_init: use_gw_convect_sh = ", use_gw_convect_sh
@@ -597,7 +603,7 @@ subroutine gw_drag_cam_init()
   if(errflg /= 0) call endrun("gravity_wave_drag_common_init: " // errmsg)
 
   ! Call the CCPPized initialization subroutines for individual parameterizations.
-  if(use_gw_movmtn_pbl) then
+  if(use_gw_movmtn) then
     call gravity_wave_drag_moving_mountain_init(pver = pver, &
                         masterproc = masterproc, &
                         iulog = iulog, &
@@ -884,7 +890,7 @@ subroutine gw_drag_cam_init()
 
   if(use_gw_rdg_beta) then
     call gravity_wave_drag_ridge_beta_init( &
-      effgw_rdg_beta         = effgw_rdg_beta, &
+      gwcli_rdg_beta         = gwcli_rdg_beta, &
       errmsg = errmsg, &
       errflg = errflg)
     if (errflg /= 0) then
@@ -894,7 +900,7 @@ subroutine gw_drag_cam_init()
 
   if(use_gw_rdg_gamma) then
     call gravity_wave_drag_ridge_gamma_init( &
-      effgw_rdg_gamma        = effgw_rdg_gamma, &
+      gwcli_rdg_gamma        = gwcli_rdg_gamma, &
       errmsg = errmsg, &
       errflg = errflg)
     if (errflg /= 0) then
@@ -927,8 +933,8 @@ subroutine gw_drag_cam_init()
   end if
 
   ! Moving mountain terms.
-  if (use_gw_movmtn_pbl) then
-     call gw_drag_cam_movmtn_diag_init(use_gw_movmtn_pbl, gw_drag_file_mm, movmtn_psteer, movmtn_plaunch, movmtn_source)
+  if (use_gw_movmtn) then
+     call gw_drag_cam_movmtn_diag_init(use_gw_movmtn, gw_drag_file_mm, movmtn_psteer, movmtn_plaunch, movmtn_source)
   end if
 
   ! Gravity wave convective terms.
@@ -1172,20 +1178,22 @@ subroutine gw_drag_cam_beres_diag_init(use_gw_convect_dp,use_gw_convect_sh, gw_d
 end subroutine gw_drag_cam_beres_diag_init
 
 !==============================================================
-subroutine gw_drag_cam_movmtn_diag_init(use_gw_movmtn_pbl, file_name, psteer, plaunch, source)
+subroutine gw_drag_cam_movmtn_diag_init(use_gw_movmtn, file_name, psteer, plaunch, source)
 
   use cam_history, only: addfld
   use cam_history_support, only: horiz_only
 
   character(len=*), intent(in) :: file_name
-  logical, intent(in) :: use_gw_movmtn_pbl
+  logical, intent(in) :: use_gw_movmtn
   real(r8), intent(in) :: psteer
   real(r8), intent(in) :: plaunch
   integer, intent(in)  :: source
 
-  if (use_gw_movmtn_pbl) then
+  if (use_gw_movmtn) then
      call addfld ('VORT4GW', (/ 'lev' /), 'A', 's-1', &
           'Vorticity')
+     call addfld ('TILT_MOVMTN',(/ 'lev' /),'I','s-2', &
+          'Gravity Wave Moving Mountain - Vortex tilting')
      call addfld ('GWUT_MOVMTN',(/ 'lev' /), 'I','m s-2', &
           'Mov Mtn dragforce - ubm component')
      call addfld ('UTGW_MOVMTN',(/ 'lev' /), 'I','m s-2', &
@@ -1204,9 +1212,9 @@ subroutine gw_drag_cam_movmtn_diag_init(use_gw_movmtn_pbl, file_name, psteer, pl
           'Moving Mountain - midpoint wind in direction of wave')
      call addfld ('HDEPTH_MOVMTN',horiz_only,'I','km', &
           'Heating Depth')
-     call addfld ('UCELL_MOVMTN',horiz_only,'I','m s-1', &
+     call addfld ('USTEER_MOVMTN',horiz_only,'I','m s-1', &
           'Gravity Wave Moving Mountain - Source-level X-wind')
-     call addfld ('VCELL_MOVMTN',horiz_only,'I','m s-1', &
+     call addfld ('VSTEER_MOVMTN',horiz_only,'I','m s-1', &
           'Gravity Wave Moving Mountain - Source-level Y-wind')
      call addfld ('CS_MOVMTN',horiz_only,'I','m s-1', &
           'Gravity Wave Moving Mountain - phase speed in direction of wave')
@@ -1228,8 +1236,22 @@ subroutine gw_drag_cam_movmtn_diag_init(use_gw_movmtn_pbl, file_name, psteer, pl
           'Gravity Wave Moving Mountain - X-momflux from CLUBB to GW')
      call addfld ('VPWP_CLUBB_GW',(/ 'ilev' /),'A','m+2 s-2', &
           'Gravity Wave Moving Mountain - Y-momflux from CLUBB to GW')
-     call addfld ('XPWP_SRC_MOVMTN',horiz_only,'I','m+2 s-2', &
+     call addfld ('XPWP_SRC_MOVMTN',horiz_only,'I','Pa', &
           'Gravity Wave Moving Mountain - flux source for moving mtn')
+     call addfld ('PSTEER_MOVMTN',horiz_only,'I','Pa', &
+          'Gravity Wave Moving Mountain - Steering level pressure')
+     call addfld ('PLAUNCH_MOVMTN',horiz_only,'I','Pa', &
+          'Gravity Wave Moving Mountain - Launch level pressure')
+     call addfld ('ROO_BLOCK_MOVMTN',horiz_only,'I','1', &
+          'Gravity Wave Moving Mountain - near-surface tilt-dominance (roo) criterion blocked the source')
+     call addfld ('MMTAUE', (/ 'ilev' /), 'A', 'Pa', &
+          'Gravity Wave Moving Mountain - Eastward Reynolds stress')
+     call addfld ('MMTAUW', (/ 'ilev' /), 'A', 'Pa', &
+          'Gravity Wave Moving Mountain - Westward Reynolds stress')
+     call addfld ('MMTAUS', (/ 'ilev' /), 'A', 'Pa', &
+          'Gravity Wave Moving Mountain - Southward Reynolds stress')
+     call addfld ('MMTAUN', (/ 'ilev' /), 'A', 'Pa', &
+          'Gravity Wave Moving Mountain - Northward Reynolds stress')
   end if
 
 end subroutine gw_drag_cam_movmtn_diag_init
@@ -1253,6 +1275,7 @@ subroutine gw_drag_cam_tend(state, pbuf, dt, ptend, cam_in, flx_heat)
   ! CCPPized subroutines
   use gravity_wave_drag_interstitials, only: gravity_wave_drag_prepare_profiles_run
   use gravity_wave_drag_moving_mountain,  only: gravity_wave_drag_moving_mountain_run
+  use compute_total_precipitation_rate,   only: compute_total_precipitation_rate_run
   use gravity_wave_drag_convection,      only: gravity_wave_drag_convection_deep_run
   use gravity_wave_drag_convection,      only: gravity_wave_drag_convection_shallow_run
   use gravity_wave_drag_frontogenesis,   only: gravity_wave_drag_frontogenesis_run
@@ -1280,10 +1303,17 @@ subroutine gw_drag_cam_tend(state, pbuf, dt, ptend, cam_in, flx_heat)
 
   integer :: i, k, m
 
+  !  New couplings from CLUBB
+  real(r8), pointer :: ttend_clubb(:,:)
+  real(r8), pointer :: thlp2_clubb_gw(:,:)
+  real(r8), pointer :: wpthlp_clubb_gw(:,:)
+  real(r8), pointer :: upwp_clubb_gw(:,:)
+  real(r8), pointer :: vpwp_clubb_gw(:,:)
+  real(r8), pointer :: vort4gw(:,:)
+
   ! Temperature tendencies from diffusion and kinetic energy.
   real(r8) :: dttdf(pcols,pver)
   real(r8) :: dttke(pcols,pver)
-
   ! pbuf fields
   ! Molecular diffusivity
   real(r8), pointer :: kvt_in(:,:)
@@ -1356,6 +1386,21 @@ subroutine gw_drag_cam_tend(state, pbuf, dt, ptend, cam_in, flx_heat)
   real(r8) :: CS(pcols)
   real(r8) :: steer_level(pcols)
   real(r8) :: xpwp_src(pcols)
+  ! Moving mountain tilt-source diagnostics
+  real(r8) :: tilt(pcols,pver)     ! vortex tilting magnitude [s-2]
+  real(r8) :: p_steer(pcols)       ! steering level pressure [Pa]
+  real(r8) :: p_launch(pcols)      ! launch level pressure [Pa]
+  logical  :: roo_block(pcols)     ! source zeroed by the near-surface tilt-dominance (roo) criterion
+  real(r8) :: roo_block_out(pcols) ! roo_block as 1/0 for history output
+  real(r8) :: prect(pcols)         ! total precipitation rate [m s-1]
+  real(r8), pointer :: prec_dp(:)
+  real(r8), pointer :: prec_sh(:)
+  real(r8), pointer :: prec_str(:)
+  ! Moving mountain directional Reynolds stress diagnostics (MMTAUE/W/S/N)
+  real(r8) :: mm_taucd_west (pcols,pverp)
+  real(r8) :: mm_taucd_east (pcols,pverp)
+  real(r8) :: mm_taucd_south(pcols,pverp)
+  real(r8) :: mm_taucd_north(pcols,pverp)
 
   character(len=64)               :: scheme_name
   character(len=512)              :: errmsg
@@ -1404,7 +1449,7 @@ subroutine gw_drag_cam_tend(state, pbuf, dt, ptend, cam_in, flx_heat)
   end if
 
   ttend_dp_arr(:,:) = 0._r8
-  if(use_gw_movmtn_pbl .or. use_gw_convect_dp) then
+  if(use_gw_movmtn .or. use_gw_convect_dp) then
     ! Set up heating
     if (ttend_dp_idx > 0) then
       call pbuf_get_field(pbuf, ttend_dp_idx, ttend_dp)
@@ -1412,7 +1457,7 @@ subroutine gw_drag_cam_tend(state, pbuf, dt, ptend, cam_in, flx_heat)
     end if
   endif
 
-  if (use_gw_movmtn_pbl) then
+  if (use_gw_movmtn) then
      ! New couplings from CLUBB
      call pbuf_get_field(pbuf, ttend_clubb_idx, ttend_clubb)
      call pbuf_get_field(pbuf, thlp2_clubb_gw_idx, thlp2_clubb_gw)
@@ -1421,6 +1466,19 @@ subroutine gw_drag_cam_tend(state, pbuf, dt, ptend, cam_in, flx_heat)
      call pbuf_get_field(pbuf, vpwp_clubb_gw_idx, vpwp_clubb_gw)
      ! Coupling from SE dycore only.
      call pbuf_get_field(pbuf, vort4gw_idx, vort4gw)
+
+     ! Total precipitation rate (deep + shallow convective + stratiform).
+     call pbuf_get_field(pbuf, prec_dp_idx, prec_dp)
+     call pbuf_get_field(pbuf, prec_sh_idx, prec_sh)
+     call pbuf_get_field(pbuf, prec_str_idx, prec_str)
+     call compute_total_precipitation_rate_run( &
+          ncol     = ncol, &
+          prec_dp  = prec_dp(:ncol), &
+          prec_sh  = prec_sh(:ncol), &
+          prec_str = prec_str(:ncol), &
+          prect    = prect(:ncol), &
+          errmsg   = errmsg, &
+          errflg   = errflg)
   end if
 
   ttend_sh_arr(:,:) = 0._r8
@@ -1482,12 +1540,16 @@ subroutine gw_drag_cam_tend(state, pbuf, dt, ptend, cam_in, flx_heat)
   ttgw(:,:) = 0._r8
 
   ! Call the CCPPized subroutine for the moving mountain gravity waves.
-  if (use_gw_movmtn_pbl) then
-    call outfld('U_MOVMTN_IN', state1%u, ncol, lchnk)
-    call outfld('V_MOVMTN_IN', state1%v, ncol, lchnk)
+  if (use_gw_movmtn) then
+    call outfld('U_MOVMTN_IN', state1%u, pcols, lchnk)
+    call outfld('V_MOVMTN_IN', state1%v, pcols, lchnk)
 
     tau0(:,:) = 0._r8
     gwut0(:,:) = 0._r8
+    tilt(:,:) = 0._r8
+    p_steer(:) = 0._r8
+    p_launch(:) = 0._r8
+    roo_block(:) = .false.
     hdepth(:) = 0._r8
     usteer(:) = 0._r8
     vsteer(:) = 0._r8
@@ -1520,10 +1582,11 @@ subroutine gw_drag_cam_tend(state, pbuf, dt, ptend, cam_in, flx_heat)
       vpwp_clubb          = vpwp_clubb_gw(:ncol,:), &
       vorticity           = vort4gw(:ncol,:), &           ! only in SE dycore.
       zm                  = state1%zm(:ncol,:), &
+      prect               = prect(:ncol), &
       alpha_gw_movmtn     = alpha_gw_movmtn, &
-      effgw_movmtn_pbl    = effgw_movmtn_pbl, &
+      gwcli_movmtn        = gwcli_movmtn, &
       gw_apply_tndmax     = gw_apply_tndmax, &
-      use_gw_movmtn_pbl   = use_gw_movmtn_pbl, &
+      use_gw_movmtn       = use_gw_movmtn, &
       ! Input/output arguments
       q_tend              = ptend%q(:ncol,:pver,:pcnst), &
       u_tend              = ptend%u(:ncol,:pver), &
@@ -1551,6 +1614,14 @@ subroutine gw_drag_cam_tend(state, pbuf, dt, ptend, cam_in, flx_heat)
       CS                  = CS(:ncol), &
       steer_level         = steer_level(:ncol), &
       xpwp_src            = xpwp_src(:ncol), &
+      tilt                = tilt(:ncol,:pver), &
+      p_steer             = p_steer(:ncol), &
+      p_launch            = p_launch(:ncol), &
+      roo_block           = roo_block(:ncol), &
+      taucd_west          = mm_taucd_west(:ncol,:pverp), &
+      taucd_east          = mm_taucd_east(:ncol,:pverp), &
+      taucd_south         = mm_taucd_south(:ncol,:pverp), &
+      taucd_north         = mm_taucd_north(:ncol,:pverp), &
       errmsg              = errmsg, &
       errflg              = errflg)
 
@@ -1570,8 +1641,8 @@ subroutine gw_drag_cam_tend(state, pbuf, dt, ptend, cam_in, flx_heat)
     call outfld('UBI_MOVMTN', ubi, ncol, lchnk)
     call outfld('UBM_MOVMTN', ubm, ncol, lchnk)
 
-    call outfld('TAU_MOVMTN', tau0, ncol, lchnk)
-    call outfld('GWUT_MOVMTN', gwut0, ncol, lchnk)
+    call outfld('TAU_MOVMTN', tau0, pcols, lchnk)
+    call outfld('GWUT_MOVMTN', gwut0, pcols, lchnk)
     call outfld('VTGW_MOVMTN', vtgw, pcols, lchnk)
     call outfld('UTGW_MOVMTN', utgw, pcols, lchnk)
     call outfld('HDEPTH_MOVMTN', hdepth/1000._r8, pcols, lchnk)
@@ -1582,9 +1653,18 @@ subroutine gw_drag_cam_tend(state, pbuf, dt, ptend, cam_in, flx_heat)
     call outfld('UPWP_CLUBB_GW', upwp_clubb_gw, pcols, lchnk)
     call outfld('VPWP_CLUBB_GW', vpwp_clubb_gw, pcols, lchnk)
     call outfld('VORT4GW', vort4gw, pcols, lchnk)
+    call outfld('TILT_MOVMTN', tilt, pcols, lchnk)
+    call outfld('PSTEER_MOVMTN', p_steer, pcols, lchnk)
+    call outfld('PLAUNCH_MOVMTN', p_launch, pcols, lchnk)
+    roo_block_out = merge(1._r8, 0._r8, roo_block)
+    call outfld('ROO_BLOCK_MOVMTN', roo_block_out, pcols, lchnk)
+    call outfld('MMTAUE', mm_taucd_east,  pcols, lchnk)
+    call outfld('MMTAUW', mm_taucd_west,  pcols, lchnk)
+    call outfld('MMTAUS', mm_taucd_south, pcols, lchnk)
+    call outfld('MMTAUN', mm_taucd_north, pcols, lchnk)
 
-    call outfld('UCELL_MOVMTN', usteer, pcols, lchnk)
-    call outfld('VCELL_MOVMTN', vsteer, pcols, lchnk)
+    call outfld('USTEER_MOVMTN', usteer, pcols, lchnk)
+    call outfld('VSTEER_MOVMTN', vsteer, pcols, lchnk)
     call outfld('CS_MOVMTN', CS, pcols, lchnk)
     call outfld('STEER_LEVEL_MOVMTN', steer_level, pcols, lchnk )
     call outfld('XPWP_SRC_MOVMTN', xpwp_src, pcols, lchnk )
@@ -1957,7 +2037,7 @@ subroutine gw_drag_cam_tend(state, pbuf, dt, ptend, cam_in, flx_heat)
     endif
 
     ! Write output fields to history file
-    call outfld('TAUAORO', taua,  ncol, lchnk)
+    call outfld('TAUAORO', taua, pcols, lchnk)
     call outfld('UTGWORO', utgw, pcols, lchnk)
     call outfld('VTGWORO', vtgw, pcols, lchnk)
     call outfld('TTGWORO', ttgw, pcols, lchnk)
@@ -1970,11 +2050,11 @@ subroutine gw_drag_cam_tend(state, pbuf, dt, ptend, cam_in, flx_heat)
   if (use_gw_rdg_beta) then
     ! Save state at top of routine
     ! Useful for unit testing checks
-    call outfld('UEGW', state1%u ,  ncol, lchnk)
-    call outfld('VEGW', state1%v ,  ncol, lchnk)
-    call outfld('TEGW', state1%t ,  ncol, lchnk)
-    call outfld('ZEGW', state1%zi , ncol, lchnk)
-    call outfld('ZMGW', state1%zm , ncol, lchnk)
+    call outfld('UEGW', state1%u ,  pcols, lchnk)
+    call outfld('VEGW', state1%v ,  pcols, lchnk)
+    call outfld('TEGW', state1%t ,  pcols, lchnk)
+    call outfld('ZEGW', state1%zi , pcols, lchnk)
+    call outfld('ZMGW', state1%zm , pcols, lchnk)
 
     call gravity_wave_drag_ridge_beta_run( &
       ncol                    = ncol, &
@@ -1985,6 +2065,7 @@ subroutine gw_drag_cam_tend(state, pbuf, dt, ptend, cam_in, flx_heat)
       pi                      = pi, &
       cpair                   = cpair, &
       rair                    = rair, &
+      gravit                  = gravit, &
       vramp                   = vramp, &
       p                       = p, &
       n_rdg_beta              = n_rdg_beta, &
@@ -2002,8 +2083,8 @@ subroutine gw_drag_cam_tend(state, pbuf, dt, ptend, cam_in, flx_heat)
       kvt_gw                  = kvt_gw(:ncol,:pverp), &
       use_gw_rdg_resid        = use_gw_rdg_resid, &
       effgw_rdg_resid         = effgw_rdg_resid, &
-      effgw_rdg_beta          = effgw_rdg_beta, &
-      effgw_rdg_beta_max      = effgw_rdg_beta_max, &
+      gwcli_rdg_beta          = gwcli_rdg_beta, &
+      gwcli_rdg_beta_max      = gwcli_rdg_beta_max, &
       rdg_beta_cd_llb         = rdg_beta_cd_llb, &
       trpd_leewv_rdg_beta     = trpd_leewv_rdg_beta, &
       ! Input data for beta waves - stored for all chunks
@@ -2050,11 +2131,11 @@ subroutine gw_drag_cam_tend(state, pbuf, dt, ptend, cam_in, flx_heat)
   if (use_gw_rdg_gamma) then
     ! Save state at top of routine
     ! Useful for unit testing checks
-    call outfld('UEGW', state1%u ,  ncol, lchnk)
-    call outfld('VEGW', state1%v ,  ncol, lchnk)
-    call outfld('TEGW', state1%t ,  ncol, lchnk)
-    call outfld('ZEGW', state1%zi , ncol, lchnk)
-    call outfld('ZMGW', state1%zm , ncol, lchnk)
+    call outfld('UEGW', state1%u ,  pcols, lchnk)
+    call outfld('VEGW', state1%v ,  pcols, lchnk)
+    call outfld('TEGW', state1%t ,  pcols, lchnk)
+    call outfld('ZEGW', state1%zi , pcols, lchnk)
+    call outfld('ZMGW', state1%zm , pcols, lchnk)
 
     call gravity_wave_drag_ridge_gamma_run( &
       ncol                    = ncol, &
@@ -2065,6 +2146,7 @@ subroutine gw_drag_cam_tend(state, pbuf, dt, ptend, cam_in, flx_heat)
       pi                      = pi, &
       cpair                   = cpair, &
       rair                    = rair, &
+      gravit                  = gravit, &
       vramp                   = vramp, &
       p                       = p, &
       n_rdg_gamma             = n_rdg_gamma, &
@@ -2082,8 +2164,8 @@ subroutine gw_drag_cam_tend(state, pbuf, dt, ptend, cam_in, flx_heat)
       kvt_gw                  = kvt_gw(:ncol,:pverp), &
       effgw_rdg_resid         = effgw_rdg_resid, &
       use_gw_rdg_resid        = use_gw_rdg_resid, &
-      effgw_rdg_gamma         = effgw_rdg_gamma, &
-      effgw_rdg_gamma_max     = effgw_rdg_gamma_max, &
+      gwcli_rdg_gamma         = gwcli_rdg_gamma, &
+      gwcli_rdg_gamma_max     = gwcli_rdg_gamma_max, &
       rdg_gamma_cd_llb        = rdg_gamma_cd_llb, &
       trpd_leewv_rdg_gamma    = trpd_leewv_rdg_gamma, &
       ! Input data for beta/gamma waves - stored for all chunks

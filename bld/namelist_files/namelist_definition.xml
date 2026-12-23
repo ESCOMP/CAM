@@ -220,6 +220,53 @@
        Default: FALSE
        </entry>
 
+<entry id="Nudge_SpectralFilter" type="logical" category="nudging"
+       group="nudging_nl" valid_values="" >
+	Toggle Spectral Filtering of Nudging Tendencies ON/OFF.
+
+        Nudge_SpectralFilter - LOGICAL Option to apply spherical harminic filtering to
+                                       the model state and target data so that nudging
+                                       tendencies are only applied to scales larger than
+                                       the specified truncation.
+       Default: FALSE
+       </entry>
+
+<entry id="Nudge_SpectralNtrunc" type="integer" category="nudging"
+       group="nudging_nl" valid_values="" >
+       Set Horizonal Scale for Spectral Filtering
+
+       Nudge_SpectralNtrunc - INT The number of meridional spherical harmonic modes used
+                                  for spectral filtering. The nominal horizontal scale of
+                                  the filtering can be estimated as:
+
+                                     Hscale = PI*6350/Nudge_SpectralNtrunc
+
+                             i.e. Nudge_SpectralNtrunc=40 corresponds to a horizontal
+                                  nudging scale  Hscale~500km.
+       Default: -1
+       </entry>
+
+<entry id="Nudge_SpectralNring" type="integer" category="nudging"
+       group="nudging_nl" valid_values="" >
+       Set size of local-area grid used to suppress Sampling Errors.
+
+       Nudge_SpectralNring  - INT The number of sampling rings used for local area averaging
+                                  of spherical harmonic modes, to suppress sampling errors.
+                                  When initializing each basis, a local average of SH values
+                                  is computed for the area associated with each grid point.
+                                  SpectralNring set the number of rings of equal-area points
+                                  in this sampling domain.
+                                  Each ring (kk) contains 8*(kk-1) sample points.
+
+                                     Nudge_SpectralNring     Number of Sampling Points
+                                     -------------------     -------------------------
+                                        1                        1      (DEFAULT SampleGrid NOT used)
+                                        2                        9
+                                        3                       25
+                                        4                       49
+       Default:  1
+       </entry>
+
 <entry id="Nudge_Path" type="char*256" input_pathname="abs" category="nudging"
        group="nudging_nl" valid_values="" >
        Full pathname of analyses data to use for nudging.
@@ -307,6 +354,9 @@
          0 == OFF      (No Nudging of this variable)
          1 == CONSTANT (Spatially Uniform Nudging)
          2 == HEAVISIDE WINDOW FUNCTION
+         3 == HEAVISIDE WINDOW FUNCTION IN VERTICAL
+              and USER SPECIFIED HORIZONAL DOMAIN
+              (Specified by user via Nudge_Bwindow_File)
        Default: 0
        </entry>
 
@@ -323,6 +373,9 @@
          0 == OFF      (No Nudging of this variable)
          1 == CONSTANT (Spatially Uniform Nudging)
          2 == HEAVISIDE WINDOW FUNCTION
+         3 == HEAVISIDE WINDOW FUNCTION IN VERTICAL
+              and USER SPECIFIED HORIZONAL DOMAIN
+              (Specified by user via Nudge_Bwindow_File)
        Default: 0
        </entry>
 
@@ -339,6 +392,9 @@
          0 == OFF      (No Nudging of this variable)
          1 == CONSTANT (Spatially Uniform Nudging)
          2 == HEAVISIDE WINDOW FUNCTION
+         3 == HEAVISIDE WINDOW FUNCTION IN VERTICAL
+              and USER SPECIFIED HORIZONAL DOMAIN
+              (Specified by user via Nudge_Bwindow_File)
        Default: 0
        </entry>
 
@@ -355,6 +411,9 @@
          0 == OFF      (No Nudging of this variable)
          1 == CONSTANT (Spatially Uniform Nudging)
          2 == HEAVISIDE WINDOW FUNCTION
+         3 == HEAVISIDE WINDOW FUNCTION IN VERTICAL
+              and USER SPECIFIED HORIZONAL DOMAIN
+              (Specified by user via Nudge_Bwindow_File)
        Default: 0
        </entry>
 
@@ -367,10 +426,12 @@
 
 <entry id="Nudge_PSprof" type="integer" category="nudging"
        group="nudging_nl" valid_values="" >
-       Profile index for PS nudging.
+       Profile index for PS nudging.(Horizontal Only)
          0 == OFF      (No Nudging of this variable)
          1 == CONSTANT (Spatially Uniform Nudging)
          2 == HEAVISIDE WINDOW FUNCTION
+         3 == USER SPECIFIED HORIZONAL DOMAIN
+              (Specified by user via Nudge_Bwindow_File)
        Default: 0
        </entry>
 
@@ -378,6 +439,14 @@
        group="nudging_nl" valid_values="" >
        Normalized Coeffcient for PS nudging.
          [0.,1.] fraction of nudging tendency applied.
+       Default: 0.
+       </entry>
+
+<entry id="Nudge_PSscal" type="real" category="nudging"
+	group="nudging_nl" valid_values="" >
+       Coeffcient controling the vertical influence function.
+          Nudge_PSscal < 1.0 : P'(n) = [    B(n)      ]*(Target_Ps - Model_Ps)
+          Nudge_PSscal > 1.0 : P'(n) = [(Pref/P0)**scl]*(Target_Ps - Model_Ps)
        Default: 0.
        </entry>
 
@@ -459,6 +528,13 @@
          TRUE  = value=0 inside the specified window, 1 outside
          FALSE = value=1 inside the specified window, 0 outside
        Default: FALSE
+       </entry>
+
+<entry id="Nudge_Bwindow_File" type="char*256" input_pathname="abs" category="nudging"
+       group="nudging_nl" valid_values="" >
+       Filename for the Horizonal Boundary Window to use for nudging with profile option 3.
+        (e.g. '/$DIN_LOC_ROOT/atm/cam/nudging/BoundaryWindowFile.nc')
+       Default: 'BoundaryWindowFile.nc'
        </entry>
 
 <entry id="Nudge_ZonalFilter" type="logical" category="nudging"
@@ -1058,12 +1134,6 @@ Name of file that contains names of the offline meteorology data files.
 Default: none
 </entry>
 
-<entry id="met_remove_file" type="logical"  category="dyn_fv_off"
-       group="metdata_nl" valid_values="" >
-TRUE =&gt; the offline meteorology file will be removed from local disk when no longer needed.
-Default: FALSE
-</entry>
-
 <entry id="met_rlx_top" type="real"  category="dyn_fv_off"
        group="metdata_nl" valid_values="" >
 (km) top of relaxation region of winds for offline waccm
@@ -1223,7 +1293,7 @@ Whether or not to enable gravity waves produced by shallow convection.
 Default: .false.
 </entry>
 
-<entry id="use_gw_movmtn_pbl" type="logical" category="gw_drag"
+<entry id="use_gw_movmtn" type="logical" category="gw_drag"
        group="phys_ctl_nl" valid_values="" >
 Whether or not to enable gravity waves from PBL moving mountains source.
 Default: .false.
@@ -1320,13 +1390,13 @@ Number of meso-Beta ridges (per gridbox) to invoke.
 Default: 10 (set by build-namelist)
 </entry>
 
-<entry id="effgw_rdg_beta" type="real" category="gw_drag"
+<entry id="gwcli_rdg_beta" type="real" category="gw_drag"
        group="gw_drag_nl" valid_values="" >
 Efficiency scaling factor associated with anisotropic OGW.
 Default: set by build-namelist.
 </entry>
 
-<entry id="effgw_rdg_beta_max" type="real" category="gw_drag"
+<entry id="gwcli_rdg_beta_max" type="real" category="gw_drag"
        group="gw_drag_nl" valid_values="" >
 Max efficiency associated with anisotropic OGW.
 Default: 1.0
@@ -1338,7 +1408,7 @@ Efficiency scaling factor associated with residual non-ridge topo
 Default: set by build-namelist.
 </entry>
 
-<entry id="effgw_movmtn_pbl" type="real" category="gw_drag"
+<entry id="gwcli_movmtn" type="real" category="gw_drag"
        group="gw_drag_nl" valid_values="" >
 Efficiency scaling factor for moving mountain source
 Default: set by build-namelist.
@@ -1358,7 +1428,11 @@ Default: set by build-namelist.
 
 <entry id="movmtn_source" type="integer" category="gw_drag"
        group="gw_drag_nl" valid_values="" >
-Integer code for movmtn source: 1=vorticity, 2=upwp
+Integer code for movmtn source:
+1=vorticity (fixed levels), 2=PBL momentum fluxes (fixed levels),
+3=tilt layer mean (flow-dependent levels),
+4=tilt + precip, six-parameter fit (flow-dependent levels),
+5=tilt + precip, PySR cx17 (flow-dependent levels).
 Default: set by build-namelist.
 </entry>
 
@@ -1386,13 +1460,13 @@ Number of meso-gamma ridges (per gridbox) to invoke.
 Default: -1 (set by build-namelist)
 </entry>
 
-<entry id="effgw_rdg_gamma" type="real" category="gw_drag"
+<entry id="gwcli_rdg_gamma" type="real" category="gw_drag"
        group="gw_drag_nl" valid_values="" >
 Efficiency scaling factor associated with anisotropic OGW.
 Default: set by build-namelist.
 </entry>
 
-<entry id="effgw_rdg_gamma_max" type="real" category="gw_drag"
+<entry id="gwcli_rdg_gamma_max" type="real" category="gw_drag"
        group="gw_drag_nl" valid_values="" >
 Max efficiency associated with anisotropic OGW.
 Default: 1.0
@@ -2425,7 +2499,14 @@ Default: FALSE
 
 <entry id="cosp_llidar_sim" type="logical"  category="cosp"
        group="cospsimulator_nl" valid_values="">
-If true, COSP lidar simulator will be run and all non-subcolumn output
+If true, COSP CALIPSO/CALIOP lidar simulator will be run and all non-subcolumn output
+will be saved
+Default: FALSE
+</entry>
+
+<entry id="cosp_latlid_sim" type="logical"  category="cosp"
+       group="cospsimulator_nl" valid_values="">
+If true, COSP EarthCARE/ATmospheric LIDar (ATLID) simulator will be run and all non-subcolumn output
 will be saved
 Default: FALSE
 </entry>
@@ -2478,11 +2559,11 @@ Number of RTTOV instruments to simulate.
 This default logical is set in cospsimulator_intr.F90
 Default: 0
 </entry>
-    
+
 <entry id="cosp_rttov_instrument_namelists" type="char*256(50)"  category="cosp"
        group="cospsimulator_nl" valid_values="" >
 List of RTTOV instrument namelist files to read when running RTTOV in COSP.
-File paths are read relative to the case run directory 
+File paths are read relative to the case run directory
 (e.g. /glade/derecho/scratch/$USER/$CASENAME/run/) if an absolute path is not provided (recommended). Each namelist file
 contains information specifying the simulated instrument, channels, and
 outputs. Templates and instructions can be found in src/physics/cosp2/COSP-RTTOV_examples/.
@@ -2530,7 +2611,7 @@ Default: none
        group="cospsimulator_nl" valid_values="" >
 Swath localtimes (hours) for masking COSP ISCCP data. The sampling 
 "local time" refers to a linear shift from UTC as a function of a 
-gridcell’s longitude (t_local = t_UTC − longitude * 24/360).
+gridcell's longitude (t_local = t_UTC + longitude * 24/360).
 Default: none
 </entry>
 
@@ -2538,7 +2619,7 @@ Default: none
        group="cospsimulator_nl" valid_values="" >
 Swath localtimes (hours) for masking COSP MISR data. The sampling 
 "local time" refers to a linear shift from UTC as a function of a 
-gridcell’s longitude (t_local = t_UTC − longitude * 24/360).
+gridcell's longitude (t_local = t_UTC + longitude * 24/360).
 Default: none
 </entry>
 
@@ -2546,7 +2627,7 @@ Default: none
        group="cospsimulator_nl" valid_values="" >
 Swath localtimes (hours) for masking COSP MODIS data. The sampling 
 "local time" refers to a linear shift from UTC as a function of a 
-gridcell’s longitude (t_local = t_UTC − longitude * 24/360).
+gridcell's longitude (t_local = t_UTC + longitude * 24/360).
 Default: none
 </entry>
 
@@ -2554,7 +2635,7 @@ Default: none
        group="cospsimulator_nl" valid_values="" >
 Swath localtimes (hours) for masking COSP CloudSat-CALIPSO data. The  
 sampling "local time" refers to a linear shift from UTC as a function of a 
-gridcell’s longitude (t_local = t_UTC − longitude * 24/360).
+gridcell's longitude (t_local = t_UTC + longitude * 24/360).
 Default: none
 </entry>
 
@@ -2562,7 +2643,7 @@ Default: none
        group="cospsimulator_nl" valid_values="" >
 Swath localtimes (hours) for masking COSP PARASOL data. The sampling 
 "local time" refers to a linear shift from UTC as a function of a 
-gridcell’s longitude (t_local = t_UTC − longitude * 24/360).
+gridcell's longitude (t_local = t_UTC + longitude * 24/360).
 Default: none
 </entry>
 
@@ -2570,14 +2651,14 @@ Default: none
        group="cospsimulator_nl" valid_values="" >
 Swath localtimes (hours) for masking COSP ATLID data. The sampling 
 "local time" refers to a linear shift from UTC as a function of a 
-gridcell’s longitude (t_local = t_UTC − longitude * 24/360).
+gridcell's longitude (t_local = t_UTC + longitude * 24/360).
 Default: none
 </entry>
 
 <entry id="cosp_SWATH_WIDTHS_ISCCP" type="real*10"  category="cosp"
        group="cospsimulator_nl" valid_values="" >
 Swath widths (kilometers) for masking COSP ISCCP data. The "swath width"
-determines the spatial region around each local time that is simulated. 
+determines the spatial region around each local time that is simulated.
 Supplying a swath width in units of distance rather than radians produces
 a larger sampling density at higher latitudes that is consistent with
 observations.
@@ -2587,7 +2668,7 @@ Default: none
 <entry id="cosp_SWATH_WIDTHS_MISR" type="real*10"  category="cosp"
        group="cospsimulator_nl" valid_values="" >
 Swath widths (kilometers) for masking COSP MISR data. The "swath width"
-determines the spatial region around each local time that is simulated. 
+determines the spatial region around each local time that is simulated.
 Supplying a swath width in units of distance rather than radians produces
 a larger sampling density at higher latitudes that is consistent with
 observations.
@@ -2597,7 +2678,7 @@ Default: none
 <entry id="cosp_SWATH_WIDTHS_MODIS" type="real*10"  category="cosp"
        group="cospsimulator_nl" valid_values="" >
 Swath widths (kilometers) for masking COSP MODIS data. The "swath width"
-determines the spatial region around each local time that is simulated. 
+determines the spatial region around each local time that is simulated.
 Supplying a swath width in units of distance rather than radians produces
 a larger sampling density at higher latitudes that is consistent with
 observations.
@@ -2607,7 +2688,7 @@ Default: none
 <entry id="cosp_SWATH_WIDTHS_CSCAL" type="real*10"  category="cosp"
        group="cospsimulator_nl" valid_values="" >
 Swath widths (kilometers) for masking COSP CSCAL data. The "swath width"
-determines the spatial region around each local time that is simulated. 
+determines the spatial region around each local time that is simulated.
 Supplying a swath width in units of distance rather than radians produces
 a larger sampling density at higher latitudes that is consistent with
 observations.
@@ -2617,7 +2698,7 @@ Default: none
 <entry id="cosp_SWATH_WIDTHS_PARASOL" type="real*10"  category="cosp"
        group="cospsimulator_nl" valid_values="" >
 Swath widths (kilometers) for masking COSP PARASOL data. The "swath width"
-determines the spatial region around each local time that is simulated. 
+determines the spatial region around each local time that is simulated.
 Supplying a swath width in units of distance rather than radians produces
 a larger sampling density at higher latitudes that is consistent with
 observations.
@@ -2627,7 +2708,7 @@ Default: none
 <entry id="cosp_SWATH_WIDTHS_ATLID" type="real*10"  category="cosp"
        group="cospsimulator_nl" valid_values="" >
 Swath widths (kilometers) for masking COSP ATLID data. The "swath width"
-determines the spatial region around each local time that is simulated. 
+determines the spatial region around each local time that is simulated.
 Supplying a swath width in units of distance rather than radians produces
 a larger sampling density at higher latitudes that is consistent with
 observations.
@@ -3051,12 +3132,6 @@ Default: .true.
 
 
 <!-- Aerosol microphysics -->
-<entry id="microp_aero_bulk_scale" type="real" category="microphys"
-       group="microp_aero_nl" valid_values="" >
-prescribed aerosol bulk sulfur scale factor
-Default: 2
-</entry>
-
 <entry id="microp_aero_npccn_scale" type="real" category="microphys"
        group="microp_aero_nl" valid_values="" >
 Unitless scaling factor for the activated number concentration of cloud condensation nuclei.
@@ -3268,7 +3343,7 @@ Default: 700.e2 for CAM5, CAM6 and CAM7; all others=&gt; 750.e2
 <entry id="cldfrc_iceopt" type="integer" category="conv"
        group="cldfrc_nl" valid_values="" >
 Scheme for ice cloud fraction: 1=wang &amp; sassen, 2=schiller (iciwc),
-3=wood &amp; field, 4=Wilson (based on smith), 5=modified slingo (ssat &amp; empyt cloud)
+3=wood &amp; field, 4=Wilson (based on smith), 5=modified slingo (ssat &amp; empty cloud)
 Default: set by build-namelist
 </entry>
 
@@ -3304,7 +3379,7 @@ Default: set by build-namelist
 
 <entry id="cldfrc2m_qist_min" type="real" category="conv"
        group="cldfrc2m_nl" valid_values="" >
-Minimum in-stratus IWC constraint [ kg/kg ]
+Minimum in-stratus IWC constraint greater than 0 [ kg/kg ]
 Default: set by build-namelist
 </entry>
 
@@ -3405,6 +3480,56 @@ Default: 0.5
        group="zmconv_nl" valid_values="" >
 Convective adjustment timescale in units of (s)
 Default: 3600.0 s
+</entry>
+
+<!-- MCSP (mesoscale coherent structure parameterization) -->
+
+<entry id="mcsp_heat_coeff" type="real" category="conv"
+       group="mcsp_nl" valid_values="" >
+Coefficient scaling the MCSP (mesoscale coherent structure parameterization)
+temperature tendency, which redistributes the deep convective heating vertically.
+MCSP is active only when at least one of mcsp_heat_coeff, mcsp_moisture_coeff,
+mcsp_uwind_coeff or mcsp_vwind_coeff is positive; it requires deep_scheme = ZM.
+Default: 0.0 (off)
+</entry>
+
+<entry id="mcsp_moisture_coeff" type="real" category="conv"
+       group="mcsp_nl" valid_values="" >
+Coefficient scaling the MCSP water vapor tendency, which redistributes the deep
+convective moistening vertically.
+Default: 0.0 (off)
+</entry>
+
+<entry id="mcsp_uwind_coeff" type="real" category="conv"
+       group="mcsp_nl" valid_values="" >
+Coefficient (m/s2) scaling the MCSP zonal wind tendency.
+Default: 0.0 (off)
+</entry>
+
+<entry id="mcsp_vwind_coeff" type="real" category="conv"
+       group="mcsp_nl" valid_values="" >
+Coefficient (m/s2) scaling the MCSP meridional wind tendency.
+Default: 0.0 (off)
+</entry>
+
+<entry id="mcsp_storm_speed_pref" type="real" category="conv"
+       group="mcsp_nl" valid_values="" >
+Reference pressure level (Pa) of the storm-level zonal wind used in the MCSP
+low-level shear calculation.
+Default: 60000.0
+</entry>
+
+<entry id="mcsp_conv_depth_min" type="real" category="conv"
+       group="mcsp_nl" valid_values="" >
+Minimum pressure depth (Pa) of deep convection for MCSP to be active in a column.
+Default: 50000.0
+</entry>
+
+<entry id="mcsp_shear_min" type="real" category="conv"
+       group="mcsp_nl" valid_values="" >
+Minimum magnitude (m/s) of the zonal wind shear between the mcsp_storm_speed_pref
+level and the lowest model layer for MCSP to be active in a column.
+Default: 3.0
 </entry>
 
 <!-- Cloud sedimentation -->
@@ -3684,9 +3809,12 @@ Default: 10
 <!-- Moist Convection and Microphysics -->
 
 <entry id="deep_scheme" type="char*16" category="conv"
-       group="phys_ctl_nl" valid_values="ZM,off,CLUBB_SGS" >
+       group="phys_ctl_nl" valid_values="ZM,off,CLUBB_SGS,CLUBB_MF" >
 Type of deep convection scheme employed.  'ZM' for Zhang-McFarlane;
-'off' for none.
+'off' for none; 'CLUBB_MF' for the CLUBB-MF EDMF plume ensemble (adds
+ensemble mass fluxes to CLUBB's higher-order equation set and drives
+aerosol convective transport/scavenging and tracer transport through the
+deep-convection pbuf interface; requires cam7 physics and CLUBB_SGS).
 Default: 'ZM' unless using 'pbl=none'
 </entry>
 
@@ -3870,7 +3998,7 @@ the dynamics core. Very experimental.
 <entry id="clubb_l_ascending_grid" type="logical" category="pblrad"
        group="clubbpbl_diff_nl" valid_values="" >
 Causes advance_clubb_core to run in ascending mode, where the surface is at k=1, which is opposite
-of the descending cam grid. This is mainly a testing/debugging option - it requires an expensive 
+of the descending cam grid. This is mainly a testing/debugging option - it requires an expensive
 data flipping step and should not change answers significantly.
 </entry>
 
@@ -3883,12 +4011,6 @@ CLUBB timestep, set by build-namelist, do not adjust.
 <entry id="clubb_rnevap_effic" type="real" category="pblrad"
        group="clubbpbl_diff_nl" valid_values="" >
 Rain evaporation efficiency factor.
-</entry>
-
-<entry id="clubb_do_icesuper" type="logical"  category="pblrad"
-       group="clubbpbl_diff_nl" valid_values="" >
-Flag to perform a saturation adjustment for ice which will add ice mass if the
-air is supersaturated with respect to ice.
 </entry>
 
 <!-- CLUBB params namelist -->
@@ -4122,11 +4244,6 @@ Apply adjustments to dry static energy so that CLUBB conserves
 energy.
 </entry>
 
-<entry id="clubb_do_liqsupersat" type="logical"  category="conv"
-       group="clubb_params_nl" valid_values="" >
-Apply liquid supersaturation adjustment code
-</entry>
-
 <entry id="clubb_gamma_coef" type="real" category="pblrad"
        group="clubb_params_nl" valid_values="" >
 Low Skewness in gamma coefficient Skewness Function (units: none)
@@ -4150,7 +4267,7 @@ Valid values: 0 (no grid adaptation), 1 (use Lscale and wp2)
 
 <entry id="clubb_fill_holes_type" type="integer" category="pblrad"
        group="clubb_params_nl" valid_values="0,1,2,3,4,5,6" >
-Selects which algorithm the fill_holes routine uses to correct 
+Selects which algorithm the fill_holes routine uses to correct
 below threshold values in field solutions.
 0: off - Skip the mass conservative hole filling step, rely on blunt clipping
 1: global - Fast but minimally local, most methods use this as a fallback step
@@ -4382,7 +4499,7 @@ calculated by down-gradient diffusion.
 
 <entry id="clubb_l_ho_nontrad_coriolis" type="logical" category="pblrad"
        group="clubb_params_nl" valid_values="" >
-Flag to implement the nontraditional Coriolis terms in the 
+Flag to implement the nontraditional Coriolis terms in the
 prognostic equations of w'w', u'w', and u'u.
 </entry>
 
@@ -4581,6 +4698,14 @@ Specifier for method to solve tri-diagonal systems that are common in CLUBB.
 Experimental option and currently the only valid value is 1: lapack
 </entry>
 
+<entry id="clubb_a_const" type="real" category="pblrad"
+       group="clubb_params_nl" valid_values="" >
+Factor used in calculating the surface values of wp2 (variance of the w wind
+component), up2 (variance of the u wind component), and vp2 (variance of the v
+wind component), usually =1.8 if l_vary_convect_depth=F, =0.6 if T. Increasing
+clubb_a_const increases the values of wp2, up2, and vp2 at the surface.
+</entry>
+
 <entry id="clubb_up2_sfc_coef" type="real" category="pblrad"
        group="clubb_params_nl" valid_values="" >
 Factor used in calculating the surface values of up2 (variance of the u wind
@@ -4603,38 +4728,226 @@ Exponent for Richardson number in calculation of invrs_tau_wpxp term
 Displacement of log law profile above ground  (units: m)
 </entry>
 
-<!-- for CLUBB+MF -->
-<entry id="do_clubb_mf" type="logical" category="conv"
+<!-- for CLUBB+MF (selected with deep_scheme='CLUBB_MF') -->
+<entry id="do_clubb_mf_diag" type="logical" category="conv"
        group="clubb_mf_nl" valid_values="" >
-If .true. add ensemble mass fluxes to CLUBB's higher-order equation set.
-Together with CLUBB, this constitutes an eddy-diffusivity mass-flux approach.
+If .true. add detailed budget terms to output by default.  Note that deep_scheme='CLUBB_MF' must also be set.
 Default: .false.
 </entry>
 
-<entry id="do_clubb_mf_diag" type="logical" category="conv"
+<entry id="do_clubb_mf_precip" type="logical" category="conv"
        group="clubb_mf_nl" valid_values="" >
-If .true. add detailed budget terms to output by default.  Note that do_clubb_mf must also be set to .true.
+If .true. turn on Suselj et al 2019 microphysics DOI: 10.1175/JAS-D-18-0239.1
+Default: .true.
+</entry>
+
+<entry id="do_clubb_mf_rad" type="logical" category="conv"
+       group="clubb_mf_nl" valid_values="" >
+If .true. couple MF plumes to radiation
+Default: .true.
+</entry>
+
+<entry id="do_clubb_mf_addtke" type="logical" category="conv"
+       group="clubb_mf_nl" valid_values="" >
+If .true. add MF contribution to TKE pbuf variable
 Default: .false.
 </entry>
 
 <entry id="clubb_mf_L0" type="real" category="conv"
        group="clubb_mf_nl" valid_values="" >
-Entrainment length scale in meters for individual plumes. Not used if
-do_clubb_mf=FALSE.
-Default: 50.0
+Entrainment length scale in meters for individual plumes. Not used unless
+deep_scheme='CLUBB_MF'.
+Default: 200.0
+</entry>
+
+<entry id="clubb_mf_Lopt" type="integer" category="conv"
+       group="clubb_mf_nl" valid_values="" >
+Dynamic entrainment length scale option:
+0: fixed L0
+1: tke_clubb L0
+2: wpthlp_clubb L0
+3: test plume L0
+6: ztopm1
+7: rel.hum. at 500 hPa
+8: column int. rel.hum.
+Default: 6
+</entry>
+
+<entry id="clubb_mf_a0" type="real" category="conv"
+       group="clubb_mf_nl" valid_values="" >
+Real: linear coefficient relating ztop/cape to entrainment length scale
+Default: 0.15
+</entry>
+
+<entry id="clubb_mf_b0" type="real" category="conv"
+       group="clubb_mf_nl" valid_values="" >
+Real: exponential coefficient relating ztop/cape to entrainment length scale
+Default: 1.0
 </entry>
 
 <entry id="clubb_mf_ent0" type="real" category="conv"
        group="clubb_mf_nl" valid_values="" >
-Entrainment efficiency for individual plumes. Not used if
-do_clubb_mf=FALSE.
-Default: 0.22
+Entrainment efficiency for individual plumes. Not used unless
+deep_scheme='CLUBB_MF'.
+Default: 0.20
+</entry>
+
+<entry id="clubb_mf_alphturb" type="real" category="conv"
+       group="clubb_mf_nl" valid_values="" >
+Weighting factor for CLUBB TKE on plume entrainment
+Default: 3.0
 </entry>
 
 <entry id="clubb_mf_nup" type="integer" category="conv"
        group="clubb_mf_nl" valid_values="" >
 Real: number of plumes in mass flux ensemble
-Default: 10
+Default: 25
+</entry>
+
+<entry id="clubb_mf_max_L0" type="real" category="conv"
+       group="clubb_mf_nl" valid_values="" >
+Real: limiter on entrainment length scale + threshold to disable TKE enhanced entrainment
+Default: 1.e3
+</entry>
+
+<entry id="clubb_mf_fdd" type="real" category="conv"
+       group="clubb_mf_nl" valid_values="" >
+Fraction of autoconversion partitioned to downdrafts (zero means no downdrafts)
+Default: 0.5
+</entry>
+
+<entry id="do_clubb_mf_coldpool" type="logical" category="conv"
+       group="clubb_mf_nl" valid_values="" >
+If .true. turn on cold pool feedback parameterizations
+Default: .true.
+</entry>
+
+<entry id="clubb_mf_ddalph" type="real" category="conv"
+       group="clubb_mf_nl" valid_values="" >
+Linear enhancement factor to the downdrafts used for the cold pool calculations
+Default: 12.0
+</entry>
+
+<entry id="clubb_mf_ddbeta" type="real" category="conv"
+       group="clubb_mf_nl" valid_values="" >
+Exponent enhancement factor to the downdrafts used for the cold pool calculations
+Default: 1.0
+</entry>
+
+<entry id="clubb_mf_pwfac" type="real" category="conv"
+       group="clubb_mf_nl" valid_values="" >
+Enhancement factor for the near surface pressure drag term in downdraft equation
+Default: 1.0
+</entry>
+
+<entry id="clubb_mf_ddexp" type="real" category="conv"
+       group="clubb_mf_nl" valid_values="" >
+Elevation power law exponent for downdrafts velocities in the subcloud layer
+Default: 3.0
+</entry>
+
+<entry id="clubb_mf_pwmin" type="real" category="conv"
+       group="clubb_mf_nl" valid_values="" >
+Standardized lower limit of subgrid distribution for initializing plumes
+Default: 1.5
+</entry>
+
+<entry id="clubb_mf_pwmax" type="real" category="conv"
+       group="clubb_mf_nl" valid_values="" >
+Standardized upper limit of subgrid distribution for initializing plumes
+Default: 3.0
+</entry>
+
+<entry id="clubb_mf_cldfrac_fac" type="real" category="conv"
+       group="clubb_mf_nl" valid_values="" >
+Factor to increase the ensemble MF plume cloud fractions
+Default: 10.0
+</entry>
+
+<entry id="do_clubb_mf_ustar" type="logical" category="conv"
+       group="clubb_mf_nl" valid_values="" >
+If .true. use ustar for initializing the plume ensemble
+Default: .false.
+</entry>
+
+<entry id="do_clubb_mf_mixd" type="logical" category="conv"
+       group="clubb_mf_nl" valid_values="" >
+If .true. use clubbmf mixing depth in place of the PBLH pbuf var
+Default: .false.
+</entry>
+
+<entry id="clubb_mf_up_ndt" type="integer" category="conv"
+       group="clubb_mf_nl" valid_values="" >
+Real: number of time-steps for running average of the convective height scale
+Default: 1
+</entry>
+
+<entry id="clubb_mf_cp_ndt" type="integer" category="conv"
+       group="clubb_mf_nl" valid_values="" >
+Real: number of time-steps for running average of cold pool effects
+Default: 1
+</entry>
+
+<entry id="do_clubb_mf_rhtke" type="logical" category="conv"
+       group="clubb_mf_nl" valid_values="" >
+If .true. use relative humidity thresholds to turn off TKE enhanced entrainment
+Default: .false.
+</entry>
+
+<entry id="do_clubb_mf_cmt" type="logical" category="conv"
+       group="clubb_mf_nl" valid_values="" >
+If .true. turn on convective momentum transport
+Default: .false.
+</entry>
+
+<entry id="do_clubb_mf_lscale_perplume" type="logical" category="conv"
+       group="clubb_mf_nl" valid_values="" >
+If .true. set unique entrainment length scale for each plume member
+Default: .true.
+</entry>
+
+<entry id="do_clubb_mf_coldpool_init" type="logical" category="conv"
+       group="clubb_mf_nl" valid_values="" >
+If .true. let cold pool feedback impact plume initialization
+Default: .false.
+</entry>
+
+<entry id="do_clubb_mf_coldpool_perplume" type="logical" category="conv"
+       group="clubb_mf_nl" valid_values="" >
+If .true. set cold pool feedback to unique to each plume member
+Default: .true.
+</entry>
+
+<entry id="clubb_mf_kseed" type="integer" category="conv"
+       group="clubb_mf_nl" valid_values="" >
+Real: level position of state used to seed the random number generator
+Default: 1
+</entry>
+
+<entry id="do_clubb_mf_aloft" type="logical" category="conv"
+       group="clubb_mf_nl" valid_values="" >
+If .true. turn on elevated convective initialization
+Default: .true.
+</entry>
+
+<entry id="do_clubb_mf_aspd" type="logical" category="conv"
+       group="clubb_mf_nl" valid_values="" >
+If .true. turn on the Arakawa-Schubert positive detrainment limiter
+Default: .false.
+</entry>
+
+<entry id="do_clubb_mf_pblcull" type="logical" category="conv"
+       group="clubb_mf_nl" valid_values="" >
+If .true. cull plumes entirely contained within the PBL
+Default: .false.
+</entry>
+
+<entry id="do_clubb_mf_invswitch" type="logical" category="conv"
+       group="clubb_mf_nl" valid_values="" >
+If .true. shut off the MF plume ensemble where the lower-tropospheric stability
+(thl700 - thl1000) is at least 20 K (the marine stratocumulus regime), mirroring
+the CLUBB-core expldiff criterion.
+Default: .true.
 </entry>
 
 <!-- CARMA Sectional Microphysics -->
@@ -5906,7 +6219,7 @@ Default:
 </entry>
 
 <entry id="cam_take_snapshot_before" type="char*32"  category="diagnostics"
-       group="phys_ctl_nl" valid_values="chem_emissions,aoa_tracers_timestep_tend,co2_cycle_set_ptend,chem_timestep_tend,orographic_form_drag_stress,vertical_diffusion_section,aero_model_drydep,gw_tend,qbo_relax,iondrag_calc_section,physics_dme_adjust,physics_dme_adjust,dadadj_tend,convect_deep_tend,convect_shallow_tend,convect_diagnostics_calc,macrop_driver_tend,clubb_tend_cam,microp_section,microp_driver_tend_subcol,aero_model_wetdep,radiation_tend,held_suarez_tend,kessler_tend,thatcher_jablonowski_precip_tend,rk_stratiform_tend,rayleigh_friction_tend,user_set" >
+       group="phys_ctl_nl" valid_values="pumas_tend,chem_emissions,aoa_tracers_timestep_tend,co2_cycle_set_ptend,chem_timestep_tend,orographic_form_drag_stress,vertical_diffusion_section,aero_model_drydep,gw_tend,qbo_relax,iondrag_calc_section,physics_dme_adjust,physics_dme_adjust,dadadj_tend,convect_deep_tend,convect_shallow_tend,convect_diagnostics_calc,macrop_driver_tend,clubb_tend_cam,,microp_aero,microp_driver_tend_subcol,aero_model_wetdep,radiation_tend,held_suarez_tend,kessler_tend,thatcher_jablonowski_precip_tend,rk_stratiform_tend,rayleigh_friction_tend,mcsp_cam_tend,user_set" >
 Name of parameterization to take snapshot before running
 user_set is used when a user inserts a call to cam_snapshot_all_outfld
   using cam_snapshot_before_num as the first argument.
@@ -5914,7 +6227,7 @@ Default: Unused
 </entry>
 
 <entry id="cam_take_snapshot_after" type="char*32"  category="diagnostics"
-       group="phys_ctl_nl" valid_values="chem_emissions,aoa_tracers_timestep_tend,co2_cycle_set_ptend,chem_timestep_tend,orographic_form_drag_stress,vertical_diffusion_section,aero_model_drydep,gw_tend,qbo_relax,iondrag_calc_section,physics_dme_adjust,physics_dme_adjust,dadadj_tend,convect_deep_tend,convect_shallow_tend,convect_diagnostics_calc,macrop_driver_tend,clubb_tend_cam,microp_section,microp_driver_tend_subcol,aero_model_wetdep,radiation_tend,held_suarez_tend,kessler_tend,thatcher_jablonowski_precip_tend,rk_stratiform_tend,rayleigh_friction_tend,user_set" >
+       group="phys_ctl_nl" valid_values="pumas_tend,chem_emissions,aoa_tracers_timestep_tend,co2_cycle_set_ptend,chem_timestep_tend,orographic_form_drag_stress,vertical_diffusion_section,aero_model_drydep,gw_tend,qbo_relax,iondrag_calc_section,physics_dme_adjust,physics_dme_adjust,dadadj_tend,convect_deep_tend,convect_shallow_tend,convect_diagnostics_calc,macrop_driver_tend,clubb_tend_cam,,microp_aero,microp_driver_tend_subcol,aero_model_wetdep,radiation_tend,held_suarez_tend,kessler_tend,thatcher_jablonowski_precip_tend,rk_stratiform_tend,rayleigh_friction_tend,mcsp_cam_tend,user_set" >
 Name of parameterization to take snapshot after running
 user_set is used when a user inserts a call to cam_snapshot_all_outfld
   using cam_snapshot_after_num as the first argument.
@@ -6714,6 +7027,43 @@ Tuning for seasalt_emis
 Default: set by build-namelist.
 </entry>
 
+<entry id="sad_chem_spec_types" type="char*32(16)" category="cam_chem"
+       group="aerosol_nl" valid_values="" >
+Species types contributing to chemistry-relevant surface area density (SAD)
+for heterogeneous reaction rates. The SAD determines how much aerosol surface
+is available for gas-phase chemical reactions (computed in aero_model, used
+by mo_usrrxt).
+
+In bulk (BAM) configurations, types not in rad_climate are provided by
+a supplemental path in aero_model_surfarea.
+
+Default: 'sulfate','s-organic','p-organic','black-c','ammonium' (MAM, CARMA);
+'sulfate','black-c','p-organic','s-organic','nitrate' (prognostic bulk);
+UNSET (prescribed bulk)
+</entry>
+
+<entry id="sad_seasalt_spec_types" type="char*32(16)" category="cam_chem"
+       group="aerosol_nl" valid_values="" >
+Species types contributing to sea-salt surface area density (SAD).
+Computed separately from chemistry SAD and used for sea-salt-specific
+heterogeneous reactions.
+Default: 'seasalt'
+</entry>
+
+<entry id="sad_strat_spec_types" type="char*32(16)" category="cam_chem"
+       group="aerosol_nl" valid_values="" >
+Species types contributing to stratospheric surface area density (SAD).
+Used by aero_model_strat_surfarea to compute strato_sad, which is passed
+to sad_strat_calc (mo_sad.F90) for STS/NAT/ICE thermodynamic partitioning.
+Note: sad_strat_calc currently assumes all incoming SAD is sulfate aerosol
+(via sulfate_sad_calc and calc_radius_lbs). Supporting non-sulfate species
+in the stratospheric SAD pathway requires refactoring mo_sad.F90 to handle
+multiple aerosol types independently. The physically correct default would
+be 'sulfate' only, but the current default matches sad_chem_spec_types for
+bit-for-bit consistency with prior hardcoded behavior.
+Default: 'sulfate','s-organic','p-organic','black-c','ammonium'
+</entry>
+
 <entry id="aer_sol_facti" type="real(1000)" category="cam_chem"
        group="aerosol_nl" valid_values="" >
 In-cloud solubility factor used in BULK aerosol wet removal
@@ -7157,12 +7507,6 @@ by {{ hilight }}prescribed_aero_datapath{{ closehilight }}.
 Default: set by build-namelist.
 </entry>
 
-<entry id="prescribed_aero_rmfile" type="logical" category="cam_chem"
-       group="prescribed_aero_nl" valid_values="" >
-Remove the file containing prescribed aerosol concentrations from local disk when no longer needed.
-Default: FALSE
-</entry>
-
 <entry id="prescribed_aero_specifier" type="char*32(50)" category="cam_chem"
        group="prescribed_aero_nl" valid_values="" >
 A list of variable names of the concentration fields in the prescribed aerosol datasets
@@ -7227,12 +7571,6 @@ by {{ hilight }}aerodep_flx_datapath{{ closehilight }}.
 Default: set by build-namelist.
 </entry>
 
-<entry id="aerodep_flx_rmfile" type="logical" category="cam_chem"
-       group="aerodep_flx_nl" valid_values="" >
-Remove the file containing prescribed aerosol deposition fluxes from local disk when no longer needed.
-Default: FALSE
-</entry>
-
 <entry id="aerodep_flx_specifier" type="char*32(22)" category="cam_chem"
        group="aerodep_flx_nl" valid_values="" >
 Names of variables containing aerosol data in the prescribed aerosol datasets.
@@ -7289,12 +7627,6 @@ Filename of file that contains a sequence of filenames for prescribed
 GHGs.  The filenames in this file are relative to the directory specified
 by {{ hilight }}prescribed_ghg_datapath{{ closehilight }}.
 Default: set by build-namelist.
-</entry>
-
-<entry id="prescribed_ghg_rmfile" type="logical" category="cam_chem"
-       group="prescribed_ghg_nl" valid_values="" >
-Remove the file containing prescribed green house gas concentrations from local disk when no longer needed.
-Default: FALSE
 </entry>
 
 <entry id="prescribed_ghg_specifier" type="char*16(100)" category="cam_chem"
@@ -7361,12 +7693,6 @@ Name of variable containing ozone data in the prescribed ozone datasets.
 Default: 'ozone'
 </entry>
 
-<entry id="prescribed_ozone_rmfile" type="logical" category="cam_chem"
-       group="prescribed_ozone_nl" valid_values="" >
-Remove the file containing prescribed ozone concentrations from local disk when no longer needed.
-Default: FALSE
-</entry>
-
 <entry id="prescribed_ozone_type" type="char*32" category="cam_chem"
        group="prescribed_ozone_nl" valid_values="CYCLICAL,SERIAL,INTERP_MISSING_MONTHS,FIXED" >
 Type of time interpolation for data in prescribed_ozone files.
@@ -7423,12 +7749,6 @@ Default: set by build-namelist.
        group="prescribed_volcaero_nl" valid_values="" >
 Name of variable containing volcaero data in the prescribed volcaero datasets.
 Default: 'MMRVOLC'
-</entry>
-
-<entry id="prescribed_volcaero_rmfile" type="logical" category="cam_chem"
-       group="prescribed_volcaero_nl" valid_values="" >
-Remove the file containing prescribed volcanic aerosol concentrations from local disk when no longer needed.
-Default: FALSE
 </entry>
 
 <entry id="prescribed_volcaero_type" type="char*32" category="cam_chem"
@@ -7488,12 +7808,6 @@ Default: set by build-namelist.
        group="prescribed_strataero_nl" valid_values="" >
 Name of variable containing prescribed stratospheric aerosol specifiers
 Default: set by the CAM program
-</entry>
-
-<entry id="prescribed_strataero_rmfile" type="logical" category="cam_chem"
-       group="prescribed_strataero_nl" valid_values="" >
-Remove the file containing prescribed volcanic aerosol concentrations from local disk when no longer needed.
-Default: FALSE
 </entry>
 
 <entry id="prescribed_strataero_type" type="char*32" category="cam_chem"
@@ -7671,12 +7985,6 @@ Name of variable containing sulfate data in the prescribed sulfate datasets.
 Default: 'SULFATE'
 </entry>
 
-<entry id="sulf_rmfile" type="logical" category="cam_chem"
-       group="sulf_nl" valid_values="" >
-Remove the file containing prescribed sulfate concentrations from local disk when no longer needed.
-Default: FALSE
-</entry>
-
 <entry id="sulf_type" type="char*32" category="cam_chem"
        group="sulf_nl" valid_values="CYCLICAL,SERIAL,INTERP_MISSING_MONTHS,FIXED" >
 Type of time interpolation for data in prescribed sulfate files.
@@ -7841,12 +8149,6 @@ by {{ hilight }}tracer_cnst_datapath{{ closehilight }}.
 Default: set by build-namelist.
 </entry>
 
-<entry id="tracer_cnst_rmfile" type="logical" category="cam_chem"
-       group="chem_inparm" valid_values="" >
-Remove the file containing prescribed chemical constituents from local disk when no longer needed.
-Default: FALSE
-</entry>
-
 <entry id="tracer_cnst_specifier" type="char*256(100)" category="cam_chem"
        group="chem_inparm" valid_values="" >
 List of prescribed chemical constituents.
@@ -7902,12 +8204,6 @@ Filename of file that contains a sequence of datasets for the prescribed chemica
 The filenames in this file are relative to the directory specified
 by {{ hilight }}tracer_srcs_datapath{{ closehilight }}.
 Default: set by build-namelist.
-</entry>
-
-<entry id="tracer_srcs_rmfile" type="logical" category="cam_chem"
-       group="chem_inparm" valid_values="" >
-Remove the file containing prescribed chemical sources from local disk when no longer needed.
-Default: FALSE
 </entry>
 
 <entry id="tracer_srcs_specifier" type="char*256(100)" category="cam_chem"
@@ -8223,12 +8519,6 @@ by {{ hilight }}waccm_forcing_datapath{{ closehilight }}.
 Default: set by build-namelist.
 </entry>
 
-<entry id="waccm_forcing_rmfile" type="logical" category="waccm_sc"
-       group="waccm_forcing_nl" valid_values="" >
-Remove the file containing prescribed waccm forcing data from local disk when no longer needed.
-Default: FALSE
-</entry>
-
 <entry id="waccm_forcing_specifier" type="char*16(100)" category="waccm_sc"
        group="waccm_forcing_nl" valid_values="" >
 Names of variables containing concentrations and heating rate in the prescribed waccm forcing datasets.
@@ -8494,12 +8784,14 @@ Default: 0 (i.e., not used)
 <entry id="se_hypervis_subcycle" type="integer" category="se"
        group="dyn_se_inparm" valid_values="" >
 Number of hyperviscosity subcycles per dynamics timestep.
+Set to -1 to have the value selected automatically at runtime from the CFL stability limits.
 Default: Set by build-namelist
 </entry>
 
 <entry id="se_hypervis_subcycle_sponge" type="integer" category="se"
        group="dyn_se_inparm" valid_values="" >
 Number of hyperviscosity subcycles per dynamics timestep in sponge del2 diffusion.
+Set to -1 to have the value selected automatically at runtime from the CFL stability limits.
 Default: Set by build-namelist
 </entry>
 
@@ -8596,7 +8888,10 @@ Default: Set by build-namelist.
 <entry id="se_nu_top" type="real" category="se"
        group="dyn_se_inparm" valid_values="" >
 Second-order viscosity applied only near the model top [m^2/s].
-Default: Set by build-namelist.
+If negative the value is set at runtime from the model top location:
+1.25e5 for a model top below ~42km, 1.0e6 for the CAM7 middle/high tops,
+WACCM and WACCM-x.
+Default: -1 (automatic)
 </entry>
 
 <entry id="se_sponge_del4_nu_fac" type="real" category="se"
@@ -8643,36 +8938,38 @@ Default: Set by build-namelist.
   a low-order increment for tracer mass more than one grid cell width away
 </entry>
 
+<entry id="se_cslam_q_filter_nu_fac" type="real" category="se"
+       group="dyn_se_inparm" valid_values="" >
+  Controls the mass-conservative del4 (biharmonic) filter applied to water
+  vapor on the CSLAM grid every tracer time-step.  The filter damps
+  grid-scale noise in water vapor that seeds surface-pressure noise at
+  cube-sphere panel edges and vertices; total tracer mass is conserved
+  exactly and dry air mass (dp_fvm) is not modified.
+  If &gt; 0 the filter is active with damping coefficient
+  nu_filter = se_cslam_q_filter_nu_fac*nu_p (and the GLL-side del4 on water
+  vapor after cslam2gll is retuned to a weak background value).
+  If &lt;= 0 the filter is off.
+  Default: 0.5
+</entry>
+
+<entry id="se_gll_advect_q" type="logical" category="se"
+       group="dyn_se_inparm" valid_values="" >
+  If TRUE (SE-CSLAM only), the thermodynamically active tracers are also
+  advected on the GLL grid (with the standard scalar tracer hyperviscosity)
+  and coupled to CAM physics through a forcing increment computed in
+  dynamics-physics coupling, instead of
+  overwriting the GLL tracer state with CSLAM values every vertical
+  remapping time-step.  Removes the surface-pressure noise associated with
+  the overwrite.  The GLL-side del4 applied after cslam2gll is not used when TRUE.
+  Ignored for non-CSLAM (se_fv_nphys=0) configurations.
+  Default: TRUE
+</entry>
+
 <entry id="se_fvm_supercycling" type="integer" category="se"
        group="dyn_se_inparm" valid_values="" >
 Number of SE rsplit time-steps CSLAM supercycles
 rsplit/se_fvm_supercycling must be an integer
 </entry>
-
-<entry id="se_fvm_supercycling_jet" type="integer" category="se"
-       group="dyn_se_inparm" valid_values="" >
-Number of SE rsplit time-steps CSLAM supercycles in the jet region
-(which is specified by kmin_jet and kmax_jet)
-rsplit/se_fvm_supercycling_jet must be an integer
-se_fvm_supercycling_jet/se_fvm_supercyling must be an integer
-</entry>
-
-<entry id="se_kmin_jet" type="integer" category="se"
-       group="dyn_se_inparm" valid_values="" >
-  Min level index where CSLAM runs with se_fvm_supercycling_jet
-  (if se_fvm_supercycling_jet.ne.se_fvm_supercycling) or
-  min index where are Courant number increment is active
-  (se_large_Courant_incr=.true.)
-</entry>
-
-<entry id="se_kmax_jet" type="integer" category="se"
-       group="dyn_se_inparm" valid_values="" >
-  Max level index where CSLAM runs with se_fvm_supercycling_jet
-  (if se_fvm_supercycling_jet.ne.se_fvm_supercycling) or
-  max index where are Courant number increment is active
-  (se_large_Courant_incr=.true.)
-</entry>
-
 
 <entry id="se_qsplit" type="integer" category="se"
        group="dyn_se_inparm" valid_values="" >
@@ -8689,6 +8986,7 @@ Default: FALSE
 <entry id="se_rsplit" type="integer" category="se"
        group="dyn_se_inparm" valid_values="" >
 Vertically lagrangian code vertically remaps every rsplit tracer timesteps.
+Set to -1 to have the value selected automatically at runtime from the CFL stability limits.
 Default: Set by build-namelist.
 </entry>
 
@@ -8772,34 +9070,6 @@ unstructured grid format.  This allows the restart file to be used as an
 initial file, but its use as a restart file will introduce roundoff size
 differences into the simulation.
 Default: .false.
-</entry>
-
-<!-- Nudging -->
-<entry id="se_met_nudge_u" type="real" category="se"
-       group="dyn_se_inparm" valid_values="" >
-Nudging factor for prescribed winds in SE dycore
-Units: 1/sec
-Default: 2e-5
-</entry>
-
-<entry id="se_met_nudge_t" type="real" category="se"
-       group="dyn_se_inparm" valid_values="" >
-Nudging factor for prescribed temperature in SE dycore
-Units: 1/sec
-Default: 2e-5
-</entry>
-
-<entry id="se_met_nudge_p" type="real" category="se"
-       group="dyn_se_inparm" valid_values="" >
-Nudging factor for prescribed surface pressure in SE dycore
-Units: 1/sec
-Default: 0.0
-</entry>
-
-<entry id="se_met_tevolve" type="integer" category="se"
-       group="dyn_se_inparm" valid_values="0,1" >
-Switch to turn on/off time evolution of dynamics nudging
-Default: 0
 </entry>
 
 <!-- Physics grid entries -->
@@ -9068,7 +9338,7 @@ Default: 0.125
 
 <entry id="mpas_mix_full" type="logical" category="mpas"
        group="nhyd_model" valid_values="">
-Mix full theta and u fields, or mix perturbation from intitial state in
+Mix full theta and u fields, or mix perturbation from initial state in
 MPAS dycore.
 Default: TRUE
 </entry>

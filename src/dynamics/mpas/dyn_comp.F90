@@ -18,6 +18,7 @@ use cam_grid_support,   only: cam_grid_id, &
 use cam_map_utils,      only: iMap
 
 use inic_analytic,      only: analytic_ic_active, dyn_set_inic_col
+use inic_analytic_utils,only: analytic_ic_is_moist
 use dyn_tests_utils,    only: vcoord=>vc_height
 
 use cam_history,        only: addfld, horiz_only
@@ -27,7 +28,7 @@ use ncdio_atm,          only: infld
 use pio,                only: file_desc_t
 use cam_pio_utils,      only: clean_iodesc_list
 
-use time_manager,       only: get_start_date, get_stop_date, get_run_duration, &
+use time_manager,       only: get_curr_date, get_stop_date, &
                               timemgr_get_calendar_cf, get_step_size
 
 use cam_logfile,        only: iulog
@@ -38,7 +39,7 @@ use cam_mpas_subdriver, only: cam_mpas_global_sum_real
 use cam_budget,         only: cam_budget_em_snapshot, cam_budget_em_register
 
 
-use phys_control,       only: use_gw_front, use_gw_front_igw, use_gw_movmtn_pbl
+use phys_control,       only: use_gw_front, use_gw_front_igw, use_gw_movmtn
 
 implicit none
 private
@@ -272,7 +273,7 @@ subroutine dyn_readnl(NLFileName)
 
    ! Local variables
    integer, dimension(2) :: logUnits   ! stdout and stderr for MPAS logging
-   integer :: yr, mon, day, tod, ndate, nday, nsec
+   integer :: yr, mon, day, tod, ndate
    character(len=*), parameter :: subname = 'dyn_comp:dyn_readnl'
    !----------------------------------------------------------------------------
 
@@ -284,8 +285,10 @@ subroutine dyn_readnl(NLFileName)
    ! read namelist
    call cam_mpas_namelist_read(NLFileName, domain_ptr % configs)
 
-   ! Set config_start_date, etc. (these will not appear in the dycore namelist)
-   call get_start_date(yr, mon, day, tod)
+   ! Set config_start_time, etc. (these will not appear in the dycore namelist)
+   ! The MPAS clock starts at CAM's current time, which is the run start date for
+   ! initial runs and the restart date for continuation and branch runs.
+   call get_curr_date(yr, mon, day, tod)
    ndate = yr*10000 + mon*100 + day
    call mpas_pool_add_config(domain_ptr % configs, 'config_start_time', date2yyyymmdd(ndate)//'_'//sec2hms(tod))
 
@@ -293,8 +296,8 @@ subroutine dyn_readnl(NLFileName)
    ndate = yr*10000 + mon*100 + day
    call mpas_pool_add_config(domain_ptr % configs, 'config_stop_time', date2yyyymmdd(ndate)//'_'//sec2hms(tod))
 
-   call get_run_duration(nday, nsec)
-   call mpas_pool_add_config(domain_ptr % configs, 'config_run_duration', trim(int2str(nday))//'_'//sec2hms(nsec))
+   ! Let the MPAS clock use config_stop_time to set its stop time.
+   call mpas_pool_add_config(domain_ptr % configs, 'config_run_duration', 'none')
 
    ! Although the following namelist options are not expected to be used by CAM-MPAS, the MPAS-A dycore
    ! references these options, and they therefore must be defined in the configs pool
@@ -326,7 +329,7 @@ subroutine dyn_register()
       call pbuf_add_field("FRONTGA", "global", dtype_r8, (/pcols,pver/), frontga_idx)
    end if
 
-   if (use_gw_movmtn_pbl) then
+   if (use_gw_movmtn) then
       ! Add vorticity field to physics buffer for the "moving mountain" gravity wave scheme.
       ! This field will be updated during dynamics-physics coupling.
       call pbuf_add_field("VORT4GW", "global", dtype_r8, (/pcols, pver/), vort4gw_idx)
@@ -1211,7 +1214,11 @@ subroutine read_inidat(dyn_in)
 
       cam_idx = mpas_from_cam_cnst(mpas_idx)
 
-      if (analytic_ic_active() .and. cnst_is_a_water_species(cnst_name(cam_idx))) cycle
+      ! skip over water species only if analytic ICs are moist
+      if (analytic_ic_active() .and. cnst_is_a_water_species(cnst_name(cam_idx))) then
+         if (analytic_ic_is_moist()) cycle
+      end if
+
 
       ! The name translation is hardcoded here temporarily...
       trac_name = cnst_name(cam_idx)

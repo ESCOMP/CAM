@@ -353,7 +353,7 @@ contains
     ! Define the Gases
     refidx(:,1) = CMPLX(waterreal(:), waterimag(:), kind=f)
     call CARMAGAS_Create(carma, I_GAS_H2O, "Water Vapor", WTMOL_H2O, I_VAPRTN_H2O_MURPHY2005, I_GCOMP_H2O, &
-                         rc, shortname = "Q", ds_threshold=-0.2_f, refidx=refidx)
+                          rc, shortname = "Q", refidx=refidx)
     if (rc < RC_OK) call endrun('CARMA_DefineModel::CARMAGAS_Create failed.')
 
     call CARMAGAS_Create(carma, I_GAS_H2SO4, "Sulfuric Acid", WTMOL_H2SO4, I_VAPRTN_H2SO4_AYERS1980, &
@@ -3738,7 +3738,7 @@ contains
     integer                                   :: lchnk                 ! chunk identifier
     integer                                   :: ncol                  ! number of columns in chunk
 
-    real(r8), parameter   :: zero=0_r8, twopi=2_r8*pi, degs2rads = pi/180._r8
+    real(r8), parameter   :: zero=0._r8, twopi=2._r8*pi, degs2rads = pi/180._r8
 
     rc = RC_OK
 

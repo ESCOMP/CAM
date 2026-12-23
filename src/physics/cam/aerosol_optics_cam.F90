@@ -458,6 +458,7 @@ contains
   subroutine aerosol_optics_cam_sw(list_idx, state, pbuf, nnite, idxnite, tauxar, wa, ga, fa)
 
     use aerosol_optics_core, only: dustaspherical_opts
+    use aerosol_state_mod,   only: ptr2d_t
 
     ! calculates aerosol sw radiative properties
 
@@ -481,6 +482,8 @@ contains
     integer :: icol
     integer :: lchnk, ncol
     integer :: num_aero_models
+
+    real(r8), pointer :: cldn(:,:)   ! layer cloud fraction (0-1)
 
     character(len=aero_name_len) :: modetype
     logical :: coarse_dust_mode ! coarse dust mode for different MAM versions
@@ -586,6 +589,8 @@ contains
     real(r8) :: pabs_vis(pcols,pver)      ! specific absorption at vis band (from core, for BFB diagnostics)
     real(r8) :: dopaer0_vis(pcols,pver)   ! pre-asphericity tau at vis band (from core, for BFB diagnostics)
 
+    type(ptr2d_t), allocatable :: mmr_ptr(:) ! ambient MMR field per species of the current bin
+    integer :: nspec_bin, astat
     integer :: ispec
 
     character(len=512)   :: errmsg
@@ -648,6 +653,9 @@ contains
     relh(:ncol,:) = state%q(1:ncol,:,1) / satq(:ncol,:)
     relh(:ncol,:) = max(1.e-20_r8,relh(:ncol,:))
 
+    ! layer cloud fraction, for the water uptake recompute of diagnostic lists
+    call pbuf_get_field(pbuf, pbuf_get_index('CLD'), cldn, start=(/1,1/), kount=(/pcols,pver/))
+
     bam_cnt = 0
 
     aeromodel: do iaermod = 1,num_aero_models
@@ -699,7 +707,9 @@ contains
           call aerosol_optics_sw_bin(aeroprops, aerostate, ibin, &
                ncol, pver, top_lev, nswbands, nlwbands, numrh, &
                idx_sw_diag, &
-               relh(:ncol,:), sulfwtpct(:ncol,:), mass(:ncol,:), crefwsw, crefwlw, &
+               relh(:ncol,:), sulfwtpct(:ncol,:), &
+               state%t(:ncol,:), state%pmid(:ncol,:), state%q(:ncol,:,1), cldn(:ncol,:), &
+               mass(:ncol,:), crefwsw, crefwlw, &
                geometric_radius=geometric_radius, &
                tau_bin=tau_bin(:ncol,:,:), ssa_bin=ssa_bin(:ncol,:,:), asm_bin=asm_bin(:ncol,:,:), &
                pabs_vis=pabs_vis(:ncol,:), dopaer0_vis=dopaer0_vis(:ncol,:), &
@@ -730,11 +740,22 @@ contains
 
           ! CAM diagnostics:
           ! Get wet/water volumes for diagnostic species partitioning
-          wetvol(:ncol,:pver) = aerostate%wet_volume(aeroprops, ibin, ncol, pver)
-          watervol(:ncol,:pver) = aerostate%water_volume(aeroprops, ibin, ncol, pver)
+          wetvol(:ncol,:pver) = aerostate%wet_volume(aeroprops, ibin, ncol, pver, top_lev, &
+               state%t(:ncol,:), state%pmid(:ncol,:), state%q(:ncol,:,1), cldn(:ncol,:))
+          watervol(:ncol,:pver) = aerostate%water_volume(aeroprops, ibin, ncol, pver, top_lev, &
+               state%t(:ncol,:), state%pmid(:ncol,:), state%q(:ncol,:,1), cldn(:ncol,:))
 
           ! Diagnostic accumulation using tau_bin (asphericity already applied by core)
           do iwav = 1, nswbands
+             if (iwav == idx_sw_diag) then
+                ! Ambient MMR field pointers depend only on (ibin, ispec); look them up once per bin.
+                nspec_bin = aeroprops%nspecies(ibin)
+                allocate(mmr_ptr(nspec_bin), stat=astat)
+                if (astat /= 0) call endrun(prefix//'array allocation error: mmr_ptr')
+                do ispec = 1, nspec_bin
+                   call aerostate%get_ambient_mmr(species_ndx=ispec, bin_ndx=ibin, mmr=mmr_ptr(ispec)%fld)
+                end do
+             end if
              do ilev = top_lev, pver
 
                 ! Initialize per-species diagnostic accumulators for this (iwav, ilev)
@@ -780,10 +801,10 @@ contains
                       ! The below block is for diagnostics only.
                       ! To edit the computation, change the code in
                       ! species loop in aerosol_optics_core.F90.
-                      do ispec = 1, aeroprops%nspecies(ibin)
+                      do ispec = 1, nspec_bin
                          call aeroprops%get(ibin, ispec, density=specdens, &
                               spectype=spectype, refindex_sw=specrefindex, hygro=hygro_aer)
-                         call aerostate%get_ambient_mmr(species_ndx=ispec, bin_ndx=ibin, mmr=specmmr)
+                         specmmr => mmr_ptr(ispec)%fld
 
                          burden(icol) = burden(icol) + specmmr(icol,ilev)*mass(icol,ilev)
 
@@ -939,6 +960,7 @@ contains
 
                 end do ! icol
              end do ! ilev
+             if (iwav == idx_sw_diag) deallocate(mmr_ptr)
           end do ! iwav
 
           ! BAM diagnostics
@@ -1130,6 +1152,8 @@ contains
     integer :: ncol, icol
     integer :: num_aero_models
 
+    real(r8), pointer :: cldn(:,:)   ! layer cloud fraction (0-1)
+
     class(aerosol_state),      pointer :: aerostate
     class(aerosol_properties), pointer :: aeroprops
 
@@ -1168,6 +1192,9 @@ contains
     relh(:ncol,:) = state%q(1:ncol,:,1) / satq(:ncol,:)
     relh(:ncol,:) = max(1.e-20_r8,relh(:ncol,:))
 
+    ! layer cloud fraction, for the water uptake recompute of diagnostic lists
+    call pbuf_get_field(pbuf, pbuf_get_index('CLD'), cldn, start=(/1,1/), kount=(/pcols,pver/))
+
     aeromodel: do iaermod = 1,num_aero_models
 
        aeroprops => aerosol_instances_get_props(iaermod, list_idx)
@@ -1198,8 +1225,10 @@ contains
           ! geometric_radius is a null pointer for non-volcanic types;
           ! the optional pointer dummy checks associated() internally.
           call aerosol_optics_lw_bin(aeroprops, aerostate, ibin, &
-               ncol, pver, nswbands, nlwbands, numrh, &
-               relh(:ncol,:), sulfwtpct(:ncol,:), mass(:ncol,:), crefwsw, crefwlw, &
+               ncol, pver, top_lev, nswbands, nlwbands, numrh, &
+               relh(:ncol,:), sulfwtpct(:ncol,:), &
+               state%t(:ncol,:), state%pmid(:ncol,:), state%q(:ncol,:,1), cldn(:ncol,:), &
+               mass(:ncol,:), crefwsw, crefwlw, &
                geometric_radius=geometric_radius, &
                tau_lw_bin=tau_lw_bin(:ncol,:,:), absorp_bin=absorp_bin(:ncol,:,:), &
                errmsg=errmsg, errflg=errflg)

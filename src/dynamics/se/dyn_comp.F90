@@ -10,7 +10,7 @@ use constituents,           only: pcnst, cnst_get_ind, cnst_name, cnst_longname,
                                   cnst_is_a_water_species
 use cam_control_mod,        only: initial_run
 use cam_initfiles,          only: initial_file_get_id, topo_file_get_id, pertlim
-use phys_control,           only: use_gw_front, use_gw_front_igw, use_gw_movmtn_pbl
+use phys_control,           only: use_gw_front, use_gw_front_igw, use_gw_movmtn
 use dyn_grid,               only: ini_grid_name, timelevel, hvcoord, edgebuf, &
                                   ini_grid_hdim_name
 
@@ -21,6 +21,7 @@ use cam_grid_support,       only: cam_grid_id, cam_grid_get_gcid, &
 use cam_map_utils,          only: iMap
 
 use inic_analytic,          only: analytic_ic_active, analytic_ic_set_ic
+use inic_analytic_utils,    only: analytic_ic_is_moist
 use dyn_tests_utils,        only: vcoord=>vc_dry_pressure
 
 use cam_history,            only: outfld, hist_fld_active, fieldname_len
@@ -109,18 +110,19 @@ subroutine dyn_readnl(NLFileName)
    use control_mod,    only: hypervis_subcycle_q, statefreq, runtype
    use control_mod,    only: nu, nu_div, nu_p, nu_q, nu_top, qsplit, rsplit
    use control_mod,    only: vert_remap_uvTq_alg, vert_remap_tracer_alg
-   use control_mod,    only: tstep_type, rk_stage_user
+   use control_mod,    only: tstep_type
    use control_mod,    only: ftype, limiter_option, partmethod
-   use control_mod,    only: topology, variable_nsplit
+   use control_mod,    only: topology
    use control_mod,    only: fine_ne, hypervis_power, hypervis_scaling
    use control_mod,    only: max_hypervis_courant, statediag_numtrac,refined_mesh
    use control_mod,    only: molecular_diff, pgf_formulation, dribble_in_rsplit_loop
    use control_mod,    only: sponge_del4_nu_div_fac, sponge_del4_nu_fac, sponge_del4_lev
    use control_mod,    only: min_temperature
+   use control_mod,    only: cslam_q_filter, cslam_q_filter_nu_fac
+   use control_mod,    only: gll_advect_q, del4_cslam_qgll
    use dimensions_mod, only: ne, npart
    use dimensions_mod, only: large_Courant_incr
-   use dimensions_mod, only: fvm_supercycling, fvm_supercycling_jet
-   use dimensions_mod, only: kmin_jet, kmax_jet
+   use dimensions_mod, only: fvm_supercycling
    use params_mod,     only: SFCURVE
    use parallel_mod,   only: initmpi
    use thread_mod,     only: initomp, max_num_threads
@@ -167,10 +169,9 @@ subroutine dyn_readnl(NLFileName)
    integer                      :: se_tracer_num_threads
    logical                      :: se_write_restart_unstruct
    logical                      :: se_large_Courant_incr
+   real(r8)                     :: se_cslam_q_filter_nu_fac
+   logical                      :: se_gll_advect_q
    integer                      :: se_fvm_supercycling
-   integer                      :: se_fvm_supercycling_jet
-   integer                      :: se_kmin_jet
-   integer                      :: se_kmax_jet
    real(r8)                     :: se_molecular_diff
    integer                      :: se_pgf_formulation
    integer                      :: se_dribble_in_rsplit_loop
@@ -215,10 +216,9 @@ subroutine dyn_readnl(NLFileName)
       se_tracer_num_threads,       &
       se_write_restart_unstruct,   &
       se_large_Courant_incr,       &
+      se_cslam_q_filter_nu_fac,    &
+      se_gll_advect_q,             &
       se_fvm_supercycling,         &
-      se_fvm_supercycling_jet,     &
-      se_kmin_jet,                 &
-      se_kmax_jet,                 &
       se_molecular_diff,           &
       se_pgf_formulation,          &
       se_dribble_in_rsplit_loop,   &
@@ -290,10 +290,9 @@ subroutine dyn_readnl(NLFileName)
    call MPI_bcast(se_tracer_num_threads, 1, MPI_integer, masterprocid, mpicom,ierr)
    call MPI_bcast(se_write_restart_unstruct, 1, mpi_logical, masterprocid, mpicom, ierr)
    call MPI_bcast(se_large_Courant_incr, 1, mpi_logical, masterprocid, mpicom, ierr)
+   call MPI_bcast(se_cslam_q_filter_nu_fac, 1, mpi_real8, masterprocid, mpicom, ierr)
+   call MPI_bcast(se_gll_advect_q, 1, mpi_logical, masterprocid, mpicom, ierr)
    call MPI_bcast(se_fvm_supercycling, 1, mpi_integer, masterprocid, mpicom, ierr)
-   call MPI_bcast(se_fvm_supercycling_jet, 1, mpi_integer, masterprocid, mpicom, ierr)
-   call MPI_bcast(se_kmin_jet, 1, mpi_integer, masterprocid, mpicom, ierr)
-   call MPI_bcast(se_kmax_jet, 1, mpi_integer, masterprocid, mpicom, ierr)
    call MPI_bcast(se_molecular_diff, 1, mpi_real8, masterprocid, mpicom, ierr)
    call MPI_bcast(se_pgf_formulation, 1, mpi_integer, masterprocid, mpicom, ierr)
    call MPI_bcast(se_dribble_in_rsplit_loop, 1, mpi_integer, masterprocid, mpicom, ierr)
@@ -308,9 +307,6 @@ subroutine dyn_readnl(NLFileName)
    call initomp()
 
 
-   if (se_fvm_supercycling < 0) se_fvm_supercycling = se_rsplit
-   if (se_fvm_supercycling_jet < 0) se_fvm_supercycling_jet = se_rsplit
-
    ! Go ahead and enforce ne = 0 for refined mesh runs
    if (se_refined_mesh) then
       se_ne = 0
@@ -322,8 +318,6 @@ subroutine dyn_readnl(NLFileName)
    partmethod               = SFCURVE
    npart                    = se_npes
    ! CAM requires forward-in-time, subcycled dynamics
-   ! RK2 3 stage tracers, sign-preserving conservative
-   rk_stage_user            = 3
    topology                 = "cube"
    ! Finally, set the HOMME variables which have different names
    fine_ne                  = se_fine_ne
@@ -359,11 +353,9 @@ subroutine dyn_readnl(NLFileName)
    vert_remap_tracer_alg    = set_vert_remap(se_vert_remap_T, se_vert_remap_tracer_alg)
    fv_nphys                 = se_fv_nphys
    large_Courant_incr       = se_large_Courant_incr
+   cslam_q_filter           = se_cslam_q_filter_nu_fac > 0._r8
+   cslam_q_filter_nu_fac    = se_cslam_q_filter_nu_fac
    fvm_supercycling         = se_fvm_supercycling
-   fvm_supercycling_jet     = se_fvm_supercycling_jet
-   kmin_jet                 = se_kmin_jet
-   kmax_jet                 = se_kmax_jet
-   variable_nsplit          = .false.
    molecular_diff           = se_molecular_diff
    pgf_formulation          = se_pgf_formulation
    dribble_in_rsplit_loop   = se_dribble_in_rsplit_loop
@@ -383,8 +375,22 @@ subroutine dyn_readnl(NLFileName)
       use_cslam = .false.
    end if
 
-   if (rsplit < 1) then
-      call endrun('dyn_readnl: rsplit must be > 0')
+   gll_advect_q   = se_gll_advect_q .and. use_cslam
+   if (gll_advect_q) then
+      !
+      ! double advection of thermodynamic tracers on the
+      ! GLL grid (with the standard scalar tracer hyperviscosity) and coupled
+      ! to physics through derived%fq; the cslam2gll overwrite and the GLL-side
+      ! del4 on qdp (hypervis_Qdp) are not used.
+      !
+      del4_cslam_qgll = .false.
+      if (masterproc) write(iulog, '(a)') 'dyn_readnl: se_gll_advect_q=.true. -> forcing del4_cslam_qgll = .false.'
+   end if
+
+   ! rsplit == -1 is the "automatic" sentinel, resolved later in dyn_grid_init
+   ! (via auto_rsplit); only reject other non-positive values here.
+   if (rsplit < 1 .and. rsplit /= -1) then
+      call endrun('dyn_readnl: rsplit must be > 0 (or -1 for automatic subcycling)')
    end if
 
    ! if restart or branch run
@@ -423,9 +429,6 @@ subroutine dyn_readnl(NLFileName)
 
    write_restart_unstruct = se_write_restart_unstruct
 
-   if (se_kmin_jet<0            ) kmin_jet             = 1
-   if (se_kmax_jet<0            ) kmax_jet             = nlev
-
    if (masterproc) then
       write(iulog, '(a,i0)')   'dyn_readnl: se_ftype                    = ',ftype
       write(iulog, '(a,i0)')   'dyn_readnl: se_statediag_numtrac        = ',statediag_numtrac
@@ -433,6 +436,10 @@ subroutine dyn_readnl(NLFileName)
       write(iulog, '(a,i0)')   'dyn_readnl: se_hypervis_subcycle_sponge = ',se_hypervis_subcycle_sponge
       write(iulog, '(a,i0)')   'dyn_readnl: se_hypervis_subcycle_q      = ',se_hypervis_subcycle_q
       write(iulog, '(a,l4)')   'dyn_readnl: se_large_Courant_incr       = ',se_large_Courant_incr
+      write(iulog, '(a,f8.3)') 'dyn_readnl: se_cslam_q_filter_nu_fac    = ',se_cslam_q_filter_nu_fac
+      write(iulog, '(a,l4)')   'dyn_readnl: cslam_q_filter (derived)    = ',cslam_q_filter
+      write(iulog, '(a,l4)')   'dyn_readnl: se_gll_advect_q             = ',se_gll_advect_q
+      write(iulog, '(a,l4)')   'dyn_readnl: gll_advect_q (derived)      = ',gll_advect_q
       write(iulog, '(a,i0)')   'dyn_readnl: se_limiter_option           = ',se_limiter_option
       if (.not. se_refined_mesh) then
          write(iulog, '(a,i0)')'dyn_readnl: se_ne                       = ',se_ne
@@ -459,9 +466,6 @@ subroutine dyn_readnl(NLFileName)
       write(iulog, '(a,a)')    'dyn_readnl: se_vert_remap_uvTq_alg        = ',trim(se_vert_remap_uvTq_alg)
       write(iulog, '(a,a)')    'dyn_readnl: se_vert_remap_tracer_alg      = ',trim(se_vert_remap_tracer_alg)
       write(iulog, '(a,i0)')   'dyn_readnl: se_fvm_supercycling           = ',fvm_supercycling
-      write(iulog, '(a,i0)')   'dyn_readnl: se_fvm_supercycling_jet       = ',fvm_supercycling_jet
-      write(iulog, '(a,i0)')   'dyn_readnl: se_kmin_jet                   = ',kmin_jet
-      write(iulog, '(a,i0)')   'dyn_readnl: se_kmax_jet                   = ',kmax_jet
 
       write(iulog, *)   'dyn_readnl: se_sponge_del4_nu_fac         = ',se_sponge_del4_nu_fac
       if (se_sponge_del4_nu_fac < 0) write(iulog, '(a)')   ' (automatically set based on model top location)'
@@ -586,7 +590,7 @@ subroutine dyn_register()
       call pbuf_add_field("FRONTGA", "global", dtype_r8, (/pcols,pver/),       &
          frontga_idx)
    end if
-   if (use_gw_movmtn_pbl) then
+   if (use_gw_movmtn) then
       call pbuf_add_field("VORT4GW", "global", dtype_r8, (/pcols,pver/),       &
          vort4gw_idx)
    end if
@@ -605,6 +609,8 @@ subroutine dyn_init(dyn_in, dyn_out)
    use air_composition,    only: thermodynamic_active_species_liq_idx,thermodynamic_active_species_ice_idx
    use air_composition,    only: thermodynamic_active_species_liq_idx_dycore,thermodynamic_active_species_ice_idx_dycore
    use air_composition,    only: thermodynamic_active_species_liq_num, thermodynamic_active_species_ice_num
+   use air_composition,    only: wv_idx
+   use dimensions_mod,     only: wv_idx_dycore
    use cam_history,        only: addfld, add_default, horiz_only, register_vector_field
    use gravity_waves_sources, only: gws_init
 
@@ -615,6 +621,7 @@ subroutine dyn_init(dyn_in, dyn_out)
    use dimensions_mod,     only: cnst_name_gll, cnst_longname_gll
    use dimensions_mod,     only: irecons_tracer_lev, irecons_tracer, kord_tr, kord_tr_cslam
    use prim_driver_mod,    only: prim_init2
+   use global_norms_mod,   only: nu_top_default
    use control_mod,        only: molecular_diff, nu_top
    use test_fvm_mapping,   only: test_mapping_addfld
    use phys_control,       only: phys_getopts
@@ -719,6 +726,17 @@ subroutine dyn_init(dyn_in, dyn_out)
        cnst_longname_gll(m)                = cnst_longname(m)
      end if
    end do
+
+   ! map water vapor constituent index (wv_idx) to dycore Qdp index
+   do m=1,thermodynamic_active_species_num
+     if (thermodynamic_active_species_idx(m) == wv_idx) then
+       wv_idx_dycore = thermodynamic_active_species_idx_dycore(m)
+       exit
+     end if
+   end do
+   if (masterproc) then
+     write(iulog,*) sub//": wv_idx_dycore (water vapor index in dycore Qdp) = ",wv_idx_dycore
+   end if
 
    do m=1,thermodynamic_active_species_liq_num
      if (use_cslam) then
@@ -825,9 +843,18 @@ subroutine dyn_init(dyn_in, dyn_out)
    !
    ! compute scaling of traditional sponge layer damping (following cd_core.F90 in CAM-FV)
    !
+   ptop = hvcoord%hyai(1)*hvcoord%ps0
+   !
+   ! resolve automatic (-1) top-of-model del2 sponge coefficient from the model
+   ! top location; must happen before nu_scale_top below reads nu_top
+   !
+   if (nu_top<0.0_r8) then
+      nu_top = nu_top_default(ptop)
+      if (masterproc) write(iulog,'(a,e9.2)') sub//': se_nu_top=-1 -> nu_top = ',nu_top
+   end if
+
    nu_scale_top(:) = 0.0_r8
    if (nu_top>0) then
-      ptop  = hvcoord%hyai(1)*hvcoord%ps0
       if (ptop>300.0_r8) then
          !
          ! for low tops the tanh formulae below makes the sponge excessively deep
@@ -845,7 +872,7 @@ subroutine dyn_init(dyn_in, dyn_out)
          !
          nu_scale_top(1) = 4.4_r8
          nu_scale_top(2) = 1.3_r8
-         nu_scale_top(3) = 3.9_r8
+         nu_scale_top(3) = 0.39_r8
          ksponge_end = 3
       else if (ptop>1e-1_r8) then
          !
@@ -893,7 +920,7 @@ subroutine dyn_init(dyn_in, dyn_out)
       call get_loop_ranges(hybrid, ibeg=nets, iend=nete)
       call prim_init2(elem, fvm, hybrid, nets, nete, TimeLevel, hvcoord)
       !$OMP END PARALLEL
-      if (use_gw_front .or. use_gw_front_igw .or. use_gw_movmtn_pbl) call gws_init(elem)
+      if (use_gw_front .or. use_gw_front_igw .or. use_gw_movmtn) call gws_init(elem)
    end if  ! iam < par%nprocs
 
    call addfld ('nu_kmvis',   (/ 'lev' /), 'A', '', 'Molecular viscosity Laplacian coefficient'            , gridname='GLL')
@@ -1013,7 +1040,7 @@ subroutine dyn_run(dyn_state)
    use dimensions_mod,   only: cnst_name_gll
    use se_dyn_time_mod,  only: tstep, nsplit, timelevel_qdp, tevolve
    use hybrid_mod,       only: config_thread_region, get_loop_ranges
-   use control_mod,      only: qsplit, rsplit, ftype_conserve
+   use control_mod,      only: qsplit, rsplit, ftype_conserve, gll_advect_q
    use thread_mod,       only: horz_num_threads
    use scamMod,          only: single_column, use_3dfrc
    use se_single_column_mod, only: apply_SC_forcing,ie_scm
@@ -1052,7 +1079,6 @@ subroutine dyn_run(dyn_state)
    if (ldiag) then
       allocate(ps_before(np,np,nelemd))
       allocate(abs_ps_tend(np,np,nelemd))
-
    end if
 
    !$OMP PARALLEL NUM_THREADS(horz_num_threads), DEFAULT(SHARED), PRIVATE(hybrid,nets,nete,n,ie,m,i,j,k,ftmp)
@@ -1094,7 +1120,7 @@ subroutine dyn_run(dyn_state)
    end do
 
    ! convert elem(ie)%derived%fq to mass tendency
-   if (.not.use_cslam) then
+   if (.not.use_cslam .or. gll_advect_q) then
      do ie = nets, nete
        do m = 1, qsize
          do k = 1, nlev
@@ -1550,7 +1576,10 @@ subroutine read_inidat(dyn_in)
 
    do m_cnst = 1, pcnst
 
-      if (analytic_ic_active() .and. cnst_is_a_water_species(cnst_name(m_cnst))) cycle
+      ! skip over water species only if analytic ICs are moist
+      if (analytic_ic_active() .and. cnst_is_a_water_species(cnst_name(m_cnst))) then
+         if (analytic_ic_is_moist()) cycle
+      end if
 
       found = .false.
       if (cnst_read_iv(m_cnst)) then

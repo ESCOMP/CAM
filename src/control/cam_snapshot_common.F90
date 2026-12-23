@@ -28,6 +28,7 @@ public :: cam_snapshot_all_outfld
 public :: cam_snapshot_ptend_outfld
 public :: snapshot_type
 public :: cam_state_snapshot_init
+public :: cam_grid_snapshot_init
 public :: cam_cnst_snapshot_init
 public :: cam_tend_snapshot_init
 public :: cam_ptend_snapshot_init
@@ -38,6 +39,7 @@ public :: snapshot_addfld
 
 private :: snapshot_addfld_nd
 private :: state_snapshot_all_outfld
+private :: grid_snapshot_all_outfld
 private :: cnst_snapshot_all_outfld
 private :: tend_snapshot_all_outfld
 private :: cam_in_snapshot_all_outfld
@@ -72,6 +74,7 @@ type pbuf_info_type
 end type pbuf_info_type
 
 integer :: nstate_var
+integer :: ngrid_var
 integer :: ncnst_var
 integer :: ntend_var
 integer :: ncam_in_var
@@ -82,11 +85,12 @@ integer :: cam_snapshot_before_num, cam_snapshot_after_num
 
 ! Note the maximum number of variables for each type
 type (snapshot_type)    ::  state_snapshot(30)
+type (snapshot_type)    ::  grid_snapshot(2)
 type (snapshot_type)    ::  cnst_snapshot(pcnst)
 type (snapshot_type)    ::  tend_snapshot(6)
-type (snapshot_type)    ::  cam_in_snapshot(pcnst+31)   ! needs to be bigger than pcnst because cam_in is split by constituent.
+type (snapshot_type)    ::  cam_in_snapshot(pcnst+35)   ! needs to be bigger than pcnst because cam_in%cflx is split by constituent and cam_in%dstflx by bin.
 type (snapshot_type)    ::  cam_out_snapshot(30)
-type (snapshot_type_nd) ::  pbuf_snapshot(300)
+type (snapshot_type_nd) ::  pbuf_snapshot(npbuf_all+pcnst)   ! needs headroom beyond the named pbuf fields because FRACIS is split by constituent.
 
 contains
 
@@ -119,6 +123,9 @@ use time_manager,   only: is_first_step
 
    ! Write out all the state fields
    call state_snapshot_all_outfld(lchnk, file_num, state)
+
+   ! Write out the physics grid coordinates in radians
+   call grid_snapshot_all_outfld(lchnk, file_num)
 
    ! Write out all the constituent fields
    call cnst_snapshot_all_outfld(lchnk, file_num, state%q)
@@ -288,6 +295,25 @@ subroutine cam_state_snapshot_init(cam_snapshot_before_num_in, cam_snapshot_afte
 
 end subroutine cam_state_snapshot_init
 
+subroutine cam_grid_snapshot_init(cam_snapshot_before_num, cam_snapshot_after_num)
+
+!--------------------------------------------------------
+! This subroutine does the addfld calls for the physics grid coordinates in radians.
+! The history coordinates lat and lon are written in degrees.
+!--------------------------------------------------------
+
+   integer,intent(in) :: cam_snapshot_before_num, cam_snapshot_after_num
+
+   ngrid_var = 0
+
+   call snapshot_addfld( ngrid_var, grid_snapshot,  cam_snapshot_before_num, cam_snapshot_after_num, &
+     'grid%lat_rad',    'lat_rad',          'radians',         horiz_only)
+
+   call snapshot_addfld( ngrid_var, grid_snapshot,  cam_snapshot_before_num, cam_snapshot_after_num, &
+     'grid%lon_rad',    'lon_rad',          'radians',         horiz_only)
+
+end subroutine cam_grid_snapshot_init
+
 subroutine cam_cnst_snapshot_init(cam_snapshot_before_num, cam_snapshot_after_num)
 
 !--------------------------------------------------------
@@ -382,30 +408,6 @@ subroutine cam_ptend_snapshot_init(cam_snapshot_after_num)
            'momentum tendency snapshot')
       call add_default('ptend_v', cam_snapshot_after_num, ' ')
 
-      call addfld('ptend_hflux_srf', horiz_only, 'I', 'W m-2',       &
-           'net zonal stress at surface snapshot')
-      call add_default('ptend_hflux_srf', cam_snapshot_after_num, ' ')
-
-      call addfld('ptend_hflux_top', horiz_only, 'I', 'W m-2',       &
-           'net zonal stress at top of model snapshot')
-      call add_default('ptend_hflux_top', cam_snapshot_after_num, ' ')
-
-      call addfld('ptend_taux_srf', horiz_only, 'I', 'Pa',           &
-           'net meridional stress at surface snapshot')
-      call add_default('ptend_taux_srf', cam_snapshot_after_num, ' ')
-
-      call addfld('ptend_taux_top', horiz_only, 'I', 'Pa',           &
-           'net zonal stress at top of model snapshot')
-      call add_default('ptend_taux_top', cam_snapshot_after_num, ' ')
-
-      call addfld('ptend_tauy_srf', horiz_only, 'I', 'Pa',           &
-           'net meridional stress at surface snapshot')
-      call add_default('ptend_tauy_srf', cam_snapshot_after_num, ' ')
-
-      call addfld('ptend_tauy_top', horiz_only, 'I', 'Pa',           &
-           'net meridional stress at top of model snapshot')
-      call add_default('ptend_tauy_top', cam_snapshot_after_num, ' ')
-
       do mcnst = 1, pcnst
          fname = 'ptend_'//trim(cnst_name(mcnst))
          lname = 'tendency of '//trim(cnst_longname(mcnst))
@@ -441,6 +443,7 @@ subroutine cam_in_snapshot_init(cam_snapshot_before_num, cam_snapshot_after_num,
 
    ! for constituent loop.
    integer :: mcnst
+   integer :: ibin
    character(len=64)  :: fname
    character(len=128) :: lname
 
@@ -529,9 +532,16 @@ subroutine cam_in_snapshot_init(cam_snapshot_before_num, cam_snapshot_after_num,
     call snapshot_addfld( ncam_in_var, cam_in_snapshot,  cam_snapshot_before_num, cam_snapshot_after_num, &
       'cam_in%ram1',            'cam_in_ram1',              'unset',          horiz_only)
 
-    if (associated (cam_in%dstflx)) &
-    call snapshot_addfld( ncam_in_var, cam_in_snapshot,  cam_snapshot_before_num, cam_snapshot_after_num, &
-      'cam_in%dstflx',          'cam_in_dstflx',            'unset',          horiz_only)
+   ! cam_in%dstflx is sized (pcols, bins); a single horiz_only snapshot variable would
+   ! only capture the first bin, so it is split into a series of snapshot variables
+   ! cam_in_dstflx_bin(N), mirroring the per-constituent handling of cam_in%cflx.
+    if (associated (cam_in%dstflx)) then
+       do ibin = 1, size(cam_in%dstflx, 2)
+          write(fname, '(a,i0)') 'cam_in_dstflx_bin', ibin
+          call snapshot_addfld( ncam_in_var, cam_in_snapshot,  cam_snapshot_before_num, cam_snapshot_after_num, &
+                                trim(fname), trim(fname), 'kg m-2 s-1', horiz_only)
+       end do
+    end if
 
 end subroutine cam_in_snapshot_init
 
@@ -640,14 +650,18 @@ subroutine cam_pbuf_snapshot_init(cam_snapshot_before_num, cam_snapshot_after_nu
 !--------------------------------------------------------
 
    use physics_buffer, only: pbuf_get_dim_strings
+   use constituents,   only: cnst_name
 
    integer,                   intent(in) :: cam_snapshot_before_num, cam_snapshot_after_num
    type(physics_buffer_desc), intent(in) :: pbuf(:)
 
    integer :: i, j, npbuf
+   integer :: ipbuf, mcnst
    type(pbuf_info_type) :: pbuf_info(size(pbuf))
    character(len=40) :: const_cname(ncnst_var)
    character(len=40) :: dim_strings(size(pbuf),6) ! Hardwired 6 potential dimensions in pbuf
+   character(len=64) :: fname, sname
+   character(len=100) :: fracis_dim_string(6) ! per-constituent FRACIS slices are (pcols,pver)
 
    npbuf = size(pbuf(:))
 
@@ -674,15 +688,32 @@ subroutine cam_pbuf_snapshot_init(cam_snapshot_before_num, cam_snapshot_after_nu
       end if
    end do
 
+   ! The per-constituent FRACIS slices are (pcols,pver), i.e. a single 'lev' dimension.
+   fracis_dim_string(:) = ''
+   fracis_dim_string(1) = 'lev'
+
    !--------------------------------------------------------
    ! Now that all of the information for the pbufs is stored, call the addfld
    !--------------------------------------------------------
-   npbuf_var = 0 ! Updated inside snapshot_addfld
+   npbuf_var = 0 ! Updated inside snapshot_addfld_nd
 
-   do while (npbuf_var < npbuf)
-      call snapshot_addfld_nd( npbuf_var, pbuf_snapshot,  cam_snapshot_before_num, cam_snapshot_after_num, &
-        pbuf_info(npbuf_var+1)%name,   pbuf_info(npbuf_var+1)%standard_name,   pbuf_info(npbuf_var+1)%units,&
-        pbuf_info(npbuf_var+1)%dim_string)
+   do ipbuf = 1, npbuf
+      if (trim(pbuf_info(ipbuf)%name) == 'FRACIS') then
+         ! FRACIS is dimensioned (pcols,pver,pcnst).  Because the constituent indices in the
+         ! model reading the snapshot may not match those in the model writing it, FRACIS is
+         ! split into a series of per-constituent fields pbuf_FRACIS_(constituent name),
+         ! mirroring the handling of cam_in%cflx.
+         do mcnst = 1, pcnst
+            fname = 'FRACIS_'//trim(cnst_name(mcnst))
+            sname = 'pbuf_FRACIS_'//trim(cnst_name(mcnst))
+            call snapshot_addfld_nd( npbuf_var, pbuf_snapshot,  cam_snapshot_before_num, cam_snapshot_after_num, &
+              fname, sname, pbuf_info(ipbuf)%units, fracis_dim_string)
+         end do
+      else
+         call snapshot_addfld_nd( npbuf_var, pbuf_snapshot,  cam_snapshot_before_num, cam_snapshot_after_num, &
+           pbuf_info(ipbuf)%name,   pbuf_info(ipbuf)%standard_name,   pbuf_info(ipbuf)%units,&
+           pbuf_info(ipbuf)%dim_string)
+      end if
    end do
 
 end subroutine cam_pbuf_snapshot_init
@@ -757,6 +788,41 @@ subroutine snapshot_addfld(nddt_var, ddt_snapshot, cam_snapshot_before_num, cam_
 
 
 end subroutine snapshot_addfld
+
+subroutine grid_snapshot_all_outfld(lchnk, file_num)
+
+   use phys_grid, only: get_rlat_all_p, get_rlon_all_p
+
+   integer, intent(in) :: lchnk
+   integer, intent(in) :: file_num
+
+   real(r8) :: rcoord(pcols)
+   integer  :: i
+
+   do i=1, ngrid_var
+
+      ! Turn on the writing for only the requested tape (file_num)
+      call cam_history_snapshot_activate(trim(grid_snapshot(i)%standard_name), file_num)
+
+      ! Select the coordinate which is being written
+      select case(grid_snapshot(i)%ddt_string)
+
+      case ('grid%lat_rad')
+         call get_rlat_all_p(lchnk, pcols, rcoord)
+
+      case ('grid%lon_rad')
+         call get_rlon_all_p(lchnk, pcols, rcoord)
+
+      case default
+         call endrun('ERROR in grid_snapshot_all_outfld: no case for '//trim(grid_snapshot(i)%ddt_string))
+
+      end select
+
+      call outfld(grid_snapshot(i)%standard_name, rcoord, pcols, lchnk)
+
+   end do
+
+end subroutine grid_snapshot_all_outfld
 
 subroutine state_snapshot_all_outfld(lchnk, file_num, state)
 
@@ -899,26 +965,14 @@ subroutine cam_snapshot_ptend_outfld(ptend, lchnk)
 
    if (ptend%ls) then
       call outfld('ptend_s', ptend%s, pcols, lchnk)
-
-      call outfld('ptend_hflux_srf', ptend%hflux_srf, pcols, lchnk)
-
-      call outfld('ptend_hflux_top', ptend%hflux_top, pcols, lchnk)
    end if
 
    if (ptend%lu) then
       call outfld('ptend_u', ptend%u, pcols, lchnk)
-
-      call outfld('ptend_taux_srf', ptend%taux_srf, pcols, lchnk)
-
-      call outfld('ptend_taux_top', ptend%taux_top, pcols, lchnk)
    end if
 
    if (ptend%lv) then
       call outfld('ptend_v', ptend%v, pcols, lchnk)
-
-      call outfld('ptend_tauy_srf', ptend%tauy_srf, pcols, lchnk)
-
-      call outfld('ptend_tauy_top', ptend%tauy_top, pcols, lchnk)
    end if
 
    do mcnst = 1, pcnst
@@ -1013,6 +1067,7 @@ subroutine cam_in_snapshot_all_outfld(lchnk, file_num, cam_in)
 
    integer :: i
    integer :: mcnst
+   integer :: ibin
    character(len=64) :: fname
 
    do i=1, ncam_in_var
@@ -1073,13 +1128,12 @@ subroutine cam_in_snapshot_all_outfld(lchnk, file_num, cam_in)
       case ('cam_in%ram1')
          if (associated (cam_in%ram1)) &
          call outfld(cam_in_snapshot(i)%standard_name, cam_in%ram1, pcols, lchnk)
-      case ('cam_in%dstflx')
-         if (associated (cam_in%dstflx)) &
-         call outfld(cam_in_snapshot(i)%standard_name, cam_in%dstflx, pcols, lchnk)
 
       case default
          if (cam_in_snapshot(i)%ddt_string(1:12) == 'cam_in_cflx_') then
             ! This case is handled below in a loop (not looked up here as it would be i*pcnst iterations)
+         else if (cam_in_snapshot(i)%ddt_string(1:17) == 'cam_in_dstflx_bin') then
+            ! This case is handled below in a loop over dust bins
          else
             call endrun('ERROR in cam_in_snapshot_all_outfld: no match found for '//trim(cam_in_snapshot(i)%ddt_string))
          endif
@@ -1098,6 +1152,17 @@ subroutine cam_in_snapshot_all_outfld(lchnk, file_num, cam_in)
       call outfld(fname, cam_in%cflx(:,mcnst), pcols, lchnk)
       call cam_history_snapshot_deactivate(trim(fname))
    end do
+
+   ! Handle cam_in%dstflx bin loop
+   if (associated (cam_in%dstflx)) then
+      do ibin = 1, size(cam_in%dstflx, 2)
+         write(fname, '(a,i0)') 'cam_in_dstflx_bin', ibin
+
+         call cam_history_snapshot_activate(trim(fname), file_num)
+         call outfld(trim(fname), cam_in%dstflx(:,ibin), pcols, lchnk)
+         call cam_history_snapshot_deactivate(trim(fname))
+      end do
+   end if
 
 end subroutine cam_in_snapshot_all_outfld
 
@@ -1210,12 +1275,15 @@ end subroutine cam_out_snapshot_all_outfld
 
 subroutine cam_pbuf_snapshot_all_outfld(lchnk, file_num, pbuf)
    use physics_buffer, only: pbuf_is_used
+   use constituents,   only: cnst_name
 
    integer,                   intent(in) :: lchnk
    integer,                            intent(in) :: file_num
    type(physics_buffer_desc), pointer, intent(in) :: pbuf(:)
 
    integer :: i, pbuf_idx, ndims
+   integer :: mcnst, ierr
+   character(len=64) :: fname
    real(r8), pointer, dimension(:,:)           :: tmpptr2d
    real(r8), pointer, dimension(:,:,:)         :: tmpptr3d
    real(r8), pointer, dimension(:,:,:,:)       :: tmpptr4d
@@ -1226,6 +1294,9 @@ subroutine cam_pbuf_snapshot_all_outfld(lchnk, file_num, pbuf)
 
 
    do i=1, npbuf_var
+
+      ! The constituent-split FRACIS fields are written in a dedicated loop below.
+      if (pbuf_snapshot(i)%ddt_string(1:7) == 'FRACIS_') cycle
 
       pbuf_idx= pbuf_get_index(pbuf_snapshot(i)%ddt_string)
 
@@ -1242,7 +1313,7 @@ subroutine cam_pbuf_snapshot_all_outfld(lchnk, file_num, pbuf)
              trim(pbuf_snapshot(i)%ddt_string) == 'ZM_MAXG' .or. &
              trim(pbuf_snapshot(i)%ddt_string) == 'ZM_IDEEP' .or. &
              trim(pbuf_snapshot(i)%ddt_string) == 'NMXRGN' .or. &
-             trim(pbuf_snapshot(i)%ddt_string) == 'ACNUNM') then
+             trim(pbuf_snapshot(i)%ddt_string) == 'ACNUM') then
             call pbuf_get_field(pbuf, pbuf_idx, tmpptr2d_int)
             ! copy into real
             allocate(tmpptr2d(size(tmpptr2d_int, 1), size(tmpptr2d_int, 2)))
@@ -1265,7 +1336,7 @@ subroutine cam_pbuf_snapshot_all_outfld(lchnk, file_num, pbuf)
               call outfld(pbuf_snapshot(i)%standard_name, tmpptr3d, pcols, lchnk)
 
            case (3)
-              call pbuf_get_field(pbuf, pbuf_idx, tmpptr3d)
+              call pbuf_get_field(pbuf, pbuf_idx, tmpptr4d)
               call outfld(pbuf_snapshot(i)%standard_name, tmpptr4d, pcols, lchnk)
 
            case (4)
@@ -1282,6 +1353,22 @@ subroutine cam_pbuf_snapshot_all_outfld(lchnk, file_num, pbuf)
       end if
 
    end do
+
+   ! Handle the constituent-split FRACIS field.  FRACIS is (pcols,pver,pcnst); it is written
+   ! as per-constituent fields pbuf_FRACIS_(constituent name) so the constituent indices need
+   ! not match between the writing and reading models (mirrors cam_in%cflx handling).
+   pbuf_idx = pbuf_get_index('FRACIS', errcode=ierr)
+   if (pbuf_idx > 0) then
+      if (pbuf_is_used(pbuf(pbuf_idx))) then
+         call pbuf_get_field(pbuf, pbuf_idx, tmpptr3d)
+         do mcnst = 1, pcnst
+            fname = 'pbuf_FRACIS_'//trim(cnst_name(mcnst))
+            call cam_history_snapshot_activate(trim(fname), file_num)
+            call outfld(fname, tmpptr3d(:,:,mcnst), pcols, lchnk)
+            call cam_history_snapshot_deactivate(trim(fname))
+         end do
+      end if
+   end if
 
 end subroutine cam_pbuf_snapshot_all_outfld
 

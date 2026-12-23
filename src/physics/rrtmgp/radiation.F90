@@ -13,7 +13,7 @@ use ref_pres,            only: pref_edge
 use physics_types,       only: physics_state, physics_ptend
 use phys_control,        only: phys_getopts
 use physics_buffer,      only: physics_buffer_desc, pbuf_add_field, dtype_r8, pbuf_get_index, &
-                               pbuf_set_field, pbuf_get_field, pbuf_old_tim_idx
+                               pbuf_set_field, pbuf_get_field
 use camsrfexch,          only: cam_out_t, cam_in_t
 use physconst,           only: cappa, cpair, gravit, stebol
 
@@ -23,7 +23,7 @@ use time_manager,        only: get_nstep, is_first_step, is_first_restart_step, 
 use radiative_aerosol_definitions, only: N_DIAG, active_calls
 use rad_constituents,    only: rad_cnst_out
 !REMOVECAM
-use aerosol_mmr_cam, only: rad_aer_diag_out
+use aerosol_mmr_host, only: rad_aer_diag_out
 !REMOVECAM_END
 
 use radconstants,        only: nradgas, gasnamelength, nswbands, nlwbands, &
@@ -152,13 +152,6 @@ logical :: spectralflux     = .false. ! calculate fluxes (up and down) per band.
 logical :: graupel_in_rad   = .false. ! graupel in radiation code
 logical :: use_rad_uniform_angle = .false. ! if true, use the namelist rad_uniform_angle for the coszrs calculation
 
-! Gathered indices of day and night columns
-integer :: nday           ! Number of daylight columns
-integer :: nnite          ! Number of night columns
-integer :: idxday(pcols)   ! chunk indices of daylight columns
-integer :: idxnite(pcols) ! chunk indices of night columns
-real(r8) :: coszrs(pcols)   ! Cosine solar zenith angle
-real(r8) :: eccf            ! Earth orbit eccentricity factor
 
 integer :: band2gpt_sw(2,nswbands)
 
@@ -180,6 +173,8 @@ integer :: cldfgrau_idx = 0
 integer :: dei_idx
 integer :: mu_idx
 integer :: lambda_idx
+integer :: rel_idx
+integer :: rei_idx
 integer :: iciwp_idx
 integer :: iclwp_idx
 integer :: des_idx
@@ -229,6 +224,9 @@ real(kind=r8) :: tiny
 integer :: idx_sw_diag
 integer :: idx_nir_diag
 integer :: idx_uv_diag
+integer :: idx_sw_diag_dataset
+integer :: idx_nir_diag_dataset
+integer :: idx_uv_diag_dataset
 integer :: idx_sw_cloudsim
 integer :: idx_lw_diag
 integer :: idx_lw_cloudsim
@@ -423,7 +421,8 @@ subroutine radiation_register
                    is_first_step(), use_rad_dt_cosz, dtime_r8, get_nstep(), iradsw, dt_avg, irad_always,     &
                    is_first_restart_step(), p_top_for_equil_rad, nradgas, gasnamelength, get_curr_calday(),  &
                    ktopcam, ktoprad, nlaycam, sw_low_bounds, sw_high_bounds, idx_sw_diag, idx_nir_diag,      &
-                   idx_uv_diag, idx_sw_cloudsim, idx_lw_diag, idx_lw_cloudsim, nswgpts, nlwgpts, changeseed, &
+                   idx_uv_diag, idx_sw_diag_dataset, idx_nir_diag_dataset, idx_uv_diag_dataset,              &
+                   idx_sw_cloudsim, idx_lw_diag, idx_lw_cloudsim, nswgpts, nlwgpts, changeseed,              &
                    nlay, nlayp, nextsw_cday, band2gpt_sw, irad_always_modified, errmsg, errflg)
    if (errflg /= 0) then
       call endrun(sub//': '//errmsg)
@@ -492,8 +491,13 @@ subroutine radiation_init(pbuf2d)
    ! Lookup pbuf flds for TUV-x aerosol optics
    call rrtmgp_inputs_cam_init()
 
-   ! Set radconstants module-level index variables that we're setting in CCPP-ized scheme now
-   call radconstants_init(idx_sw_diag, idx_nir_diag, idx_uv_diag, idx_lw_diag)
+   ! Set radconstants module-level band indices from the CCPP scheme.
+   ! Use optics-dataset (RRTMG) order for SW indices since optics arrays stay in
+   ! dataset order until rrtmgp_set_aer_sw. LW order is unchanged.
+   call radconstants_init(idx_sw_diag_dataset, &
+                          idx_nir_diag_dataset, &
+                          idx_uv_diag_dataset, &
+                          idx_lw_diag)
 
    call rrtmgp_sw_solar_var_setup_init(nswbands, do_spctrl_scaling, has_spectrum, errmsg, errflg)
    if (errflg /= 0) then
@@ -882,7 +886,12 @@ subroutine radiation_tend( &
    real(r8) :: clon(pcols)     ! current longitudes(radians)
    real(r8) :: coszrs(pcols)   ! Cosine solar zenith angle
 
-   integer :: itim_old
+   ! Gathered indices of day and night columns.  These are per-chunk and must be local to the function
+   integer  :: nday            ! Number of daylight columns
+   integer  :: nnite           ! Number of night columns
+   integer  :: idxday(pcols)   ! chunk indices of daylight columns
+   integer  :: idxnite(pcols)  ! chunk indices of night columns
+
    integer :: nextsw_nstep
    integer :: offset
    real(r8) :: next_cday
@@ -916,6 +925,8 @@ subroutine radiation_tend( &
    real(r8), pointer :: dei(:,:)
    real(r8), pointer :: mu(:,:)
    real(r8), pointer :: lambda(:,:)
+   real(r8), pointer :: rel(:,:)
+   real(r8), pointer :: rei(:,:)
    real(r8), pointer :: iciwp(:,:)
    real(r8), pointer :: iclwp(:,:)
    real(r8), pointer :: des(:,:)
@@ -1089,17 +1100,16 @@ subroutine radiation_tend( &
    end if
 
    ! Associate pointers to physics buffer fields
-   itim_old = pbuf_old_tim_idx()
    nullify(cldfsnow)
    if (cldfsnow_idx > 0) then
-      call pbuf_get_field(pbuf, cldfsnow_idx, cldfsnow, start=(/1,1,itim_old/), kount=(/pcols,pver,1/) )
+      call pbuf_get_field(pbuf, cldfsnow_idx, cldfsnow )
    end if
    nullify(cldfgrau)
    if (cldfgrau_idx > 0 .and. graupel_in_rad) then
-      call pbuf_get_field(pbuf, cldfgrau_idx, cldfgrau, start=(/1,1,itim_old/), kount=(/pcols,pver,1/) )
+      call pbuf_get_field(pbuf, cldfgrau_idx, cldfgrau )
    endif
 
-   call pbuf_get_field(pbuf, cld_idx, cld, start=(/1,1,itim_old/), kount=(/pcols,pver,1/) )
+   call pbuf_get_field(pbuf, cld_idx, cld )
 
    call pbuf_get_field(pbuf, qrs_idx, qrs)
    call pbuf_get_field(pbuf, qrl_idx, qrl)
@@ -1165,6 +1175,8 @@ subroutine radiation_tend( &
       dei_idx = pbuf_get_index('DEI')
       mu_idx  = pbuf_get_index('MU')
       lambda_idx = pbuf_get_index('LAMBDAC')
+      rel_idx = pbuf_get_index('REL')
+      rei_idx = pbuf_get_index('REI')
       des_idx    = pbuf_get_index('DES')
       icswp_idx  = pbuf_get_index('ICSWP')
       ! Below fields are optional
@@ -1174,6 +1186,8 @@ subroutine radiation_tend( &
       degrau_idx    = pbuf_get_index('DEGRAU',errcode=err)   ! Available when using MG3
       call pbuf_get_field(pbuf, lambda_idx,  lambda)
       call pbuf_get_field(pbuf, mu_idx,      mu)
+      call pbuf_get_field(pbuf, rel_idx,     rel)
+      call pbuf_get_field(pbuf, rei_idx,     rei)
       call pbuf_get_field(pbuf, iclwp_idx,   iclwp)
       call pbuf_get_field(pbuf, iciwp_idx, iciwp)
       call pbuf_get_field(pbuf, dei_idx,   dei)
@@ -1225,7 +1239,8 @@ subroutine radiation_tend( &
 
          ! Set cloud optical properties in cloud_sw object.
          call rrtmgp_sw_cloud_optics_run(dosw, ncol, pver, ktopcam, ktoprad, nswgpts, nday, idxday,         &
-             fillvalue, nswbands, iulog, mu(:ncol,:), lambda(:ncol,:), nnite, idxnite, cld, cldfsnow_in,    &
+             fillvalue, nswbands, iulog, mu(:ncol,:), lambda(:ncol,:), rel(:ncol,:), rei(:ncol,:),          &
+             nnite, idxnite, cld, cldfsnow_in,                                                              &
              cldfgrau_in, cldfprime(:ncol,:), degrau_in, dei(:ncol,:), des(:ncol,:), iclwp(:ncol,:),        &
              iciwp(:ncol,:), icswp(:ncol,:), icgrauwp_in, tiny, idx_sw_diag, do_graupel, do_snow,     &
              kdist_sw, cld_tau(:,:ncol,:), grau_tau(:,:ncol,:), snow_tau(:,:ncol,:), c_cld_tau(:,:ncol,:),  &
@@ -1338,7 +1353,7 @@ subroutine radiation_tend( &
 
          ! Set cloud optical properties in cloud_lw object.
          call rrtmgp_lw_cloud_optics_run(dolw, ncol, nlay, cld(:ncol,:), cldfsnow_in,     &
-             cldfgrau_in, cldfprime(:ncol,:), kdist_lw, lambda(:ncol,:), mu(:ncol,:),    &
+             cldfgrau_in, cldfprime(:ncol,:), kdist_lw, lambda(:ncol,:), mu(:ncol,:), rei(:ncol,:), &
              iclwp(:ncol,:), iciwp(:ncol,:), tiny, dei(:ncol,:), icswp(:ncol,:), des(:ncol,:),     &
              icgrauwp_in, degrau_in, nlwbands, do_snow, do_graupel, pver, ktopcam,     &
              cloud_lw, cld_lw_abs, snow_lw_abs, grau_lw_abs, c_cld_lw_abs, errmsg, errflg)

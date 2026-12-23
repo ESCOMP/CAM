@@ -108,16 +108,18 @@
 <ncdata hgrid="1.9x2.5" nlev="30" chem="trop_mozart" ic_ymd="19900101" >atm/cam/inic/fv/cami-chem_1990-01-01_1.9x2.5_L30_c080215.nc</ncdata>
 <ncdata hgrid="1.9x2.5" nlev="32"                  >atm/cam/inic/fv/cami-mam3_0000-01-01_1.9x2.5_L32_c150407.nc</ncdata>
 <ncdata hgrid="1.9x2.5" nlev="32" aquaplanet="1"   >atm/cam/inic/fv/aqua_0006-01-01_1.9x2.5_L32_c161020.nc</ncdata>
-<ncdata hgrid="1.9x2.5" nlev="32" carma="trop_strat_soa5" aquaplanet="1">atm/cam/inic/fv/QPCARMATS_f19_carmats4038_spinup01_0002-01-01_c241029.nc</ncdata>
+<ncdata hgrid="1.9x2.5" nlev="32" aquaplanet="1" chem="trop_strat_mam5_t1s1">atm/cam/inic/fv/aqua_0002-01-01_1.9x2.5_L32_c260906.nc</ncdata>
+<ncdata hgrid="1.9x2.5" nlev="32" carma="trop_strat_soa5"               >atm/cam/inic/fv/FCARMAnudged_f19_carmats3128_spinup01.cam.i.1991-01-01_c241023.nc</ncdata>
+<ncdata hgrid="1.9x2.5" nlev="32" carma="trop_strat_soa5" aquaplanet="1">atm/cam/inic/fv/QPCARMATS_f19_carma_fixes_spinup01_0002-01-01_c261116.nc</ncdata>
 <ncdata hgrid="1.9x2.5" nlev="66"                  >atm/waccm/ic/cami_2000-07-01_1.9x2.5_L66_c040928.nc</ncdata>
 <ncdata hgrid="1.9x2.5" nlev="66" chem="waccm_ma_sulfur" >atm/waccm/ic/f40.2deg.wcm.carma.sulf.L66.cam2.i.2010-01-01.nc</ncdata>
+<ncdata hgrid="1.9x2.5" nlev="70" carma="trop_strat_soa1">atm/cam/inic/fv/FWmaCARMAHIST.f19_f19_mg17.carma_fixes_cesm3.1980_1985.001.cam.i.1980-01-01_c261215.nc</ncdata>
+<ncdata hgrid="1.9x2.5" nlev="70" carma="trop_strat_soa1" aquaplanet="1">atm/waccm/ic/QPCARMAWM_f19_carma_fixes_spinup01_0002-01-01_c261116.nc</ncdata>
 <ncdata hgrid="1.9x2.5" nlev="70" ic_ymd="18500101" >atm/waccm/ic/b1850.waccm-mam3_1.9x2.5_L70.cam2.i.0156-01-01.c120523.nc</ncdata>
 <ncdata hgrid="1.9x2.5" nlev="70" ic_ymd="20000101" >atm/waccm/ic/f2000.waccm-mam3_1.9x2.5_L70.cam2.i.0017-01-01.c120410.nc</ncdata>
 <ncdata hgrid="1.9x2.5" nlev="70" aquaplanet="1" ic_ymd="20000101" >atm/waccm/ic/aqua.cam6.waccmsc_1.9x2.5_L70.2000-01-01.c170123.nc</ncdata>
 <ncdata hgrid="1.9x2.5" nlev="70" chem="waccm_tsmlt_mam4" aquaplanet="1" ic_ymd="20000101">atm/waccm/ic/aqua.waccm_tsmlt_1.9x2.5_L70_c170814.nc</ncdata>
 <ncdata hgrid="1.9x2.5" nlev="70" chem="waccm_ma_mam4" aquaplanet="1" ic_ymd="20000101" >atm/waccm/ic/aqua.waccm_tsmlt_1.9x2.5_L70_c170814.nc</ncdata>
-<ncdata hgrid="1.9x2.5" nlev="70" carma="trop_strat_soa1" ic_ymd="19800101">atm/waccm/ic/FWmaCARMAHIST_f19_carmats038_spinupl03.cam.i.1980-01-01_c241025.nc</ncdata>
-<ncdata hgrid="1.9x2.5" nlev="70" carma="trop_strat_soa1" aquaplanet="1" ic_ymd="101">atm/cam/inic/fv/aqua_carma_waccm_0002-01-01_1.9x2.5_L70_c220809.nc</ncdata>
 <ncdata hgrid="1.9x2.5" nlev="81" waccmx="1"        >atm/waccm/ic/WAX3548T08CO_2003top_f2000.waccm_0017bottom_L81_c110906.nc</ncdata>
 <ncdata hgrid="1.9x2.5" nlev="103"                  >atm/waccm/ic/cami_2000-05-01_1.9x2.5_L103_c040928.nc</ncdata>
 <ncdata hgrid="1.9x2.5" nlev="126" waccmx="1"       >atm/waccm/ic/f.c54137.FX2000climo.f19_f19.ZGTest.001.cam.i.0002-01-01-00000_c170817.nc</ncdata>
@@ -136,6 +138,7 @@
 <ncdata hgrid="0.9x1.25" nlev="32" chem="trop_strat_mam4_ts2">atm/cam/inic/fv/f.e22.FC2010climo.f09_f09_mg17.cam6_2_022.001.cam.i.0016-01-01-00000_c200610.nc</ncdata>
 <ncdata hgrid="0.9x1.25" nlev="32" chem="trop_strat_mam5_t1s1">atm/cam/inic/fv/f.e22.FC2010climo.f09_f09_mg17.cam6_2_022.001.cam.i.0016-01-01-00000_c200610.nc</ncdata>
 <ncdata hgrid="0.9x1.25" nlev="32" chem="trop_strat_mam5_t2s1">atm/cam/inic/fv/f.e22.FC2010climo.f09_f09_mg17.cam6_2_022.001.cam.i.0016-01-01-00000_c200610.nc</ncdata>
+<ncdata hgrid="0.9x1.25" nlev="32" carma="trop_strat_soa5">atm/cam/inic/fv/FCARMAnudged_f09.carma_fixes_cesm3.2015_2018.001.cam.i.2016-01-01_c261215.nc</ncdata>
 <ncdata hgrid="0.9x1.25" nlev="66"                 >atm/waccm/ic/cami_2000-02-01_0.9x1.25_L66_c040928.nc</ncdata>
 <ncdata hgrid="0.9x1.25" nlev="70"                 >atm/waccm/ic/FWT2000_f09_spinup01.cam.i.0001-01-02-00000_c160315.nc</ncdata>
 <ncdata hgrid="0.9x1.25" nlev="70" carma="trop_strat_soa1">atm/waccm/ic/FWmaCARMAHIST_f09_spinup01.cam.i.1980-01-01-00000_c220128.nc</ncdata>
@@ -188,12 +191,18 @@
 <ncdata hgrid="ne16np4"  nlev="130" waccmx="1"     >atm/waccm/ic/FX2000_ne16pg3_spinup01.cam.i.0002-01-01_c251215.nc</ncdata>
 <ncdata hgrid="ne16np4"  nlev="58"                 >atm/cam/inic/se/FHISTC_LTso_ne16pg3_ne16pg3_mg17.i.c260220.nc</ncdata>
 <ncdata hgrid="ne16np4"  nlev="93"                 >atm/cam/inic/se/FHISTC_MTso_ne16pg3_ne16pg3_mg17.i.c260220.nc</ncdata>
+<ncdata hgrid="ne3np4"   nlev="135" waccm_phys="1" >atm/waccm/ic/FHISTC_WAt1ma_ne3pg3_spinup01.cam.i.1980-01-01_c261018.nc</ncdata>
+<ncdata hgrid="ne16np4"  nlev="135" waccm_phys="1" >atm/waccm/ic/f.e30.FHISTC_WAt1ma.ne16pg3_mg17_L135_cam6_4_cam6_4_201_beres0.15.cam.i.1980-01-01_c260909.nc</ncdata>
+<ncdata hgrid="ne30np4"  nlev="135" waccm_phys="1" >atm/waccm/ic/f.e30.FHISTC_WAt1ma.ne30pg3_mg17_L135_cam6_4_201_beres0.15.cam.i.1980-01-01_c261017.nc</ncdata>
+<ncdata hgrid="ne16np4"  nlev="189" waccmx="1"     >atm/waccm/ic/FHISTC_WXma_ne16pg3_watervapor_spinup02.cam.i.1980-01-01_c261015.nc</ncdata>
+<ncdata hgrid="ne30np4"  nlev="189" waccmx="1"     >atm/waccm/ic/FHISTC_WXma_ne30pg3_watervapor_spinup02.cam.i.1980-01-01_c261015.nc</ncdata>
 
 <ncdata hgrid="ne30np4"  nlev="26"                 >atm/cam/inic/se/ape_topo_cam4_ne30np4_L26_c171020.nc</ncdata>
 <ncdata hgrid="ne30np4"  nlev="26"  aquaplanet="1" >atm/cam/inic/se/ape_cam4_ne30np4_L26_c170417.nc</ncdata>
 <ncdata hgrid="ne30np4"  nlev="30"                 >atm/cam/inic/se/ape_topo_cam4_ne30np4_L30_c171020.nc</ncdata>
 <ncdata hgrid="ne30np4"  nlev="30"  aquaplanet="1" >atm/cam/inic/se/ape_cam5_ne30np4_L30_c170417.nc</ncdata>
 <ncdata hgrid="ne30np4"  nlev="32"                 >atm/cam/inic/se/F2000climo_ne30pg3_mg17_01-01-00000_c200424.nc</ncdata>
+<ncdata hgrid="ne30np4"  nlev="32" carma="trop_strat_soa5">atm/cam/inic/se/FCARMAHIST_ne30pg3_carma_fixes_spinup01_1980-01-01_c261117.nc</ncdata>
 <ncdata hgrid="ne30np4"  nlev="32"  aquaplanet="1" >atm/cam/inic/se/ape_cam6_ne30np4_L32_c170509.nc</ncdata>
 <ncdata hgrid="ne30np4"  nlev="32" chem="trop_strat_mam4_vbs">atm/cam/inic/se/f.e22.FC2010climo.ne30_ne30_mg17.cam6_2_032.001.cam.i.0006-01-01-00000_c200623.nc</ncdata>
 <ncdata hgrid="ne30np4"  nlev="32" chem="trop_strat_mam4_vbs" npg="3">atm/cam/inic/se/f.e22.FC2010climo.ne30pg3_ne30pg3_mg17.cam6_2_032.001.cam.i.0007-01-01-00000_c200623.nc</ncdata>
@@ -335,7 +344,7 @@
 <bnd_topo hgrid="ne16np4"  npg="3">atm/cam/topo/se/ne16pg3_gmted2010_modis_bedmachine_nc3000_Laplace0200_noleak_greenlndantarcsgh30fac2.50_20250825.nc</bnd_topo>
 <bnd_topo hgrid="ne30np4"  npg="3">atm/cam/topo/se/ne30pg3_gmted2010_modis_bedmachine_nc3000_Laplace0100_noleak_greenlndantarcsgh30fac2.50_20250828.nc</bnd_topo>
 <bnd_topo hgrid="ne60np4"  npg="3">atm/cam/topo/se/ne60pg3_nc3000_Co030_Fi001_PF_nullRR_Nsw021_20171012.nc</bnd_topo>
-<bnd_topo hgrid="ne120np4" npg="3">atm/cam/topo/se/ne120pg3_nc3000_Co015_Fi001_PF_nullRR_Nsw010_20171014.nc</bnd_topo>
+<bnd_topo hgrid="ne120np4" npg="3">atm/cam/topo/se/ne120pg3_gmted2010_modis_bedmachine_nc3000_Laplace0025_noleak_20250904.nc</bnd_topo>
 <bnd_topo hgrid="ne240np4" npg="3">atm/cam/topo/se/ne240pg3_nc3000_Co008_Fi001_PF_nullRR_Nsw005_20171015.nc</bnd_topo>
 
 <bnd_topo hgrid="ne0np4CONUS.ne30x8"       >atm/cam/topo/se/ne30x8_CONUS_nc3000_Co060_Fi001_MulG_PF_RR_Nsw042_c200428.nc</bnd_topo>
@@ -611,10 +620,11 @@
 <rrtmgp_coefs_sw_file>src/physics/rrtmgp/data/rrtmgp-gas-sw-g112.nc</rrtmgp_coefs_sw_file>
 
 <!-- Top valid pressure (Pa) top for LTE radiation scheme -->
-<p_top_for_equil_rad>                  0.D0 </p_top_for_equil_rad>
-<p_top_for_equil_rad  waccmx="1" >     1.D0 </p_top_for_equil_rad>
-<p_top_for_equil_rad  waccm_phys="1" > 1.D0 </p_top_for_equil_rad>
-<p_top_for_equil_rad  rad="rrtmgp">    5.D0 </p_top_for_equil_rad>
+<p_top_for_equil_rad>                                 0.D0 </p_top_for_equil_rad>
+<p_top_for_equil_rad  waccmx="1" >                    1.D0 </p_top_for_equil_rad>
+<p_top_for_equil_rad  waccm_phys="1" >                1.D0 </p_top_for_equil_rad>
+<p_top_for_equil_rad  waccm_phys="1" model_top="mt" > 5.D0 </p_top_for_equil_rad>
+<p_top_for_equil_rad  rad="rrtmgp">                   5.D0 </p_top_for_equil_rad>
 
 <!-- Top pressure (Pa) for non-LTE/LTE merger region -->
 <p_top_for_radmrg>                     0.D0 </p_top_for_radmrg>
@@ -842,13 +852,13 @@
 
 <effgw_rdg_resid                   >1.0D0</effgw_rdg_resid>
 
-<effgw_rdg_beta                    >1.0D0</effgw_rdg_beta>
-<effgw_rdg_beta model_top="lt"     >0.75D0</effgw_rdg_beta>
-<effgw_rdg_beta model_top="mt"     >0.75D0</effgw_rdg_beta>
+<gwcli_rdg_beta                    >1.0D0</gwcli_rdg_beta>
+<gwcli_rdg_beta model_top="lt"     >0.75D0</gwcli_rdg_beta>
+<gwcli_rdg_beta model_top="mt"     >0.75D0</gwcli_rdg_beta>
 
-<effgw_rdg_beta_max                >1.0D0</effgw_rdg_beta_max>
-<effgw_rdg_beta_max model_top="lt" >0.75D0</effgw_rdg_beta_max>
-<effgw_rdg_beta_max model_top="mt" >0.75D0</effgw_rdg_beta_max>
+<gwcli_rdg_beta_max                >1.0D0</gwcli_rdg_beta_max>
+<gwcli_rdg_beta_max model_top="lt" >0.75D0</gwcli_rdg_beta_max>
+<gwcli_rdg_beta_max model_top="mt" >0.75D0</gwcli_rdg_beta_max>
 
 <!-- setting for gravity waves from shallow convection. -->
 <effgw_beres_sh>0.03D0</effgw_beres_sh>
@@ -919,8 +929,8 @@
 <gw_rdg_orostratmin                     > 0.002d0</gw_rdg_orostratmin>
 <gw_rdg_orom2min                        > 0.1d0  </gw_rdg_orom2min>
 <alpha_gw_movmtn                        > 0.01d0  </alpha_gw_movmtn>
-<effgw_movmtn_pbl                       > 1.0d0   </effgw_movmtn_pbl>
-<effgw_movmtn_pbl phys="cam7"           > 1.5d0   </effgw_movmtn_pbl>
+<gwcli_movmtn                           > 1.0d0   </gwcli_movmtn>
+<gwcli_movmtn phys="cam7"               > 1.5d0   </gwcli_movmtn>
 <movmtn_psteer                          > 65000.0d0  </movmtn_psteer>
 <movmtn_plaunch                         > 32500.0d0  </movmtn_plaunch>
 <movmtn_source                          > 1       </movmtn_source>
@@ -1066,6 +1076,11 @@
 <hoi_slh_emis_file    >atm/cam/chem/emis/EMIS_SLH/emissions_HOI_ocean_surface_PradosRoman2015_online_1750-2100_1.9x2.5_c251204.nc</hoi_slh_emis_file>
 <i2_slh_emis_file     >atm/cam/chem/emis/EMIS_SLH/emissions_I2_ocean_surface_PradosRoman2015_online_1750-2100_1.9x2.5_c251204.nc</i2_slh_emis_file>
 
+<!-- default SOAG emis -->
+<soag_an_srf_file     >atm/cam/chem/emis/CMIP6_emissions_1750_2015/emissions-cmip6_SOAGx1.5_anthro_surface_1750-2015_0.9x1.25_c20170608.nc</soag_an_srf_file>
+<soag_bg_srf_file     >atm/cam/chem/emis/CMIP6_emissions_1750_2015/emissions-cmip6_SOAGx1.5_biogenic_surface_1750-2015_0.9x1.25_c20170322.nc</soag_bg_srf_file>
+<soag_bb_srf_file     >atm/cam/chem/emis/CMIP6_emissions_1750_2015/emissions-cmip6_SOAGx1.5_bb_surface_1750-2015_0.9x1.25_c20170322.nc</soag_bb_srf_file>
+
 <!-- modal aerosol emissions -->
 <nh3_emis_file     ver="mam">atm/cam/chem/trop_mozart_aero/emis/emis_NH3_2000_c111014.nc</nh3_emis_file>
 <dms_emis_file	   ver="mam">atm/cam/chem/trop_mozart_aero/emis/aerocom_mam3_dms_surf_2000_c120315.nc</dms_emis_file>
@@ -1116,9 +1131,6 @@
 <num_a4_bb_srf_file  ver="cam6">atm/cam/chem/emis/CMIP6_emissions_1750_2015/emissions-cmip6_num_bc_a4_bb_surface_1750-2015_0.9x1.25_c20170322.nc</num_a4_bb_srf_file>
 <pom_a4_bb_srf_file  ver="cam6">atm/cam/chem/emis/CMIP6_emissions_1750_2015/emissions-cmip6_pom_a4_bb_surface_1750-2015_0.9x1.25_c20170322.nc</pom_a4_bb_srf_file>
 <num_pom_bb_srf_file ver="cam6">atm/cam/chem/emis/CMIP6_emissions_1750_2015/emissions-cmip6_num_pom_a4_bb_surface_1750-2015_0.9x1.25_c20170509.nc</num_pom_bb_srf_file>
-<soag_an_srf_file    ver="cam6">atm/cam/chem/emis/CMIP6_emissions_1750_2015/emissions-cmip6_SOAGx1.5_anthro_surface_1750-2015_0.9x1.25_c20170608.nc</soag_an_srf_file>
-<soag_bg_srf_file    ver="cam6">atm/cam/chem/emis/CMIP6_emissions_1750_2015/emissions-cmip6_SOAGx1.5_biogenic_surface_1750-2015_0.9x1.25_c20170322.nc</soag_bg_srf_file>
-<soag_bb_srf_file    ver="cam6">atm/cam/chem/emis/CMIP6_emissions_1750_2015/emissions-cmip6_SOAGx1.5_bb_surface_1750-2015_0.9x1.25_c20170322.nc</soag_bb_srf_file>
 
 <bc_a4_an_srf_file   ver="2000cam6">atm/cam/chem/emis/CMIP6_emissions_2000climo/emissions-cmip6_bc_a4_anthro_surface_2000climo_0.9x1.25_c20170608.nc</bc_a4_an_srf_file>
 <bc_a4_bb_srf_file   ver="2000cam6">atm/cam/chem/emis/CMIP6_emissions_2000climo/emissions-cmip6_bc_a4_bb_surface_2000climo_0.9x1.25_c20170322.nc</bc_a4_bb_srf_file>
@@ -1454,6 +1466,239 @@
 <num_a4_ar_ext_file   hgrid="ne30np4" npg="3" ver="cam6">atm/cam/chem/emis/historical_ne30pg3/emissions-cmip6_num_bc_a4_aircraft_vertical_1750-2015_ne30pg3_c20231112.nc</num_a4_ar_ext_file>
 <no2_ar_ext_file      hgrid="ne30np4" npg="3" ver="cam6">atm/cam/chem/emis/historical_ne30pg3/emissions-cmip6_NO2_aircraft_vertical_1750-2015_ne30pg3_c20231112.nc</no2_ar_ext_file>
 <so2_ar_ext_file      hgrid="ne30np4" npg="3" ver="cam6">atm/cam/chem/emis/historical_ne30pg3/emissions-cmip6_SO2_aircraft_vertical_1750-2015_ne30pg3_c20231112.nc</so2_ar_ext_file>
+
+<!-- CMIP7 emissions: ne30pg3 -->
+<BENZENE_an_srf_file    hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20251030/BENZENE-VOC-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18-supplemental_gn_175001-202312_c20251030.nc</BENZENE_an_srf_file>
+<BENZENE_bb_srf_file    hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-1_20251102/BENZENE_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-1_gn_175001-202312_c20251102.nc</BENZENE_bb_srf_file>
+<BIGALK_an_srf_file     hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20251030/BIGALK-VOC-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18-supplemental_gn_175001-202312_c20251030.nc</BIGALK_an_srf_file>
+<BIGALK_bb_srf_file     hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-1_20251102/BIGALK_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-1_gn_175001-202312_c20251102.nc</BIGALK_bb_srf_file>
+<BIGENE_an_srf_file     hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20251030/BIGENE-VOC-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18-supplemental_gn_175001-202312_c20251030.nc</BIGENE_an_srf_file>
+<BIGENE_bb_srf_file     hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-1_20251102/BIGENE_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-1_gn_175001-202312_c20251102.nc</BIGENE_bb_srf_file>
+<C2H2_an_srf_file       hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20251030/C2H2-VOC-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18-supplemental_gn_175001-202312_c20251030.nc</C2H2_an_srf_file>
+<C2H2_bb_srf_file       hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-1_20251102/C2H2_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-1_gn_175001-202312_c20251102.nc</C2H2_bb_srf_file>
+<C2H4_an_srf_file       hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20251030/C2H4-VOC-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18-supplemental_gn_175001-202312_c20251030.nc</C2H4_an_srf_file>
+<C2H4_bb_srf_file       hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-1_20251102/C2H4_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-1_gn_175001-202312_c20251102.nc</C2H4_bb_srf_file>
+<C2H4_ot_srf_file       hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/emissions_ssp585/emissions-cmip6-SSP_C2H4_other_surface_mol_175001-210101_0.9x1.25_c20190224.nc</C2H4_ot_srf_file>
+<C2H5OH_an_srf_file     hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20251030/C2H5OH-VOC-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18-supplemental_gn_175001-202312_c20251030.nc</C2H5OH_an_srf_file>
+<C2H5OH_bb_srf_file     hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-1_20251102/C2H5OH_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-1_gn_175001-202312_c20251102.nc</C2H5OH_bb_srf_file>
+<C2H6_an_srf_file       hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20251030/C2H6-VOC-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18-supplemental_gn_175001-202312_c20251030.nc</C2H6_an_srf_file>
+<C2H6_bb_srf_file       hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-1_20251102/C2H6_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-1_gn_175001-202312_c20251102.nc</C2H6_bb_srf_file>
+<C2H6_ot_srf_file       hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/emissions_ssp585/emissions-cmip6-SSP_C2H6_other_surface_mol_175001-210101_0.9x1.25_c20190224.nc</C2H6_ot_srf_file>
+<C3H6_an_srf_file       hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20251030/C3H6-VOC-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18-supplemental_gn_175001-202312_c20251030.nc</C3H6_an_srf_file>
+<C3H6_bb_srf_file       hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-1_20251102/C3H6_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-1_gn_175001-202312_c20251102.nc</C3H6_bb_srf_file>
+<C3H6_ot_srf_file       hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/emissions_ssp585/emissions-cmip6-SSP_C3H6_other_surface_mol_175001-210101_0.9x1.25_c20190224.nc</C3H6_ot_srf_file>
+<C3H8_an_srf_file       hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20251030/C3H8-VOC-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18-supplemental_gn_175001-202312_c20251030.nc</C3H8_an_srf_file>
+<C3H8_bb_srf_file       hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-1_20251102/C3H8_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-1_gn_175001-202312_c20251102.nc</C3H8_bb_srf_file>
+<C3H8_ot_srf_file       hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/emissions_ssp585/emissions-cmip6-SSP_C3H8_other_surface_mol_175001-210101_0.9x1.25_c20190224.nc</C3H8_ot_srf_file>
+<CH2O_an_srf_file       hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20251030/CH2O-VOC-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18-supplemental_gn_175001-202312_c20251030.nc</CH2O_an_srf_file>
+<CH2O_bb_srf_file       hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-1_20251102/CH2O_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-1_gn_175001-202312_c20251102.nc</CH2O_bb_srf_file>
+<CH3CN_an_srf_file      hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20251030/CH3CN-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20251030.nc</CH3CN_an_srf_file>
+<CH3CN_bb_srf_file      hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-1_20251102/CH3CN_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-1_gn_175001-202312_c20251102.nc</CH3CN_bb_srf_file>
+<CH3CHO_an_srf_file     hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20251030/CH3CHO-VOC-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18-supplemental_gn_175001-202312_c20251030.nc</CH3CHO_an_srf_file>
+<CH3CHO_bb_srf_file     hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-1_20251102/CH3CHO_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-1_gn_175001-202312_c20251102.nc</CH3CHO_bb_srf_file>
+<CH3COCH3_an_srf_file   hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20251030/CH3COCH3-VOC-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18-supplemental_gn_175001-202312_c20251030.nc</CH3COCH3_an_srf_file>
+<CH3COCH3_bb_srf_file   hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-1_20251102/CH3COCH3_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-1_gn_175001-202312_c20251102.nc</CH3COCH3_bb_srf_file>
+<CH3COCHO_bb_srf_file   hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-1_20251102/CH3COCHO_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-1_gn_175001-202312_c20251102.nc</CH3COCHO_bb_srf_file>
+<CH3COOH_an_srf_file    hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20251030/CH3COOH-VOC-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18-supplemental_gn_175001-202312_c20251030.nc</CH3COOH_an_srf_file>
+<CH3COOH_bb_srf_file    hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-1_20251102/CH3COOH_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-1_gn_175001-202312_c20251102.nc</CH3COOH_bb_srf_file>
+<CH3OH_an_srf_file      hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20251030/CH3OH-VOC-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18-supplemental_gn_175001-202312_c20251030.nc</CH3OH_an_srf_file>
+<CH3OH_bb_srf_file      hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-1_20251102/CH3OH_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-1_gn_175001-202312_c20251102.nc</CH3OH_bb_srf_file>
+<CO_an_srf_file         hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20251030/CO-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20251030.nc</CO_an_srf_file>
+<CO_bb_srf_file         hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-1_20251102/CO_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-1_gn_175001-202312_c20251102.nc</CO_bb_srf_file>
+<GLYALD_bb_srf_file     hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-1_20251102/GLYALD_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-1_gn_175001-202312_c20260220.nc</GLYALD_bb_srf_file>
+<HCN_an_srf_file        hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20251030/HCN-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20251030.nc</HCN_an_srf_file>
+<HCN_bb_srf_file        hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-1_20251102/HCN_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-1_gn_175001-202312_c20251102.nc</HCN_bb_srf_file>
+<HCOOH_an_srf_file      hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20251030/HCOOH-VOC-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18-supplemental_gn_175001-202312_c20251030.nc</HCOOH_an_srf_file>
+<HCOOH_bb_srf_file      hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-1_20251102/HCOOH_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-1_gn_175001-202312_c20251102.nc</HCOOH_bb_srf_file>
+<ISOP_bb_srf_file       hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-1_20251102/ISOP_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-1_gn_175001-202312_c20251102.nc</ISOP_bb_srf_file>
+<IVOC_an_srf_file       hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20251030/IVOC-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20251030.nc</IVOC_an_srf_file>
+<IVOC_bb_srf_file       hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-1_20251102/IVOC_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-1_gn_175001-202312_c20260220.nc</IVOC_bb_srf_file>
+<MEK_an_srf_file        hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20251030/MEK-VOC-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18-supplemental_gn_175001-202312_c20251030.nc</MEK_an_srf_file>
+<MEK_bb_srf_file        hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-1_20251102/MEK_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-1_gn_175001-202312_c20251102.nc</MEK_bb_srf_file>
+<MTERP_bb_srf_file      hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-1_20251102/MTERP_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-1_gn_175001-202312_c20251102.nc</MTERP_bb_srf_file>
+<NH3_an_srf_file        hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20251030/NH3-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20251030.nc</NH3_an_srf_file>
+<NH3_bb_srf_file        hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-1_20251102/NH3_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-1_gn_175001-202312_c20251102.nc</NH3_bb_srf_file>
+<NH3_ot_srf_file        hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/emissions_ssp585/emissions-cmip6-SSP_NH3_other_surface_mol_175001-210101_0.9x1.25_c20190224.nc</NH3_ot_srf_file>
+<NO_an_srf_file         hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20251030/NO-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20251030.nc</NO_an_srf_file>
+<NO_bb_srf_file         hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-1_20251102/NO_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-1_gn_175001-202312_c20251102.nc</NO_bb_srf_file>
+<NO_ot_srf_file         hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/emissions_ssp585/emissions-cmip6-SSP_NO_other_surface_mol_175001-210101_0.9x1.25_c20190224.nc</NO_ot_srf_file>
+<SVOC_an_srf_file       hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20251030/SVOC-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20251030.nc</SVOC_an_srf_file>
+<SVOC_bb_srf_file       hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-1_20251102/SVOC_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-1_gn_175001-202312_c20260220.nc</SVOC_bb_srf_file>
+<TOLUENE_an_srf_file    hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20251030/TOLUENE-VOC-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18-supplemental_gn_175001-202312_c20251030.nc</TOLUENE_an_srf_file>
+<TOLUENE_bb_srf_file    hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-1_20251102/TOLUENE_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-1_gn_175001-202312_c20251102.nc</TOLUENE_bb_srf_file>
+<XYLENES_an_srf_file    hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20251030/XYLENES-VOC-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18-supplemental_gn_175001-202312_c20251030.nc</XYLENES_an_srf_file>
+<XYLENES_bb_srf_file    hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-1_20251102/XYLENES_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-1_gn_175001-202312_c20251102.nc</XYLENES_bb_srf_file>
+<bc_a4_an_srf_file      hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20251030/bc_a4-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20251030.nc</bc_a4_an_srf_file>
+<bc_a4_bb_srf_file      hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-1_20251102/bc_a4_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-1_gn_175001-202312_c20251102.nc</bc_a4_bb_srf_file>
+<num_a1_an_srf_file     hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20260826/num_so4_a1_ag_sol_was-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20260826.nc</num_a1_an_srf_file>
+<num_a1_bb_srf_file     hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-1_20251102/num_SO4_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-1_gn_175001-202312_c20251102.nc</num_a1_bb_srf_file>
+<num_a1_sh_srf_file     hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20260826/num_so4_a1_shp-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20260826.nc</num_a1_sh_srf_file>
+<num_a2_an_srf_file     hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20260826/num_so4_a2_res_trs-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20260826.nc</num_a2_an_srf_file>
+<num_a4_bb_srf_file     hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-1_20251102/num_bc_a4_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-1_gn_175001-202312_c20251102.nc</num_a4_bb_srf_file>
+<num_a4_bc_srf_file     hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20251030/num_bc_a4-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20251030.nc</num_a4_bc_srf_file>
+<num_a4_oc_srf_file     hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20251030/num_pom_a4-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20251030.nc</num_a4_oc_srf_file>
+<num_pom_bb_srf_file    hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-1_20251102/num_pom_a4_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-1_gn_175001-202312_c20251102.nc</num_pom_bb_srf_file>
+<pom_a4_an_srf_file     hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20251030/pom_a4-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20251030.nc</pom_a4_an_srf_file>
+<pom_a4_bb_srf_file     hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-1_20251102/pom_a4_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-1_gn_175001-202312_c20251102.nc</pom_a4_bb_srf_file>
+<so2_an_srf_file        hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20251030/SO2-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20251030.nc</so2_an_srf_file>
+<so2_bb_srf_file        hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-1_20251102/SO2_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-1_gn_175001-202312_c20251102.nc</so2_bb_srf_file>
+<so4_a1_an_srf_file     hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20260826/so4_a1_ag_sol_was-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20260826.nc</so4_a1_an_srf_file>
+<so4_a1_bb_srf_file     hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-1_20251102/SO4_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-1_gn_175001-202312_c20251102.nc</so4_a1_bb_srf_file>
+<so4_a1_sh_srf_file     hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20260826/so4_a1_shp-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20260826.nc</so4_a1_sh_srf_file>
+<so4_a2_an_srf_file     hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20260826/so4_a2_res_trs-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20260826.nc</so4_a2_an_srf_file>
+<!-- CMIP7 smoothed biomass burning emissions (BB4CMIP7-2-0 smoothed, 175001-202112): ne30pg3
+     selected for *_bb_srf_file when emis_bb_data_ver = cmip7_smoothed -->
+<BENZENE_bb_srf_file    hgrid="ne30np4" npg="3" ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/BENZENE_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</BENZENE_bb_srf_file>
+<BIGALK_bb_srf_file     hgrid="ne30np4" npg="3" ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/BIGALK_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</BIGALK_bb_srf_file>
+<BIGENE_bb_srf_file     hgrid="ne30np4" npg="3" ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/BIGENE_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</BIGENE_bb_srf_file>
+<C2H2_bb_srf_file       hgrid="ne30np4" npg="3" ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/C2H2_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</C2H2_bb_srf_file>
+<C2H4_bb_srf_file       hgrid="ne30np4" npg="3" ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/C2H4_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</C2H4_bb_srf_file>
+<C2H5OH_bb_srf_file     hgrid="ne30np4" npg="3" ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/C2H5OH_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</C2H5OH_bb_srf_file>
+<C2H6_bb_srf_file       hgrid="ne30np4" npg="3" ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/C2H6_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</C2H6_bb_srf_file>
+<C3H6_bb_srf_file       hgrid="ne30np4" npg="3" ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/C3H6_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</C3H6_bb_srf_file>
+<C3H8_bb_srf_file       hgrid="ne30np4" npg="3" ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/C3H8_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</C3H8_bb_srf_file>
+<CH2O_bb_srf_file       hgrid="ne30np4" npg="3" ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/CH2O_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</CH2O_bb_srf_file>
+<CH3CN_bb_srf_file      hgrid="ne30np4" npg="3" ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/CH3CN_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</CH3CN_bb_srf_file>
+<CH3CHO_bb_srf_file     hgrid="ne30np4" npg="3" ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/CH3CHO_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</CH3CHO_bb_srf_file>
+<CH3COCH3_bb_srf_file   hgrid="ne30np4" npg="3" ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/CH3COCH3_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</CH3COCH3_bb_srf_file>
+<CH3COCHO_bb_srf_file   hgrid="ne30np4" npg="3" ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/CH3COCHO_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</CH3COCHO_bb_srf_file>
+<CH3COOH_bb_srf_file    hgrid="ne30np4" npg="3" ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/CH3COOH_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</CH3COOH_bb_srf_file>
+<CH3OH_bb_srf_file      hgrid="ne30np4" npg="3" ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/CH3OH_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</CH3OH_bb_srf_file>
+<CO_bb_srf_file         hgrid="ne30np4" npg="3" ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/CO_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</CO_bb_srf_file>
+<GLYALD_bb_srf_file     hgrid="ne30np4" npg="3" ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-0_smoothed_20260831/GLYALD_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20260831.nc</GLYALD_bb_srf_file>
+<HCN_bb_srf_file        hgrid="ne30np4" npg="3" ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/HCN_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</HCN_bb_srf_file>
+<HCOOH_bb_srf_file      hgrid="ne30np4" npg="3" ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/HCOOH_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</HCOOH_bb_srf_file>
+<ISOP_bb_srf_file       hgrid="ne30np4" npg="3" ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/ISOP_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</ISOP_bb_srf_file>
+<IVOC_bb_srf_file       hgrid="ne30np4" npg="3" ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251118/IVOC_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251118.nc</IVOC_bb_srf_file>
+<MEK_bb_srf_file        hgrid="ne30np4" npg="3" ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/MEK_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</MEK_bb_srf_file>
+<MTERP_bb_srf_file      hgrid="ne30np4" npg="3" ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/MTERP_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</MTERP_bb_srf_file>
+<NH3_bb_srf_file        hgrid="ne30np4" npg="3" ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/NH3_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</NH3_bb_srf_file>
+<NO_bb_srf_file         hgrid="ne30np4" npg="3" ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/NO_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</NO_bb_srf_file>
+<SVOC_bb_srf_file       hgrid="ne30np4" npg="3" ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/SVOC_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</SVOC_bb_srf_file>
+<TOLUENE_bb_srf_file    hgrid="ne30np4" npg="3" ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/TOLUENE_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</TOLUENE_bb_srf_file>
+<XYLENES_bb_srf_file    hgrid="ne30np4" npg="3" ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/XYLENES_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</XYLENES_bb_srf_file>
+<bc_a4_bb_srf_file      hgrid="ne30np4" npg="3" ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/bc_a4_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</bc_a4_bb_srf_file>
+<num_a1_bb_srf_file     hgrid="ne30np4" npg="3" ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-0_smoothed_20260831/num_SO4_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20260831.nc</num_a1_bb_srf_file>
+<num_a4_bb_srf_file     hgrid="ne30np4" npg="3" ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/num_bc_a4_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</num_a4_bb_srf_file>
+<num_pom_bb_srf_file    hgrid="ne30np4" npg="3" ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/num_pom_a4_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</num_pom_bb_srf_file>
+<pom_a4_bb_srf_file     hgrid="ne30np4" npg="3" ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/pom_a4_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</pom_a4_bb_srf_file>
+<so2_bb_srf_file        hgrid="ne30np4" npg="3" ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/SO2_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</so2_bb_srf_file>
+<so4_a1_bb_srf_file     hgrid="ne30np4" npg="3" ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/SO4_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</so4_a1_bb_srf_file>
+<soag_bb_srf_file       hgrid="ne30np4" npg="3" ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/ne30/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251015/SOAGx1.5_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c261202.nc</soag_bb_srf_file>
+<soag_an_srf_file       hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20251030/SOAGx1.5-VOC-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18-supplemental_gn_175001-202312_c20260122.nc</soag_an_srf_file>
+<soag_bg_srf_file       hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/historical_ne30pg3/emissions-cmip6_SOAGx1.5_biogenic_surface_1750_2015_ne30pg3_c20200629.nc</soag_bg_srf_file>
+<bc_a4_ar_ext_file      hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20251030/bc_a4-em-AIR-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20251030.nc</bc_a4_ar_ext_file>
+<no2_ar_ext_file        hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20251030/NO2-em-AIR-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20251030.nc</no2_ar_ext_file>
+<num_a1_an_ext_file     hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20260826/num_so4_a1_ene_vertical-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20260826.nc</num_a1_an_ext_file>
+<num_a1_cv_ext_file     hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/historical_ne30pg3/emissions-cmip6_num_a1_so4_contvolcano_vertical_850-5000_ne30pg3_c20200125.nc</num_a1_cv_ext_file>
+<num_a2_cv_ext_file     hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/historical_ne30pg3/emissions-cmip6_num_a2_so4_contvolcano_vertical_850-5000_ne30pg3_c20200125.nc</num_a2_cv_ext_file>
+<num_a4_ar_ext_file     hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20260911/num_bc_a4-em-AIR-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20260911.nc</num_a4_ar_ext_file>
+<so2_ar_ext_file        hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20251030/SO2-em-AIR-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20251030.nc</so2_ar_ext_file>
+<so2_cv_ext_file        hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/historical_ne30pg3/emissions-cmip6_SO2_contvolcano_vertical_850-5000_ne30pg3_c20200125.nc</so2_cv_ext_file>
+<so2_volc_1deg_ext_file hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/historical_ne30pg3/utsvolcemis_CMIP-2-2-1_gn_17500101-20231120_ne30-0.5h_gauss_mass-scaling0.56-so2th10_alt-reduction_iq_c20250819.nc</so2_volc_1deg_ext_file>
+<so2_volc_pi_ext_file   hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/historical_ne30pg3/utsvolcemis_CMIP-2-2-1_gn_17500101-20231120_ne30-0.5h_gauss_mass-scaling0.56-so2th10_alt-reduction_climo_iq_c250813.nc</so2_volc_pi_ext_file>
+<so4_a1_an_ext_file     hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/cmip7/ne30/CEDS-CMIP-2025-04-18_20260826/so4_a1_ene_vertical-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20260826.nc</so4_a1_an_ext_file>
+<so4_a1_cv_ext_file     hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/historical_ne30pg3/emissions-cmip6_so4_a1_contvolcano_vertical_850-5000_ne30pg3_c20200125.nc</so4_a1_cv_ext_file>
+<so4_a2_cv_ext_file     hgrid="ne30np4" npg="3" ver="cmip7">atm/cam/chem/emis/historical_ne30pg3/emissions-cmip6_so4_a2_contvolcano_vertical_850-5000_ne30pg3_c20200125.nc</so4_a2_cv_ext_file>
+
+<!-- CMIP7 emissions: default for all grids without grid-specific CMIP7 files (0.9x1.25) -->
+<BENZENE_an_srf_file    ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20251124/BENZENE-VOC-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18-supplemental_gn_175001-202312_c20251124.nc</BENZENE_an_srf_file>
+<BIGALK_an_srf_file     ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20251124/BIGALK-VOC-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18-supplemental_gn_175001-202312_c20251124.nc</BIGALK_an_srf_file>
+<BIGENE_an_srf_file     ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20251124/BIGENE-VOC-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18-supplemental_gn_175001-202312_c20251124.nc</BIGENE_an_srf_file>
+<C2H2_an_srf_file       ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20251124/C2H2-VOC-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18-supplemental_gn_175001-202312_c20251124.nc</C2H2_an_srf_file>
+<C2H4_an_srf_file       ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20251124/C2H4-VOC-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18-supplemental_gn_175001-202312_c20251124.nc</C2H4_an_srf_file>
+<C2H4_ot_srf_file       ver="cmip7">atm/cam/chem/emis/emissions_ssp585/emissions-cmip6-SSP_C2H4_other_surface_mol_175001-210101_0.9x1.25_c20190224.nc</C2H4_ot_srf_file>
+<C2H5OH_an_srf_file     ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20251124/C2H5OH-VOC-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18-supplemental_gn_175001-202312_c20251124.nc</C2H5OH_an_srf_file>
+<C2H6_an_srf_file       ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20251124/C2H6-VOC-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18-supplemental_gn_175001-202312_c20251124.nc</C2H6_an_srf_file>
+<C2H6_ot_srf_file       ver="cmip7">atm/cam/chem/emis/emissions_ssp585/emissions-cmip6-SSP_C2H6_other_surface_mol_175001-210101_0.9x1.25_c20190224.nc</C2H6_ot_srf_file>
+<C3H6_an_srf_file       ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20251124/C3H6-VOC-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18-supplemental_gn_175001-202312_c20251124.nc</C3H6_an_srf_file>
+<C3H6_ot_srf_file       ver="cmip7">atm/cam/chem/emis/emissions_ssp585/emissions-cmip6-SSP_C3H6_other_surface_mol_175001-210101_0.9x1.25_c20190224.nc</C3H6_ot_srf_file>
+<C3H8_an_srf_file       ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20251124/C3H8-VOC-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18-supplemental_gn_175001-202312_c20251124.nc</C3H8_an_srf_file>
+<C3H8_ot_srf_file       ver="cmip7">atm/cam/chem/emis/emissions_ssp585/emissions-cmip6-SSP_C3H8_other_surface_mol_175001-210101_0.9x1.25_c20190224.nc</C3H8_ot_srf_file>
+<CH2O_an_srf_file       ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20251124/CH2O-VOC-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18-supplemental_gn_175001-202312_c20251124.nc</CH2O_an_srf_file>
+<CH3CN_an_srf_file      ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20251124/CH3CN-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20251124.nc</CH3CN_an_srf_file>
+<CH3CHO_an_srf_file     ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20251124/CH3CHO-VOC-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18-supplemental_gn_175001-202312_c20251124.nc</CH3CHO_an_srf_file>
+<CH3COCH3_an_srf_file   ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20251124/CH3COCH3-VOC-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18-supplemental_gn_175001-202312_c20251124.nc</CH3COCH3_an_srf_file>
+<CH3COOH_an_srf_file    ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20251124/CH3COOH-VOC-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18-supplemental_gn_175001-202312_c20251124.nc</CH3COOH_an_srf_file>
+<CH3OH_an_srf_file      ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20251124/CH3OH-VOC-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18-supplemental_gn_175001-202312_c20251124.nc</CH3OH_an_srf_file>
+<CO_an_srf_file         ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20251124/CO-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20251124.nc</CO_an_srf_file>
+<HCN_an_srf_file        ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20251124/HCN-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20251124.nc</HCN_an_srf_file>
+<HCOOH_an_srf_file      ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20251124/HCOOH-VOC-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18-supplemental_gn_175001-202312_c20251124.nc</HCOOH_an_srf_file>
+<IVOC_an_srf_file       ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20251124/IVOC-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20251124.nc</IVOC_an_srf_file>
+<MEK_an_srf_file        ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20251124/MEK-VOC-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18-supplemental_gn_175001-202312_c20251124.nc</MEK_an_srf_file>
+<NH3_an_srf_file        ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20251124/NH3-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20251124.nc</NH3_an_srf_file>
+<NH3_ot_srf_file        ver="cmip7">atm/cam/chem/emis/emissions_ssp585/emissions-cmip6-SSP_NH3_other_surface_mol_175001-210101_0.9x1.25_c20190224.nc</NH3_ot_srf_file>
+<NO_an_srf_file         ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20251124/NO-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20251124.nc</NO_an_srf_file>
+<NO_ot_srf_file         ver="cmip7">atm/cam/chem/emis/emissions_ssp585/emissions-cmip6-SSP_NO_other_surface_mol_175001-210101_0.9x1.25_c20190224.nc</NO_ot_srf_file>
+<SVOC_an_srf_file       ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20251124/SVOC-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20251124.nc</SVOC_an_srf_file>
+<TOLUENE_an_srf_file    ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20251124/TOLUENE-VOC-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18-supplemental_gn_175001-202312_c20251124.nc</TOLUENE_an_srf_file>
+<XYLENES_an_srf_file    ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20251124/XYLENES-VOC-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18-supplemental_gn_175001-202312_c20251124.nc</XYLENES_an_srf_file>
+<bc_a4_an_srf_file      ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20251124/bc_a4-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20251124.nc</bc_a4_an_srf_file>
+<num_a1_an_srf_file     ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20260904/num_so4_a1_ag_sol_was-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20260904.nc</num_a1_an_srf_file>
+<num_a1_sh_srf_file     ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20260904/num_so4_a1_shp-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20260904.nc</num_a1_sh_srf_file>
+<num_a2_an_srf_file     ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20260904/num_so4_a2_res_trs-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20260904.nc</num_a2_an_srf_file>
+<num_a4_bc_srf_file     ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20251124/num_bc_a4-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20251124.nc</num_a4_bc_srf_file>
+<num_a4_oc_srf_file     ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20251124/num_pom_a4-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20251124.nc</num_a4_oc_srf_file>
+<pom_a4_an_srf_file     ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20251124/pom_a4-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20251124.nc</pom_a4_an_srf_file>
+<so2_an_srf_file        ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20251124/SO2-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20251124.nc</so2_an_srf_file>
+<so4_a1_an_srf_file     ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20260904/so4_a1_ag_sol_was-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20260904.nc</so4_a1_an_srf_file>
+<so4_a1_sh_srf_file     ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20260904/so4_a1_shp-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20260904.nc</so4_a1_sh_srf_file>
+<so4_a2_an_srf_file     ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20260904/so4_a2_res_trs-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20260904.nc</so4_a2_an_srf_file>
+<bc_a4_ar_ext_file      ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20251124/bc_a4-em-AIR-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20251129.nc</bc_a4_ar_ext_file>
+<no2_ar_ext_file        ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20251124/NO2-em-AIR-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20251129.nc</no2_ar_ext_file>
+<num_a1_an_ext_file     ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20260904/num_so4_a1_ene_vertical-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20260904_v2.nc</num_a1_an_ext_file>
+<num_a1_cv_ext_file     ver="cmip7">atm/cam/chem/emis/CMIP6_emissions_1750_2015/emissions-cmip6_num_a1_so4_contvolcano_vertical_850-5000_0.9x1.25_c20170724.nc</num_a1_cv_ext_file>
+<num_a2_cv_ext_file     ver="cmip7">atm/cam/chem/emis/CMIP6_emissions_1750_2015/emissions-cmip6_num_a2_so4_contvolcano_vertical_850-5000_0.9x1.25_c20170724.nc</num_a2_cv_ext_file>
+<num_a4_ar_ext_file     ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20261123/num_bc_a4-em-AIR-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20261123_v2.nc</num_a4_ar_ext_file>
+<so2_ar_ext_file        ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20251124/SO2-em-AIR-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20251129_v2.nc</so2_ar_ext_file>
+<so2_cv_ext_file        ver="cmip7">atm/cam/chem/emis/CMIP6_emissions_1750_2015/emissions-cmip6_SO2_contvolcano_vertical_850-5000_0.9x1.25_c20170724.nc</so2_cv_ext_file>
+<so2_volc_1deg_ext_file ver="cmip7">atm/cam/chem/stratvolc/VolcanEESMv3.11_SO2_850-2016_Mscale_Zreduc_1deg_c191121.nc</so2_volc_1deg_ext_file>
+<so2_volc_2deg_ext_file ver="cmip7">atm/cam/chem/stratvolc/VolcanEESMv3.11_SO2_850-2016_Mscale_Zreduc_2deg_c191125.nc</so2_volc_2deg_ext_file>
+<so2_volc_pi_ext_file   ver="cmip7">atm/cam/chem/stratvolc/VolcanEESMv3.10_piControl_SO2_1850-2014average_1deg_ZeroTrop_c180416.nc</so2_volc_pi_ext_file>
+<so4_a1_an_ext_file     ver="cmip7">atm/cam/chem/emis/cmip7/f09/CEDS-CMIP-2025-04-18_20260904/so4_a1_ene_vertical-em-anthro_input4MIPs_emissions_CMIP_CEDS-CMIP-2025-04-18_gn_175001-202312_c20260904_v2.nc</so4_a1_an_ext_file>
+<so4_a1_cv_ext_file     ver="cmip7">atm/cam/chem/emis/CMIP6_emissions_1750_2015/emissions-cmip6_so4_a1_contvolcano_vertical_850-5000_0.9x1.25_c20170724.nc</so4_a1_cv_ext_file>
+<so4_a2_cv_ext_file     ver="cmip7">atm/cam/chem/emis/CMIP6_emissions_1750_2015/emissions-cmip6_so4_a2_contvolcano_vertical_850-5000_0.9x1.25_c20170724.nc</so4_a2_cv_ext_file>
+<!-- CMIP7 smoothed biomass burning emissions (BB4CMIP7-2-0 smoothed, 175001-202112): 0.9x1.25 default
+     selected for *_bb_srf_file when emis_bb_data_ver = cmip7_smoothed -->
+<BENZENE_bb_srf_file    ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/f09/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/BENZENE_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</BENZENE_bb_srf_file>
+<BIGALK_bb_srf_file     ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/f09/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/BIGALK_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</BIGALK_bb_srf_file>
+<BIGENE_bb_srf_file     ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/f09/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/BIGENE_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</BIGENE_bb_srf_file>
+<C2H2_bb_srf_file       ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/f09/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/C2H2_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</C2H2_bb_srf_file>
+<C2H4_bb_srf_file       ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/f09/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/C2H4_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</C2H4_bb_srf_file>
+<C2H5OH_bb_srf_file     ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/f09/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/C2H5OH_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</C2H5OH_bb_srf_file>
+<C2H6_bb_srf_file       ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/f09/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/C2H6_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</C2H6_bb_srf_file>
+<C3H6_bb_srf_file       ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/f09/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/C3H6_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</C3H6_bb_srf_file>
+<C3H8_bb_srf_file       ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/f09/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/C3H8_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</C3H8_bb_srf_file>
+<CH2O_bb_srf_file       ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/f09/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/CH2O_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</CH2O_bb_srf_file>
+<CH3CN_bb_srf_file      ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/f09/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/CH3CN_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</CH3CN_bb_srf_file>
+<CH3CHO_bb_srf_file     ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/f09/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/CH3CHO_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</CH3CHO_bb_srf_file>
+<CH3COCH3_bb_srf_file   ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/f09/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/CH3COCH3_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</CH3COCH3_bb_srf_file>
+<CH3COCHO_bb_srf_file   ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/f09/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/CH3COCHO_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</CH3COCHO_bb_srf_file>
+<CH3COOH_bb_srf_file    ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/f09/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/CH3COOH_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</CH3COOH_bb_srf_file>
+<CH3OH_bb_srf_file      ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/f09/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/CH3OH_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</CH3OH_bb_srf_file>
+<CO_bb_srf_file         ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/f09/DRES-CMIP-BB4CMIP7-2-0_smoothed_20261125/CO_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20261125.nc</CO_bb_srf_file>
+<GLYALD_bb_srf_file     ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/f09/DRES-CMIP-BB4CMIP7-2-0_smoothed_20261125/GLYALD_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20261125.nc</GLYALD_bb_srf_file>
+<HCN_bb_srf_file        ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/f09/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/HCN_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</HCN_bb_srf_file>
+<HCOOH_bb_srf_file      ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/f09/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/HCOOH_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</HCOOH_bb_srf_file>
+<ISOP_bb_srf_file       ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/f09/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/ISOP_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</ISOP_bb_srf_file>
+<IVOC_bb_srf_file       ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/f09/DRES-CMIP-BB4CMIP7-2-0_smoothed_20261125/IVOC_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20261125.nc</IVOC_bb_srf_file>
+<MEK_bb_srf_file        ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/f09/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/MEK_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</MEK_bb_srf_file>
+<MTERP_bb_srf_file      ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/f09/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/MTERP_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</MTERP_bb_srf_file>
+<NH3_bb_srf_file        ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/f09/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/NH3_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</NH3_bb_srf_file>
+<NO_bb_srf_file         ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/f09/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/NO_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</NO_bb_srf_file>
+<SVOC_bb_srf_file       ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/f09/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/SVOC_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</SVOC_bb_srf_file>
+<TOLUENE_bb_srf_file    ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/f09/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/TOLUENE_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</TOLUENE_bb_srf_file>
+<XYLENES_bb_srf_file    ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/f09/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/XYLENES_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</XYLENES_bb_srf_file>
+<bc_a4_bb_srf_file      ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/f09/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/bc_a4_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</bc_a4_bb_srf_file>
+<num_a1_bb_srf_file     ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/f09/DRES-CMIP-BB4CMIP7-2-0_smoothed_20261125/num_SO4_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20261125.nc</num_a1_bb_srf_file>
+<num_a4_bb_srf_file     ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/f09/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/num_bc_a4_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</num_a4_bb_srf_file>
+<num_pom_bb_srf_file    ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/f09/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/num_pom_a4_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</num_pom_bb_srf_file>
+<pom_a4_bb_srf_file     ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/f09/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/pom_a4_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</pom_a4_bb_srf_file>
+<so2_bb_srf_file        ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/f09/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/SO2_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</so2_bb_srf_file>
+<so4_a1_bb_srf_file     ver="cmip7_smoothed">atm/cam/chem/emis/cmip7/f09/DRES-CMIP-BB4CMIP7-2-0_smoothed_20251102/SO4_smoothed_input4MIPs_emissions_CMIP_DRES-CMIP-BB4CMIP7-2-0_gn_175001-202112_c20251102.nc</so4_a1_bb_srf_file>
+
+<E90_srf_file                                  >atm/cam/chem/emis/CMIP6_emissions_1750_2015/emissions_E90global_surface_175001-210101_0.9x1.25_c20190224.nc</E90_srf_file>
+<E90_srf_file           hgrid="ne30np4" npg="3">atm/cam/chem/emis/ne30pg3/emissions_E90global_surface_175001-210101_ne30pg3_c20200523.nc</E90_srf_file>
 
 <!-- ne30 pg2 -->
 
@@ -2089,7 +2334,7 @@
 <rsf_file     >atm/waccm/phot/RSF_GT200nm_v3.0_c080811.nc</rsf_file>
 <exo_coldens_file>atm/cam/chem/trop_mozart/phot/exo_coldens.nc</exo_coldens_file>
 
-<!-- WACCM Upper boundary conditions -->
+<!-- Upper boundary conditions -->
 <tgcm_ubc_file>atm/waccm/ub/tgcm_ubc_1993_c100204.nc</tgcm_ubc_file>
 <snoe_ubc_file>atm/waccm/ub/snoe_eof.nc</snoe_ubc_file>
 <ubc_specifier ver="waccmchem">
@@ -2098,6 +2343,10 @@
 <ubc_specifier ver="waccmsc">
   'T->MSIS','Q->2.d-8vmr','CH4->2.d-10vmr'
 </ubc_specifier>
+<ubc_specifier ver="camchem">
+  'Q:H2O->UBC_FILE', 'O3->UBC_FILE', 'N2O->UBC_FILE', 'CH4->UBC_FILE', 'CFC11->UBC_FILE', 'CFC12->UBC_FILE'
+</ubc_specifier>
+<ubc_file_path model_top="lt">atm/cam/chem/ubc/GHGloss_rates_1979_2021_month_1zm_Transient_c20261118.nc</ubc_file_path>
 
 <!-- Boundary data for Tropopheric Chemistry -->
 <fstrat_file    >atm/cam/chem/trop_mozart/ub/ubvals_b40.20th.track1_1996-2005_c110315.nc</fstrat_file>
@@ -2111,8 +2360,8 @@
 <!-- nitrogen deposition to surface models -->
 <stream_ndep_mesh_filename>share/meshes/fv0.9x1.25_141008_polemod_ESMFmesh.nc</stream_ndep_mesh_filename>
 
-<stream_ndep_data_filename >lnd/clm2/ndepdata/fndep_clm_hist_b.e21.BWHIST.f09_g17.CMIP6-historical-WACCM.ensmean_1849-2015_monthly_0.9x1.25_c180926.nc</stream_ndep_data_filename>
-<stream_ndep_data_filename sim_year="1850">atm/cam/chem/trop_strat_mam5_ts4_aero_spinup/ndep/fndep_clm_B1850C_MT4s.1850monthly.ne30_c251220.nc</stream_ndep_data_filename>
+<stream_ndep_data_filename >atm/cam/chem/ndep/fndep_clm_hist_b.e21.BWHIST.f09_g17.CMIP6-historical-WACCM.ensmean_1849-2015_monthly_0.9x1.25_c20261020.nc</stream_ndep_data_filename>
+<stream_ndep_data_filename sim_year="1850">atm/cam/chem/ndep/fndep_clm_MTt4s_3Dmonthly_1850climo360_c20260918.nc</stream_ndep_data_filename>
 
 <!-- Turbulent Mountain Stress -->
 <do_tms                                                     > .false. </do_tms>
@@ -2139,6 +2388,12 @@
 
 <!-- Sponge layer vertical diffusion factor -->
 <diff_sponge_fac               > 0.0D0 </diff_sponge_fac>
+<diff_sponge_fac  waccm_phys="1" waccmx="0"> 0.1D0 </diff_sponge_fac>
+<diff_sponge_fac  waccm_phys="1" waccmx="0" model_top="lt"> 0.0D0 </diff_sponge_fac>
+<diff_sponge_fac  waccm_phys="1" waccmx="0" model_top="mt"> 0.1D0 </diff_sponge_fac>
+<diff_sponge_fac  model_top="mt"         > 0.1D0 </diff_sponge_fac>
+<diff_sponge_fac  waccmx="1"              > 0.1D0 </diff_sponge_fac>
+<diff_sponge_fac  model_top="ht"         > 0.1D0 </diff_sponge_fac>
 
 <!-- Use convective water in radiation calculation -->
 <conv_water_in_rad                  > 0 </conv_water_in_rad>
@@ -2162,7 +2417,6 @@
 <clubb_do_adv                                     > .false. </clubb_do_adv>
 <clubb_timestep                                   > 300.0D0 </clubb_timestep>
 <clubb_rnevap_effic                               > 1.0D0   </clubb_rnevap_effic>
-<clubb_do_icesuper                                > .false. </clubb_do_icesuper>
 <clubb_l_ascending_grid                           > .false. </clubb_l_ascending_grid>
 
 
@@ -2211,6 +2465,7 @@
 <clubb_c_K9                                       > 0.25    </clubb_c_K9>
 <clubb_C_uu_shr                                   > 0.3     </clubb_C_uu_shr>
 <clubb_C_uu_shr phys="cam7"                       > 0.1     </clubb_C_uu_shr>
+<clubb_C_uu_shr phys="cam7" hgrid="ne120np4"      > 0.6     </clubb_C_uu_shr>
 <clubb_C_uu_buoy                                  > 0.3     </clubb_C_uu_buoy>
 <clubb_C_wp2_splat                                > 0.0     </clubb_C_wp2_splat>
 <clubb_C_wp3_pr_turb                              > 0.4     </clubb_C_wp3_pr_turb>
@@ -2219,12 +2474,11 @@
 <clubb_detliq_rad                                 > 8.0D-6              </clubb_detliq_rad>
 <clubb_detphase_lowtemp                           > 238.15D0            </clubb_detphase_lowtemp>
 <clubb_do_energyfix                               > .true.  </clubb_do_energyfix>
-<clubb_do_liqsupersat                             > .false. </clubb_do_liqsupersat>
 <clubb_gamma_coef                                 > 0.308   </clubb_gamma_coef>
-<clubb_gamma_coef phys="cam7"                     > 0.3     </clubb_gamma_coef>
+<clubb_gamma_coef phys="cam7"                     > 0.298   </clubb_gamma_coef>
 <clubb_gamma_coef hgrid="1.9x2.5" phys="cam6"     > 0.280   </clubb_gamma_coef>
 <clubb_gamma_coefb                                > 0.32    </clubb_gamma_coefb>
-<clubb_gamma_coefb phys="cam7"                    > 0.3     </clubb_gamma_coefb>
+<clubb_gamma_coefb phys="cam7"                    > 0.298   </clubb_gamma_coefb>
 <clubb_grid_adapt_in_time_method                  > 0       </clubb_grid_adapt_in_time_method>
 <clubb_fill_holes_type                            > 2       </clubb_fill_holes_type>
 <clubb_grid_remap_method                          > 1       </clubb_grid_remap_method>
@@ -2242,9 +2496,10 @@
 <clubb_l_damp_wp3_Skw_squared                     > .false. </clubb_l_damp_wp3_Skw_squared>
 <clubb_l_diagnose_correlations                    > .false. </clubb_l_diagnose_correlations>
 <clubb_l_diffuse_rtm_and_thlm                     > .false. </clubb_l_diffuse_rtm_and_thlm>
-<clubb_l_do_expldiff_rtm_thlm                        > .false. </clubb_l_do_expldiff_rtm_thlm>
-<clubb_l_do_expldiff_rtm_thlm clubb_sgs="1"          > .true.  </clubb_l_do_expldiff_rtm_thlm>
-<clubb_l_do_expldiff_rtm_thlm clubb_sgs="1" silhs="1"> .false.  </clubb_l_do_expldiff_rtm_thlm>
+<clubb_l_do_expldiff_rtm_thlm                                       > .false. </clubb_l_do_expldiff_rtm_thlm>
+<clubb_l_do_expldiff_rtm_thlm clubb_sgs="1"                         > .true.  </clubb_l_do_expldiff_rtm_thlm>
+<clubb_l_do_expldiff_rtm_thlm clubb_sgs="1" silhs="1"               > .false.  </clubb_l_do_expldiff_rtm_thlm>
+<clubb_l_do_expldiff_rtm_thlm clubb_sgs="1" deep_scheme="CLUBB_MF"  > .false.  </clubb_l_do_expldiff_rtm_thlm>
 <clubb_l_e3sm_config                              > .false. </clubb_l_e3sm_config>
 <clubb_l_enable_relaxed_clipping                  > .false. </clubb_l_enable_relaxed_clipping>
 <clubb_l_fix_w_chi_eta_correlations               > .true.  </clubb_l_fix_w_chi_eta_correlations>
@@ -2264,6 +2519,7 @@
 <clubb_l_partial_upwind_wp3                       > .false. </clubb_l_partial_upwind_wp3>
 <clubb_l_predict_upwp_vpwp                        > .false. </clubb_l_predict_upwp_vpwp>
 <clubb_l_predict_upwp_vpwp phys="cam7"            > .true.  </clubb_l_predict_upwp_vpwp>
+<clubb_l_predict_upwp_vpwp phys="cam7" deep_scheme="CLUBB_MF" > .false. </clubb_l_predict_upwp_vpwp>
 <clubb_l_ho_nontrad_coriolis                      > .false. </clubb_l_ho_nontrad_coriolis>
 <clubb_l_ho_trad_coriolis                         > .false. </clubb_l_ho_trad_coriolis>
 <clubb_l_prescribed_avg_deltaz                    > .false. </clubb_l_prescribed_avg_deltaz>
@@ -2292,9 +2548,12 @@
 <clubb_nu2                                        > 5.0     </clubb_nu2>
 <clubb_nu9                                        > 20.0    </clubb_nu9>
 <clubb_penta_solve_method                         > 1       </clubb_penta_solve_method>
+<clubb_penta_solve_method phys="cam7"             > 2       </clubb_penta_solve_method>
 <clubb_Skw_denom_coef                             > 0.0     </clubb_Skw_denom_coef>
 <clubb_skw_max_mag                                > 4.5     </clubb_skw_max_mag>
 <clubb_tridiag_solve_method                       > 1       </clubb_tridiag_solve_method>
+<clubb_tridiag_solve_method phys="cam7"           > 2       </clubb_tridiag_solve_method>
+<clubb_a_const                                    > 1.8     </clubb_a_const>
 <clubb_up2_sfc_coef                               > 2.0     </clubb_up2_sfc_coef>
 <clubb_wpxp_L_thresh                              > 60.0    </clubb_wpxp_L_thresh>
 <clubb_wpxp_Ri_exp                                > 0.5     </clubb_wpxp_Ri_exp>
@@ -2304,7 +2563,6 @@
 <do_hb_above_clubb phys="cam7"                    >.true.   </do_hb_above_clubb>
 
 <!-- SILHS options -->
-<clubb_do_icesuper                      silhs="1" > .true.  </clubb_do_icesuper>
 <clubb_C2rt                             silhs="1" > 0.2     </clubb_C2rt>
 <clubb_C2thl                            silhs="1" > 0.2     </clubb_C2thl>
 <clubb_C2rtthl                          silhs="1" > 0.2     </clubb_C2rtthl>
@@ -2352,19 +2610,49 @@
 
 
 <!-- CLUBB+MF options -->
-<do_clubb_mf                       > .false. </do_clubb_mf>
 <do_clubb_mf_diag                  > .false. </do_clubb_mf_diag>
-<clubb_mf_L0                       > 50.0    </clubb_mf_L0>
-<clubb_mf_ent0                     > 0.22    </clubb_mf_ent0>
-<clubb_mf_nup                      > 10      </clubb_mf_nup>
+<do_clubb_mf_precip                > .true.  </do_clubb_mf_precip>
+<do_clubb_mf_rad                   > .true.  </do_clubb_mf_rad>
+<do_clubb_mf_addtke                > .false. </do_clubb_mf_addtke>
+<clubb_mf_L0                       > 200.0   </clubb_mf_L0>
+<clubb_mf_ent0                     > 0.2     </clubb_mf_ent0>
+<clubb_mf_alphturb                 > 3.0     </clubb_mf_alphturb>
+<clubb_mf_Lopt                     > 6       </clubb_mf_Lopt>
+<clubb_mf_a0                       > 0.15    </clubb_mf_a0>
+<clubb_mf_b0                       > 1.0     </clubb_mf_b0>
+<clubb_mf_nup                      > 25      </clubb_mf_nup>
+<clubb_mf_max_L0                   > 1.e3    </clubb_mf_max_L0>
+<clubb_mf_fdd                      > 0.5     </clubb_mf_fdd>
+<do_clubb_mf_coldpool              > .true.  </do_clubb_mf_coldpool>
+<clubb_mf_ddalph                   > 12.0    </clubb_mf_ddalph>
+<clubb_mf_ddbeta                   > 1.0     </clubb_mf_ddbeta>
+<clubb_mf_pwfac                    > 1.0     </clubb_mf_pwfac>
+<clubb_mf_ddexp                    > 3.0     </clubb_mf_ddexp>
+<clubb_mf_pwmin                    > 1.5     </clubb_mf_pwmin>
+<clubb_mf_pwmax                    > 3.0     </clubb_mf_pwmax>
+<clubb_mf_cldfrac_fac	           > 10.0    </clubb_mf_cldfrac_fac>
+<do_clubb_mf_ustar                 > .false. </do_clubb_mf_ustar>
+<do_clubb_mf_mixd                  > .false. </do_clubb_mf_mixd>
+<clubb_mf_up_ndt                   > 1       </clubb_mf_up_ndt>
+<clubb_mf_cp_ndt                   > 1       </clubb_mf_cp_ndt>
+<do_clubb_mf_rhtke                 > .false. </do_clubb_mf_rhtke>
+<do_clubb_mf_cmt                   > .false. </do_clubb_mf_cmt>
+<do_clubb_mf_lscale_perplume       > .true.  </do_clubb_mf_lscale_perplume>
+<do_clubb_mf_coldpool_init         > .false. </do_clubb_mf_coldpool_init>
+<do_clubb_mf_coldpool_perplume     > .true.  </do_clubb_mf_coldpool_perplume>
+<clubb_mf_kseed                    > 1       </clubb_mf_kseed>
+<do_clubb_mf_aloft                 > .true.  </do_clubb_mf_aloft>
+<do_clubb_mf_aspd                  > .false. </do_clubb_mf_aspd>
+<do_clubb_mf_pblcull               > .false. </do_clubb_mf_pblcull>
+<do_clubb_mf_invswitch             > .true.  </do_clubb_mf_invswitch>
 
 <!-- Set radiation intervals based on mpas hgrids -->
-<iradlw hgrid="mpasa15"  > 10 </iradlw>
-<iradsw hgrid="mpasa15"  > 10 </iradsw>
-<iradlw hgrid="mpasa7p5" > 10 </iradlw>
-<iradsw hgrid="mpasa7p5" > 10 </iradsw>
-<iradlw hgrid="mpas3p75" > 10 </iradlw>
-<iradsw hgrid="mpas3p75" > 10 </iradsw>
+<iradlw hgrid="mpasa15"   > 10 </iradlw>
+<iradsw hgrid="mpasa15"   > 10 </iradsw>
+<iradlw hgrid="mpasa7p5"  > 10 </iradlw>
+<iradsw hgrid="mpasa7p5"  > 10 </iradsw>
+<iradlw hgrid="mpasa3p75" > 10 </iradlw>
+<iradsw hgrid="mpasa3p75" > 10 </iradsw>
 
 <!-- Microphysics scheme -->
 <micro_mg_do_hail                       > .false. </micro_mg_do_hail>
@@ -2413,8 +2701,6 @@
 <micro_mg_autocon_lwp_exp                 >  2.47D0    </micro_mg_autocon_lwp_exp>
 <micro_mg_autocon_lwp_exp microphys="mg2" >  2.47D0    </micro_mg_autocon_lwp_exp>
 <micro_mg_autocon_lwp_exp phys="cam7"     >  2.37D0    </micro_mg_autocon_lwp_exp>
-
-<microp_aero_bulk_scale                  >  2.D0    </microp_aero_bulk_scale>
 
 <microp_aero_npccn_scale                  >  1.D0    </microp_aero_npccn_scale>
 <microp_aero_npccn_scale microphys="mg2"  >  1.D0    </microp_aero_npccn_scale>
@@ -2574,6 +2860,7 @@
 <dust_emis_fact dyn="mpas"                 phys="cam7"                    >3.20D0</dust_emis_fact>
 <dust_emis_fact dyn="se" hgrid="ne30np4"   phys="cam6"                    >2.0D0</dust_emis_fact>
 <dust_emis_fact dyn="se" hgrid="ne30np4"   phys="cam7"                    >3.2D0</dust_emis_fact>
+<dust_emis_fact dyn="se" hgrid="ne30np4"   phys="cam7" model_top="lt" chem="trop_strat_mam5_t1s1">2.3D0</dust_emis_fact>
 <dust_emis_fact dyn="se" hgrid="ne0np4CONUS.ne30x8" phys="cam6"    chem="trop_strat_mam4_vbs">2.0D0</dust_emis_fact>
 <dust_emis_fact dyn="se" hgrid="ne0np4CONUS.ne30x8" phys="cam7"    chem="trop_strat_mam4_vbs">4.0D0</dust_emis_fact>
 <dust_emis_fact dyn="se" hgrid="ne0np4CONUS.ne30x8" phys="cam6"    chem="trop_strat_mam5_t1s1">2.0D0</dust_emis_fact>
@@ -2605,7 +2892,7 @@
 <seasalt_emis_scale ver="mam7"                                           >1.62D0</seasalt_emis_scale>
 <seasalt_emis_scale ver="strat"                                          >0.90D0</seasalt_emis_scale>
 <seasalt_emis_scale ver="strat" clubb_sgs="1"                            >1.00D0</seasalt_emis_scale>
-<seasalt_emis_scale ver="strat" clubb_sgs="1" phys="cam7"                >1.55D0</seasalt_emis_scale>
+<seasalt_emis_scale ver="strat" clubb_sgs="1" phys="cam7"                >1.6D0 </seasalt_emis_scale>
 <seasalt_emis_scale ver="strat" clubb_sgs="1" hgrid="1.9x2.5" phys="cam6">1.10D0</seasalt_emis_scale>
 <seasalt_emis_scale ver="strat" clubb_sgs="1" silhs="1"                  >0.60D0</seasalt_emis_scale>
 
@@ -2916,9 +3203,20 @@
 <zmconv_tiedtke_add                                                    > 0.5     </zmconv_tiedtke_add>
 <zmconv_capelmt                                                       > 70.0    </zmconv_capelmt>
 <zmconv_tau                                                           > 3600.0    </zmconv_tau>
+<zmconv_tau                                        hgrid="ne120np4"   > 1200.0    </zmconv_tau>
+<zmconv_tau                                        hgrid="ne240np4"   > 600.0    </zmconv_tau>
 
 <zmconv_parcel_pbl                                                    > .false. </zmconv_parcel_pbl>
 <zmconv_parcel_hscale                                                 >  0.5    </zmconv_parcel_hscale>
+
+<!-- MCSP (mesoscale coherent structure parameterization); inactive while all coefficients are zero -->
+<mcsp_heat_coeff                                                      > 0.0D0   </mcsp_heat_coeff>
+<mcsp_moisture_coeff                                                  > 0.0D0   </mcsp_moisture_coeff>
+<mcsp_uwind_coeff                                                     > 0.0D0   </mcsp_uwind_coeff>
+<mcsp_vwind_coeff                                                     > 0.0D0   </mcsp_vwind_coeff>
+<mcsp_storm_speed_pref                                                > 60000.0D0 </mcsp_storm_speed_pref>
+<mcsp_conv_depth_min                                                  > 50000.0D0 </mcsp_conv_depth_min>
+<mcsp_shear_min                                                       > 3.0D0   </mcsp_shear_min>
 
 <!-- Cloud sedimentation -->
 
@@ -3233,56 +3531,44 @@
 
 <se_large_Courant_incr        > .true.  </se_large_Courant_incr>
 
+<se_cslam_q_filter_nu_fac> 0.5 </se_cslam_q_filter_nu_fac>
+
+<se_gll_advect_q               > .true.  </se_gll_advect_q>
+
 <se_hypervis_scaling se_refined_mesh="1" hypervis_type="tensor" >3.22D0 </se_hypervis_scaling>
 
-<se_hypervis_subcycle                                                           > 3 </se_hypervis_subcycle>
-<se_hypervis_subcycle  waccm_phys="1"  model_top="mt"                           > 3 </se_hypervis_subcycle>
-<se_hypervis_subcycle  waccm_phys="1"                                           > 2 </se_hypervis_subcycle>
-<se_hypervis_subcycle  hgrid="ne16np4"                                          > 3 </se_hypervis_subcycle>
-<se_hypervis_subcycle  hgrid="ne16np4"  model_top="lt"                          > 1 </se_hypervis_subcycle>
-<se_hypervis_subcycle  hgrid="ne16np4"  waccm_phys="1"            model_top="none"> 10 </se_hypervis_subcycle>
-<se_hypervis_subcycle  hgrid="ne16np4"  waccm_phys="1" waccmx="0" model_top="none"> 9 </se_hypervis_subcycle>
-<se_hypervis_subcycle  hgrid="ne30np4"  waccm_phys="1" waccmx="0" model_top="none"> 8 </se_hypervis_subcycle>
+<se_hypervis_subcycle                                                           >-1 </se_hypervis_subcycle>
 <se_hypervis_subcycle  hgrid="ne30np4"  waccm_phys="1" waccmx="1" model_top="none"> 5 </se_hypervis_subcycle>
-<se_hypervis_subcycle  hgrid="ne30np4"  model_top="lt"                          > 2 </se_hypervis_subcycle>
-<se_hypervis_subcycle  hgrid="ne30np4"  model_top="mt"                          > 3 </se_hypervis_subcycle>
 <se_hypervis_subcycle  hgrid="ne0np4.ARCTIC.ne30x4"                             > 2  </se_hypervis_subcycle>
 <se_hypervis_subcycle  hgrid="ne0np4.POLARCAP.ne30x4"                           > 2  </se_hypervis_subcycle>
 <se_hypervis_subcycle  hgrid="ne0np4CONUS.ne30x8"                               > 1  </se_hypervis_subcycle>
 <se_hypervis_subcycle  hgrid="ne0np4.ARCTICGRIS.ne30x8"                         > 1  </se_hypervis_subcycle>
 <se_hypervis_subcycle  hgrid="ne0np4.NATL.ne30x8"                               > 1  </se_hypervis_subcycle>
 <se_hypervis_subcycle  hgrid="ne0np4CONUS.ne30x8" waccm_phys="1"                > 1 </se_hypervis_subcycle>
-<se_hypervis_subcycle  hgrid="ne16np4" model_top="ht"                           > 18</se_hypervis_subcycle>
 <se_hypervis_subcycle  hgrid="ne16np4" model_top="xt"                           > 18</se_hypervis_subcycle>
-<se_hypervis_subcycle  hgrid="ne30np4" model_top="ht"                           > 18</se_hypervis_subcycle>
 <se_hypervis_subcycle  hgrid="ne30np4" model_top="xt"                           > 18</se_hypervis_subcycle>
 <se_hypervis_subcycle  waccmx="1" hgrid="ne120np4" nlev="273"                   > 30</se_hypervis_subcycle>
-<se_hypervis_subcycle  hgrid="ne120np4"  model_top="mt"                         > 2 </se_hypervis_subcycle>
+<se_hypervis_subcycle  hgrid="ne3np4"                                           > 3 </se_hypervis_subcycle>
+<se_hypervis_subcycle  hgrid="ne0np4TESTONLY.ne5x4"                             > 3 </se_hypervis_subcycle>
 
-<se_hypervis_subcycle_sponge                                                 > 1  </se_hypervis_subcycle_sponge>
-<se_hypervis_subcycle_sponge hgrid="ne30np4"  model_top="mt"                 > 3  </se_hypervis_subcycle_sponge>
-<se_hypervis_subcycle_sponge hgrid="ne30np4" model_top="mt" waccm_phys="1"   > 3  </se_hypervis_subcycle_sponge>
-<se_hypervis_subcycle_sponge hgrid="ne16np4"  waccm_phys="1" waccmx="0"      > 2  </se_hypervis_subcycle_sponge>
-<se_hypervis_subcycle_sponge hgrid="ne30np4"  waccm_phys="1" waccmx="0"      > 4  </se_hypervis_subcycle_sponge>
+<se_hypervis_subcycle_sponge                                                 >-1  </se_hypervis_subcycle_sponge>
 <se_hypervis_subcycle_sponge waccmx="1"                                      > 20 </se_hypervis_subcycle_sponge>
 <se_hypervis_subcycle_sponge hgrid="ne30np4" waccmx="1" model_top="none"     > 60 </se_hypervis_subcycle_sponge>
-<se_hypervis_subcycle_sponge hgrid="ne120np4"                                > 4  </se_hypervis_subcycle_sponge>
 <se_hypervis_subcycle_sponge hgrid="ne0np4.ARCTIC.ne30x4"                    > 2  </se_hypervis_subcycle_sponge>
 <se_hypervis_subcycle_sponge hgrid="ne0np4.POLARCAP.ne30x4"                  > 2  </se_hypervis_subcycle_sponge>
 <se_hypervis_subcycle_sponge hgrid="ne0np4CONUS.ne30x8"                      > 5  </se_hypervis_subcycle_sponge>
 <se_hypervis_subcycle_sponge hgrid="ne0np4.ARCTICGRIS.ne30x8"                > 5  </se_hypervis_subcycle_sponge>
 <se_hypervis_subcycle_sponge hgrid="ne0np4.NATL.ne30x8"                      > 5  </se_hypervis_subcycle_sponge>
 <se_hypervis_subcycle_sponge hgrid="ne0np4CONUS.ne30x8" waccm_phys="1"       > 4  </se_hypervis_subcycle_sponge>
-<se_hypervis_subcycle_sponge hgrid="ne16np4" model_top="ht"                  > 2  </se_hypervis_subcycle_sponge>
-<se_hypervis_subcycle_sponge hgrid="ne30np4" model_top="ht"                  > 4  </se_hypervis_subcycle_sponge>
 <se_hypervis_subcycle_sponge hgrid="ne30np4" model_top="xt"                  > 40 </se_hypervis_subcycle_sponge>
 <se_hypervis_subcycle_sponge waccmx="1" hgrid="ne120np4" nlev="273"          > 180</se_hypervis_subcycle_sponge>
-<se_hypervis_subcycle_sponge hgrid="ne120np4"  model_top="mt"                > 10 </se_hypervis_subcycle_sponge>
 <se_hypervis_subcycle_sponge hgrid="ne0np4.ARCTIC.ne30x4" model_top="mt"     > 3  </se_hypervis_subcycle_sponge>
 <se_hypervis_subcycle_sponge hgrid="ne0np4.POLARCAP.ne30x4" model_top="mt"   > 3  </se_hypervis_subcycle_sponge>
 <se_hypervis_subcycle_sponge hgrid="ne0np4CONUS.ne30x8" model_top="mt"       > 6  </se_hypervis_subcycle_sponge>
 <se_hypervis_subcycle_sponge hgrid="ne0np4.ARCTICGRIS.ne30x8" model_top="mt" > 6  </se_hypervis_subcycle_sponge>
 <se_hypervis_subcycle_sponge hgrid="ne0np4.NATL.ne30x8" model_top="mt"       > 6  </se_hypervis_subcycle_sponge>
+<se_hypervis_subcycle_sponge hgrid="ne3np4"                                  > 1  </se_hypervis_subcycle_sponge>
+<se_hypervis_subcycle_sponge hgrid="ne0np4TESTONLY.ne5x4"                    > 1  </se_hypervis_subcycle_sponge>
 
 
 <se_hypervis_subcycle_q>1                 </se_hypervis_subcycle_q>
@@ -3308,11 +3594,7 @@
 <se_nu_p hgrid="ne16np4">6.e15</se_nu_p>
 <se_nu_p waccmx="1">5.e15</se_nu_p>
 
-<se_nu_top                                   > 1.25e5 </se_nu_top>
-<se_nu_top waccmx="1"                        > 1.0e6 </se_nu_top>
-<se_nu_top model_top="mt"                    > 1.0e6 </se_nu_top>
-<se_nu_top model_top="ht"                    > 1.0e6 </se_nu_top>
-<se_nu_top waccm_phys="1"                    > 1.0e6 </se_nu_top>
+<se_nu_top                                   > -1 </se_nu_top>
 
 <se_molecular_diff               >  0.0 </se_molecular_diff>
 <se_molecular_diff waccmx="1"    >  1.0 </se_molecular_diff>
@@ -3320,13 +3602,8 @@
 <se_sponge_del4_nu_fac    > -1 </se_sponge_del4_nu_fac>
 <se_sponge_del4_nu_fac hgrid="ne120np4" nlev="273" waccmx="1"> 3.0 </se_sponge_del4_nu_fac>
 <se_sponge_del4_nu_div_fac> -1 </se_sponge_del4_nu_div_fac>
-<se_sponge_del4_nu_div_fac hgrid="ne16np4" waccm_phys="1" waccmx="0"> 7.5 </se_sponge_del4_nu_div_fac>
-<se_sponge_del4_nu_div_fac model_top="ht"                           > 7.5 </se_sponge_del4_nu_div_fac>
 <se_sponge_del4_nu_div_fac hgrid="ne120np4" nlev="273" waccmx="1"   > 5.0 </se_sponge_del4_nu_div_fac>
 <se_sponge_del4_lev       > -1 </se_sponge_del4_lev>
-<se_sponge_del4_lev waccm_phys="1" model_top="mt"> -1 </se_sponge_del4_lev>
-<se_sponge_del4_lev waccm_phys="1"> 30 </se_sponge_del4_lev>
-<se_sponge_del4_lev model_top="ht"> 30 </se_sponge_del4_lev>
 <se_sponge_del4_lev model_top="xt"> 30 </se_sponge_del4_lev>
 <se_sponge_del4_lev waccmx="1" hgrid="ne120np4" nlev="273"> 100 </se_sponge_del4_lev>
 
@@ -3347,12 +3624,14 @@
 <se_nsplit hgrid="ne5np4"   waccm_phys="1"                 > 3 </se_nsplit>
 <se_nsplit hgrid="ne16np4"  waccmx="1" model_top="none"    > 3 </se_nsplit>
 <se_nsplit hgrid="ne16np4"  waccm_phys="1" model_top="none"> 2 </se_nsplit>
-<se_nsplit hgrid="ne16np4"  model_top="ht"                 > 3 </se_nsplit>
+<se_nsplit hgrid="ne16np4"  model_top="lt"                 > 2 </se_nsplit>
+<se_nsplit hgrid="ne16np4"  model_top="mt"                 > 2 </se_nsplit>
+<se_nsplit hgrid="ne16np4"  model_top="ht"                 > 2 </se_nsplit>
 <se_nsplit hgrid="ne16np4"  model_top="xt"                 > 3 </se_nsplit>
 <se_nsplit hgrid="ne30np4" waccm_phys="1" waccmx="1" model_top="none">  4  </se_nsplit>
 <se_nsplit hgrid="ne30np4"                                 > 2 </se_nsplit>
-<se_nsplit hgrid="ne30np4"  waccm_phys="1" model_top="none"> 4 </se_nsplit>
-<se_nsplit hgrid="ne30np4"  model_top="ht"                 > 4 </se_nsplit>
+<se_nsplit hgrid="ne30np4"  waccm_phys="1" model_top="none"> 3 </se_nsplit>
+<se_nsplit hgrid="ne30np4"  model_top="ht"                 > 3 </se_nsplit>
 <se_nsplit hgrid="ne30np4"  model_top="xt"                 > 5 </se_nsplit>
 <se_nsplit hgrid="ne0np4.ARCTIC.ne30x4"                    > 3 </se_nsplit>
 <se_nsplit hgrid="ne0np4.POLARCAP.ne30x4"                  > 3 </se_nsplit>
@@ -3363,29 +3642,33 @@
 <se_nsplit hgrid="ne0np4TESTONLY.ne5x4"                    > 7 </se_nsplit>
 <se_nsplit waccmx="1" hgrid="ne120np4" nlev="273"          > 10 </se_nsplit>
 <se_nsplit hgrid="ne120np4"  model_top="mt"                > 8 </se_nsplit>
+<se_nsplit hgrid="ne120np4"  model_top="ht"                > 3 </se_nsplit>
 <se_nsplit hgrid="ne0np4CONUS.ne30x8" model_top="mt"       > 4 </se_nsplit>
 <se_nsplit hgrid="ne0np4.ARCTICGRIS.ne30x8" model_top="mt" > 4 </se_nsplit>
 <se_nsplit hgrid="ne0np4.NATL.ne30x8" model_top="mt"       > 4 </se_nsplit>
 
-<se_rsplit                                                 > 3 </se_rsplit>
+<se_rsplit                                                 >-1</se_rsplit>
 <se_rsplit waccm_phys="1" model_top="mt"                   > 3 </se_rsplit>
-<se_rsplit waccm_phys="1" waccmx="0"                       > 2 </se_rsplit>
-<se_rsplit model_top="ht"                                  > 2 </se_rsplit>
+<se_rsplit waccm_phys="1" waccmx="0"                       >-1</se_rsplit>
+<se_rsplit model_top="ht"                                  >-1</se_rsplit>
 <se_rsplit waccmx="1"                                      > 4 </se_rsplit>
 <se_rsplit hgrid="ne16np4" waccmx="1" model_top="none"     > 2 </se_rsplit>
 <se_rsplit hgrid="ne0np4CONUS.ne30x8" waccm_phys="1"       > 3 </se_rsplit>
 <se_rsplit waccmx="1" hgrid="ne120np4" nlev="273"          > 5 </se_rsplit>
-<se_rsplit hgrid="ne120np4"  model_top="mt"                > 3 </se_rsplit>
 <se_rsplit hgrid="ne0np4.ARCTIC.ne30x4" model_top="mt"     > 6 </se_rsplit>
 <se_rsplit hgrid="ne0np4.POLARCAP.ne30x4" model_top="mt"   > 6 </se_rsplit>
 <se_rsplit hgrid="ne0np4CONUS.ne30x8" model_top="mt"       > 5 </se_rsplit>
 <se_rsplit hgrid="ne0np4.ARCTICGRIS.ne30x8" model_top="mt" > 5 </se_rsplit>
 <se_rsplit hgrid="ne0np4.NATL.ne30x8" model_top="mt"       > 5 </se_rsplit>
+<se_rsplit hgrid="ne3np4"                                  > 3 </se_rsplit>
+<se_rsplit hgrid="ne0np4CONUS.ne30x8"                      > 3 </se_rsplit>
+<se_rsplit hgrid="ne0np4.ARCTIC.ne30x4"                    > 3 </se_rsplit>
+<se_rsplit hgrid="ne0np4.POLARCAP.ne30x4"                  > 3 </se_rsplit>
+<se_rsplit hgrid="ne0np4.ARCTICGRIS.ne30x8"                > 3 </se_rsplit>
+<se_rsplit hgrid="ne0np4.NATL.ne30x8"                      > 3 </se_rsplit>
+<se_rsplit hgrid="ne0np4TESTONLY.ne5x4"                    > 3 </se_rsplit>
 
 <se_fvm_supercycling>-1</se_fvm_supercycling>
-<se_fvm_supercycling_jet>-1</se_fvm_supercycling_jet>
-<se_kmin_jet>-1</se_kmin_jet>
-<se_kmax_jet>-1</se_kmax_jet>
 
 <se_statediag_numtrac>3</se_statediag_numtrac>
 

@@ -298,7 +298,7 @@ contains
     use mo_usrrxt,         only : usrrxt, has_ice_trp_rxts
     use mo_setinv,         only : setinv
     use mo_negtrc,         only : negtrc
-    use mo_sulf,           only : sulf_interp
+    use mo_sulf,           only : sulf_interp, read_sulf
     use mo_setext,         only : setext
     use fire_emissions,    only : fire_emissions_vrt
     use mo_sethet,         only : sethet
@@ -323,7 +323,7 @@ contains
     use mo_chm_diags,      only : chm_diags, het_diags
     use perf_mod,          only : t_startf, t_stopf
     use gas_wetdep_opts,   only : gas_wetdep_method
-    use physics_buffer,    only : physics_buffer_desc, pbuf_get_field, pbuf_old_tim_idx
+    use physics_buffer,    only : physics_buffer_desc, pbuf_get_field
     use physics_types,     only : physics_state
     use infnan,            only : nan, assignment(=)
     use rate_diags,        only : rate_diags_calc, rate_diags_o3s_loss
@@ -398,7 +398,6 @@ contains
     real(r8),       pointer    :: cldtop(:)
 
     integer      ::  i, k, m, n
-    integer      ::  tim_ndx
     real(r8)     ::  delt_inverse
     real(r8)     ::  esfact
     real(r8)     ::  invariants(ncol,pver,nfs)
@@ -530,9 +529,8 @@ contains
     !-----------------------------------------------------------------------
     call get_rlat_all_p( lchnk, ncol, rlats )
     call get_rlon_all_p( lchnk, ncol, rlons )
-    tim_ndx = pbuf_old_tim_idx()
     call pbuf_get_field(pbuf, ndx_prain,      prain,  start=(/1,1/), kount=(/ncol,pver/))
-    call pbuf_get_field(pbuf, ndx_cldfr,        cldfr, start=(/1,1,tim_ndx/), kount=(/ncol,pver,1/) )
+    call pbuf_get_field(pbuf, ndx_cldfr,        cldfr, start=(/1,1/), kount=(/ncol,pver/) )
     call pbuf_get_field(pbuf, ndx_cmfdqr,     cmfdqr, start=(/1,1/), kount=(/ncol,pver/))
     call pbuf_get_field(pbuf, ndx_nevapr,     nevapr, start=(/1,1/), kount=(/ncol,pver/))
     call pbuf_get_field(pbuf, ndx_cldtop,     cldtop )
@@ -674,7 +672,7 @@ contains
        strato_sad(:,:) = 0._r8
 
        ! Prognostic modal stratospheric sulfate: compute dry strato_sad
-       call aero_model_strat_surfarea( state, ncol, mmr, pmid, tfld, troplevchem, pbuf, strato_sad, reff_strat )
+       call aero_model_strat_surfarea( state, pmid, tfld, troplevchem, strato_sad, reff_strat )
 
     endif
 
@@ -811,6 +809,7 @@ contains
     if ( .not. carma_hetchem_feedback ) then
        if( so4_ndx < 1 ) then ! get offline so4 field if not prognostic
           call sulf_interp( ncol, lchnk, sulfate )
+          if (read_sulf) call outfld( 'SULFATE', sulfate(:ncol,:), ncol, lchnk )
        else
           sulfate(:,:) = vmr(:,:,so4_ndx)
        endif
@@ -876,6 +875,11 @@ contains
     if (ghg_chem) then
        call ghg_chem_set_rates( reaction_rates, latmapback, zen_angle, ncol, lchnk )
     endif
+
+    ! All non-photolysis rate constants should now be set (they were initialized to NaN above).
+    ! Abort with an informative message if any were missed, e.g., a "usr" reaction label in
+    ! the mechanism file that does not match any label handled in mo_usrrxt.F90.
+    call check_rxt_rates_set( reaction_rates, ncol, lchnk )
 
     do i = phtcnt+1,rxt_tag_cnt
        call outfld( tag_names(i), reaction_rates(:ncol,:,rxt_tag_map(i)), ncol, lchnk )
@@ -1254,5 +1258,65 @@ contains
     endif
 
   end subroutine gas_phase_chemdr
+
+  !-----------------------------------------------------------------------
+  ! Verify that every non-photolysis reaction rate constant has been set.
+  ! reaction_rates is initialized to NaN at the start of gas_phase_chemdr.
+  ! A rate left unset usually means a reaction without a rate expression
+  ! (a "usr" reaction) in the mechanism file whose label does not match any
+  ! label handled in mo_usrrxt.F90 (or mo_sulf.F90, mo_ghg_chem.F90, ...).
+  ! Without this check the NaN propagates into the chemistry solver
+  ! and the model fails later with a non-specific error.
+  !-----------------------------------------------------------------------
+  subroutine check_rxt_rates_set( reaction_rates, ncol, lchnk )
+
+    use infnan,         only : isnan
+    use cam_logfile,    only : iulog
+    use cam_abortutils, only : endrun
+
+    real(r8), intent(in) :: reaction_rates(:,:,:)
+    integer,  intent(in) :: ncol
+    integer,  intent(in) :: lchnk
+
+    integer :: r, m, nbad
+    character(len=32) :: tag
+    character(len=32) :: first_bad_tag
+
+    nbad = 0
+    first_bad_tag = '(no label)'
+    do r = phtcnt+1, rxntot
+       if ( any( isnan( reaction_rates(:ncol,:,r) ) ) ) then
+          nbad = nbad + 1
+          tag = '(no label)'
+          do m = 1, rxt_tag_cnt
+             if ( rxt_tag_map(m) == r ) then
+                tag = rxt_tag_lst(m)
+                exit
+             end if
+          end do
+          if (nbad == 1) then
+             first_bad_tag = tag
+          end if
+          if ( all( isnan( reaction_rates(:ncol,:,r) ) ) ) then
+             write(iulog,'(a,i6,3a,i8)') 'check_rxt_rates_set: ERROR: rate constant for reaction ', &
+                  r, ' [', trim(tag), '] was never set; lchnk = ', lchnk
+          else
+             write(iulog,'(a,i6,3a,i8)') 'check_rxt_rates_set: ERROR: rate constant for reaction ', &
+                  r, ' [', trim(tag), '] is NaN at some grid points; lchnk = ', lchnk
+          end if
+       end if
+    end do
+
+    if (nbad > 0) then
+       write(iulog,*) 'check_rxt_rates_set: ', nbad, ' reaction rate constant(s) are undefined.'
+       write(iulog,*) '  Reactions without a rate expression in the chemistry mechanism file must have'
+       write(iulog,*) '  their rate set in code (mo_usrrxt.F90). Check that each such reaction label in'
+       write(iulog,*) '  the mechanism file exactly matches a label handled in mo_usrrxt.F90'
+       write(iulog,*) '  (e.g., usr_PPN vs usr_PPN_M). Reaction numbers refer to chem_mech.doc.'
+       call endrun('check_rxt_rates_set: undefined reaction rate constant for '//trim(first_bad_tag)// &
+                   ' -- see atm log for details')
+    end if
+
+  end subroutine check_rxt_rates_set
 
 end module mo_gas_phase_chemdr

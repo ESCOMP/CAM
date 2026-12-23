@@ -46,6 +46,7 @@ module bulk_aerosol_properties_mod
      procedure :: rebin_bulk_fluxes
      procedure :: hydrophilic
      procedure :: model_is
+     procedure :: gas_uptkrate
 
      final :: destructor
 
@@ -64,39 +65,41 @@ contains
     integer, optional, intent(in) :: list_idx ! radiation list index (0=climate)
     type(bulk_aerosol_properties), pointer :: newobj
 
-    integer,allocatable :: nspecies(:)
-    real(r8),allocatable :: alogsig(:)
-    real(r8),allocatable :: f1(:)
+    integer,  allocatable :: nspecies(:)
+    real(r8), allocatable :: alogsig(:)
+    real(r8), allocatable :: f1(:)
     integer :: ierr, naero, i
+    character(len=256) :: alloc_errmsg
     integer :: list_idx_loc
     real(r8) :: dispersion_val
+    character(len=*), parameter :: subname = 'bulk_aerosol_properties::constructor'
 
     list_idx_loc = 0
     if (present(list_idx)) list_idx_loc = list_idx
 
-    allocate(newobj,stat=ierr)
+    allocate(newobj, stat=ierr, errmsg=alloc_errmsg)
     if( ierr /= 0 ) then
        nullify(newobj)
-       return
+       call endrun(subname//': ' // alloc_errmsg)
     end if
 
     call rad_aer_get_info(list_idx_loc, naero=naero)
 
     ! Here treat each aerosol as a separate bin
-    allocate( nspecies(naero),stat=ierr )
+    allocate(nspecies(naero), stat=ierr, errmsg=alloc_errmsg)
     if( ierr /= 0 ) then
        nullify(newobj)
-       return
+       call endrun(subname//': ' // alloc_errmsg)
     end if
-    allocate( alogsig(naero),stat=ierr )
+    allocate(alogsig(naero), stat=ierr, errmsg=alloc_errmsg)
     if( ierr /= 0 ) then
        nullify(newobj)
-       return
+       call endrun(subname//': ' // alloc_errmsg)
     end if
-    allocate( f1(naero),stat=ierr )
+    allocate(f1(naero), stat=ierr, errmsg=alloc_errmsg)
     if( ierr /= 0 ) then
        nullify(newobj)
-       return
+       call endrun(subname//': ' // alloc_errmsg)
     end if
 
     ! Bulk aerosols have 1 chemical species in each bin
@@ -120,7 +123,7 @@ contains
 
     if( ierr /= 0 ) then
        nullify(newobj)
-       return
+       call endrun(subname//': failed to initialize object')
     end if
 
   end function constructor
@@ -388,7 +391,9 @@ contains
     integer,  intent(in) :: nlev            ! number of vert levels
     integer,  intent(in) :: m               ! mode or bin index
 
-    call endrun('ERROR: bulk_aerosol_properties_mod%apply_number_limits not yet implemented')
+    ! no-op for bulk aerosols: no min/max number constraints since numbers are diagnosed
+    ! from bulk mass concentrations
+    return
 
   end subroutine apply_number_limits
 
@@ -540,5 +545,25 @@ contains
     end if
 
   end function model_is
+
+  !------------------------------------------------------------------------------
+  ! returns gas-to-aerosol mass transfer rates (1/s) -- not used for bulk aerosols
+  !------------------------------------------------------------------------------
+  subroutine gas_uptkrate(self, bin_ndx, ncol, nlev, top_lev, numdens, wetdiam, temp, pmid, uptkrate)
+    class(bulk_aerosol_properties), intent(in) :: self
+    integer,  intent(in)  :: bin_ndx         ! bin number
+    integer,  intent(in)  :: ncol            ! number of columns
+    integer,  intent(in)  :: nlev            ! number of vertical levels
+    integer,  intent(in)  :: top_lev         ! top level index for computation
+    real(r8), intent(in)  :: numdens(:,:)    ! bin number density (#/m3)
+    real(r8), intent(in)  :: wetdiam(:,:)    ! bin wet diameter (m)
+    real(r8), intent(in)  :: temp(:,:)       ! temperature (K)
+    real(r8), intent(in)  :: pmid(:,:)       ! air pressure (Pa)
+    real(r8), intent(out) :: uptkrate(:,:)   ! gas-to-aerosol mass transfer rates (1/s)
+
+    uptkrate(:,:) = 0.0_r8
+    call endrun('ERROR: bulk_aerosol_properties_mod%gas_uptkrate not yet implemented')
+
+  end subroutine gas_uptkrate
 
 end module bulk_aerosol_properties_mod

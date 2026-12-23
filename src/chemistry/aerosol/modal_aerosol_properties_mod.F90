@@ -10,6 +10,10 @@ module modal_aerosol_properties_mod
 
   public :: modal_aerosol_properties
 
+  type :: refindex_ptr_t
+     complex(r8), pointer :: p(:) => null()
+  end type refindex_ptr_t
+
   type, extends(aerosol_properties) :: modal_aerosol_properties
      private
      real(r8), allocatable :: exp45logsig_(:)
@@ -25,6 +29,13 @@ module modal_aerosol_properties_mod
      integer,  allocatable :: porganic_mode_ndxs_(:,:)
      integer,  allocatable :: sorganic_mode_ndxs_(:,:)
      integer,  allocatable :: mode_size_order_(:)
+     ! Per-species properties cached at construction, indexed (species, mode);
+     ! valid because physprop and mode definitions are fixed after rad_aer_init.
+     real(r8), allocatable :: spec_dens_(:,:)
+     real(r8), allocatable :: spec_hygro_(:,:)
+     character(len=aero_name_len), allocatable :: spec_type_(:,:)
+     type(refindex_ptr_t), allocatable :: spec_ref_sw_(:,:)
+     type(refindex_ptr_t), allocatable :: spec_ref_lw_(:,:)
      integer :: num_soa_ = 0
      integer :: num_poa_ = 0
      integer :: num_bc_ = 0
@@ -51,6 +62,7 @@ module modal_aerosol_properties_mod
      procedure :: rebin_bulk_fluxes
      procedure :: hydrophilic
      procedure :: model_is
+     procedure :: gas_uptkrate
 
      final :: destructor
   end type modal_aerosol_properties
@@ -70,7 +82,7 @@ contains
     integer, optional, intent(in) :: list_idx ! radiation list index (0=climate)
     type(modal_aerosol_properties), pointer :: newobj
 
-    integer :: l, m, nmodes, ncnst_tot, mm, itmp
+    integer :: l, m, nmodes, ncnst_tot, mm, itmp, max_nspec
     integer :: list_idx_loc
     real(r8) :: dgnumlo_val
     real(r8) :: dgnumhi_val
@@ -204,6 +216,27 @@ contains
     call newobj%initialize(nmodes,ncnst_tot,nspecies,nspecies,alogsig,f1,f2,ierr,list_idx_loc, &
                            dgnum=dgnum_arr,dgnumhi=dgnumhi_arr,dgnumlo=dgnumlo_arr, &
                            rhcrystal=rhcrystal_arr,rhdeliques=rhdeliques_arr)
+
+    max_nspec = maxval(nspecies)
+    allocate(newobj%spec_dens_(max_nspec,nmodes), newobj%spec_hygro_(max_nspec,nmodes), &
+             newobj%spec_type_(max_nspec,nmodes), newobj%spec_ref_sw_(max_nspec,nmodes), &
+             newobj%spec_ref_lw_(max_nspec,nmodes), stat=ierr)
+    if (ierr /= 0) then
+       nullify(newobj)
+       return
+    end if
+    newobj%spec_dens_ = -huge(1._r8)
+    newobj%spec_hygro_ = -huge(1._r8)
+    newobj%spec_type_ = 'UNSET'
+
+    do m = 1, nmodes
+       do l = 1, nspecies(m)
+          call rad_aer_get_props(list_idx_loc, m, l, density_aer=newobj%spec_dens_(l,m), &
+                                 hygro_aer=newobj%spec_hygro_(l,m), spectype=newobj%spec_type_(l,m), &
+                                 refindex_aer_sw=newobj%spec_ref_sw_(l,m)%p, &
+                                 refindex_aer_lw=newobj%spec_ref_lw_(l,m)%p)
+       end do
+    end do
 
     npoa = 0
     nsoa = 0
@@ -383,6 +416,11 @@ contains
     if (allocated(self%bcarbon_mode_ndxs_)) then
        deallocate(self%bcarbon_mode_ndxs_)
     end if
+    if (allocated(self%spec_dens_))   deallocate(self%spec_dens_)
+    if (allocated(self%spec_hygro_))  deallocate(self%spec_hygro_)
+    if (allocated(self%spec_type_))   deallocate(self%spec_type_)
+    if (allocated(self%spec_ref_sw_)) deallocate(self%spec_ref_sw_)
+    if (allocated(self%spec_ref_lw_)) deallocate(self%spec_ref_lw_)
 
     call self%final()
 
@@ -426,9 +464,11 @@ contains
     real(r8), optional, intent(out) :: num_to_mass_aer ! ratio of number to mass concentration
     real(r8), optional, intent(out) :: dryrad  ! dry radius (m)
 
-    call rad_aer_get_props(self%list_idx_, bin_ndx, species_ndx, &
-                                density_aer=density, hygro_aer=hygro, spectype=spectype, &
-                                refindex_aer_sw=refindex_sw, refindex_aer_lw=refindex_lw)
+    if (present(density))     density     =  self%spec_dens_(species_ndx, bin_ndx)
+    if (present(hygro))       hygro       =  self%spec_hygro_(species_ndx, bin_ndx)
+    if (present(spectype))    spectype    =  self%spec_type_(species_ndx, bin_ndx)
+    if (present(refindex_sw)) refindex_sw => self%spec_ref_sw_(species_ndx, bin_ndx)%p
+    if (present(refindex_lw)) refindex_lw => self%spec_ref_lw_(species_ndx, bin_ndx)%p
 
     if (present(spec_mw)) then
        spec_mw = specmw_amode(species_ndx,bin_ndx)
@@ -564,7 +604,7 @@ contains
     integer, intent(in) :: species_ndx       ! species number
     character(len=*), intent(out) :: spectype ! species type
 
-    call rad_aer_get_info(self%list_idx_, bin_ndx, species_ndx, spec_type=spectype)
+    spectype = self%spec_type_(species_ndx, bin_ndx)
 
   end subroutine species_type
 
@@ -850,9 +890,9 @@ contains
     integer,  intent(out) :: error_code            ! error code (0 if no error)
     character(len=*), intent(out) :: error_string  ! error string
 
-    real(r8) :: dns_dst ! kg/m3
+    real(r8) :: dns_spc, Vtotal ! kg/m3, m3/m2
     real(r8) :: sigma_g, vmd, tmp, massfrac_bin(size(bulk_fluxes))
-    real(r8) :: Ntype, Mtype, Mtotal, Ntot
+    real(r8) :: Mtype, Ntot
     integer :: k,l,m,mm, nbulk
     logical :: has_type, type_not_found
 
@@ -873,7 +913,7 @@ contains
 
     do m = 1,self%nbins()
        Mtype = 0._r8
-       Mtotal = 0._r8
+       Vtotal = 0._r8
        mm = self%indexer(m,0)
        Ntot = dep_fluxes(mm) ! #/m2
 
@@ -881,26 +921,23 @@ contains
 
        do l = 1,self%nspecies(m)
           mm = self%indexer(m,l)
-          call self%get(m,l, spectype=spectype, density=dns_dst) ! kg/m3
+          call self%get(m,l, spectype=spectype, density=dns_spc) ! kg/m3
           if (spectype==bulk_type) then
              Mtype = dep_fluxes(mm) ! kg/m2
              has_type = .true.
              type_not_found = .false.
           end if
-          Mtotal = Mtotal + dep_fluxes(mm) ! kg/m2
+          Vtotal = Vtotal + dep_fluxes(mm)/dns_spc ! m3/m2
        end do
        mode_has_type: if (has_type) then
           call rad_aer_get_info(self%list_idx_, m, mode_type=modetype)
-          if (Ntot>1.e-40_r8 .and. Mtype>1.e-40_r8 .and. Mtotal>1.e-40_r8) then
+          if (Ntot>1.e-40_r8 .and. Mtype>1.e-40_r8 .and. Vtotal>1.e-40_r8) then
 
              call rad_aer_get_mode_props(self%list_idx_, m, sigmag=sigma_g)
              tmp = sqrtwo*log(sigma_g)
 
-             ! type number concentration
-             Ntype = Ntot * Mtype/Mtotal ! #/m2
-
-             ! volume median diameter (meters)
-             vmd = (6._r8*Mtype/(pi*Ntype*dns_dst))**onethrd * exp(1.5_r8*(log(sigma_g))**2)
+             !volume median diameter (meters), from the mode's true total volume
+             vmd = (6._r8*Vtotal/(pi*Ntot))**onethrd * exp(1.5_r8*(log(sigma_g))**2)
 
              massfrac_bin = 0._r8
 
@@ -960,5 +997,96 @@ contains
     end if
 
   end function model_is
+
+  !------------------------------------------------------------------------------
+  ! returns gas-to-aerosol mass transfer rates (1/s) of H2SO4 gas to a given mode
+  !
+  !                         /
+  !   computes   uptkrate = | dx  dN/dx  gas_conden_rate(Dp(x))
+  !                         /
+  !   using Gauss-Hermite quadrature of order nghq=2
+  !
+  !       Dp = particle diameter (m)
+  !       x = ln(Dp)
+  !       dN/dx = log-normal particle number density distribution
+  !       gas_conden_rate(Dp) = 2 * pi * gasdiffus * Dp * F(Kn,ac)
+  !           F(Kn,ac) = Fuchs-Sutugin correction factor
+  !           Kn = Knudsen number
+  !           ac = accomodation coefficient
+  !------------------------------------------------------------------------------
+  subroutine gas_uptkrate(self, bin_ndx, ncol, nlev, top_lev, numdens, wetdiam, temp, pmid, uptkrate)
+    class(modal_aerosol_properties), intent(in) :: self
+    integer,  intent(in)  :: bin_ndx         ! mode number
+    integer,  intent(in)  :: ncol            ! number of columns
+    integer,  intent(in)  :: nlev            ! number of vertical levels
+    integer,  intent(in)  :: top_lev         ! top level index for computation
+    real(r8), intent(in)  :: numdens(:,:)    ! mode number density (#/m3)
+    real(r8), intent(in)  :: wetdiam(:,:)    ! wet geometric mean diameter of number distribution (m)
+    real(r8), intent(in)  :: temp(:,:)       ! temperature (K)
+    real(r8), intent(in)  :: pmid(:,:)       ! air pressure (Pa)
+    real(r8), intent(out) :: uptkrate(:,:)   ! gas-to-aerosol mass transfer rates (1/s)
+
+    integer, parameter :: nghq = 2
+
+    ! Can use sqrt here once Lahey is gone.
+    real(r8), parameter :: tworootpi = 3.5449077_r8
+    real(r8), parameter :: root2 = 1.4142135_r8
+    real(r8), parameter :: beta = 2.0_r8
+
+    ! quadrature abscissae and weights
+    real(r8), parameter :: xghq(nghq) = (/ 0.70710678_r8, -0.70710678_r8 /)
+    real(r8), parameter :: wghq(nghq) = (/ 0.88622693_r8,  0.88622693_r8 /)
+
+    integer :: i, iq, k
+
+    real(r8) :: const
+    real(r8) :: dp
+    real(r8) :: gasdiffus, gasspeed
+    real(r8) :: freepathx2, fuchs_sutugin
+    real(r8) :: knudsen
+    real(r8) :: lndp, lndpgn, lnsg
+    real(r8) :: sumghq
+
+    uptkrate(:,:) = 0.0_r8
+
+    lnsg = self%alogsig(bin_ndx)
+
+    do k = top_lev, nlev
+       do i = 1, ncol
+
+          !   gasdiffus = h2so4 gas diffusivity from mosaic code (m^2/s)
+          !               (pmid must be Pa)
+          gasdiffus = 0.557e-4_r8 * (temp(i,k)**1.75_r8) / pmid(i,k)
+          !   gasspeed = h2so4 gas mean molecular speed from mosaic code (m/s)
+          gasspeed  = 1.470e1_r8 * sqrt(temp(i,k))
+          !   freepathx2 = 2 * (h2so4 mean free path)  (m)
+          freepathx2 = 6.0_r8*gasdiffus/gasspeed
+
+          lndpgn = log( wetdiam(i,k) )   ! (m)
+          const  = tworootpi * numdens(i,k) * exp(beta*lndpgn + 0.5_r8*(beta*lnsg)**2)
+
+          !   sum over gauss-hermite quadrature points
+          sumghq = 0.0_r8
+          do iq = 1, nghq
+             lndp = lndpgn + beta*lnsg**2 + root2*lnsg*xghq(iq)
+             dp = exp(lndp)
+
+             !   knudsen number
+             knudsen = freepathx2/dp
+             !  Changed by Manish Shrivastava on 7/17/2013 to use accom=1; because we do not know better
+             !   following assumes accomodation coefficient = ac = 1. instead 0.65 ! answer change needs to be tested
+             !   (Adams & Seinfeld, 2002, JGR, and references therein)
+             !           fuchs_sutugin = (0.75*ac*(1. + knudsen)) /
+             !                           (knudsen*(1.0 + knudsen + 0.283*ac) + 0.75*ac)
+             fuchs_sutugin = (0.4875_r8*(1._r8 + knudsen)) /   &
+                             (knudsen*(1.184_r8 + knudsen) + 0.4875_r8)
+             sumghq = sumghq + wghq(iq)*dp*fuchs_sutugin/(dp**beta)
+          end do
+          uptkrate(i,k) = const * gasdiffus * sumghq
+
+       end do
+    end do
+
+  end subroutine gas_uptkrate
 
 end module modal_aerosol_properties_mod

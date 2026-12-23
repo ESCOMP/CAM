@@ -24,11 +24,11 @@ module aero_model
 
   use modal_aero_data,only: cnst_name_cw, lptr_so4_cw_amode
   use modal_aero_data,only: ntot_amode, modename_amode, nspec_max
+  use modal_aero_data,only: modal_strat_sulfate
 
   use ref_pres,       only: top_lev => clim_modal_aero_top_lev
 
-  use modal_aero_wateruptake, only: modal_strat_sulfate
-  use mo_setsox,              only: setsox, has_sox
+  use mo_setsox_cam,          only: setsox, has_sox
   use aerosol_properties_mod, only: aerosol_properties
   use aerosol_state_mod, only: aerosol_state
   use aerosol_instances_mod, only: aerosol_instances_get_props, &
@@ -46,7 +46,6 @@ module aero_model
   public :: aero_model_emissions  ! aerosol emissions
   public :: aero_model_surfarea  ! tropopspheric aerosol wet surface area for chemistry
   public :: aero_model_strat_surfarea ! stratospheric aerosol wet surface area for chemistry
-
   public :: calc_1_impact_rate
   public :: nimptblgrow_mind, nimptblgrow_maxd
 
@@ -85,9 +84,6 @@ module aero_model
 
   ! for surf_area_dens
   integer,allocatable :: num_idx(:)
-  integer,allocatable :: index_tot_mass(:,:)
-  integer,allocatable :: index_chm_mass(:,:)
-  integer,allocatable :: index_ssa_mass(:,:)
 
   integer :: ndx_h2so4
   character(len=fieldname_len), allocatable :: dgnum_name(:), dgnumwet_name(:)
@@ -95,6 +91,20 @@ module aero_model
   ! Namelist variables
   character(len=16) :: drydep_list(pcnst) = ' '
   real(r8)          :: seasalt_emis_scale
+
+  integer, parameter :: max_sad_spec = 16
+  character(len=32) :: sad_chem_spec_types(max_sad_spec) = ' '
+  character(len=32) :: sad_seasalt_spec_types(max_sad_spec) = ' '
+  character(len=32) :: sad_strat_spec_types(max_sad_spec) = ' '
+
+  ! sfc/dm_aer slots mo_usrrxt must reserve beyond the aerosol bins; all modal
+  ! surfaces come from the aerosol representation, so no extra slots are needed
+  integer, parameter, public :: n_supplemental_sad = 0
+
+  ! Mode types excluded from SAD: primary_carbon should not contribute
+  integer, parameter :: num_sad_exclude_modes = 1
+  character(len=32), parameter :: sad_exclude_mode_types(num_sad_exclude_modes) = (/ &
+     'primary_carbon                  ' /)
 
   integer :: ndrydep = 0
   integer,allocatable :: drydep_indices(:)
@@ -132,7 +142,8 @@ contains
     ! Namelist variables
     character(len=16) :: aer_drydep_list(pcnst) = ' '
 
-    namelist /aerosol_nl/ aer_drydep_list, modal_strat_sulfate, modal_accum_coarse_exch, seasalt_emis_scale
+    namelist /aerosol_nl/ aer_drydep_list, modal_strat_sulfate, modal_accum_coarse_exch, seasalt_emis_scale, &
+       sad_chem_spec_types, sad_seasalt_spec_types, sad_strat_spec_types
 
     !-----------------------------------------------------------------------------
 
@@ -157,6 +168,9 @@ contains
     call mpibcast(modal_strat_sulfate,     1,                       mpilog,  0, mpicom)
     call mpibcast(seasalt_emis_scale, 1,                            mpir8,   0, mpicom)
     call mpibcast(modal_accum_coarse_exch, 1,                       mpilog,  0, mpicom)
+    call mpibcast(sad_chem_spec_types,    len(sad_chem_spec_types(1))*max_sad_spec,    mpichar, 0, mpicom)
+    call mpibcast(sad_seasalt_spec_types, len(sad_seasalt_spec_types(1))*max_sad_spec, mpichar, 0, mpicom)
+    call mpibcast(sad_strat_spec_types,  len(sad_strat_spec_types(1))*max_sad_spec,   mpichar, 0, mpicom)
 #endif
 
     drydep_list = aer_drydep_list
@@ -187,16 +201,16 @@ contains
     use radiative_aerosol,only: rad_aer_get_info
     use dust_model,      only: dust_init, dust_names, dust_active, dust_nbin, dust_nnum
     use seasalt_model,   only: seasalt_init, seasalt_names, seasalt_active,seasalt_nbin
-    use aer_drydep_mod,  only: inidrydep
     use aero_wetdep_cam, only: aero_wetdep_init
-    use mo_setsox,       only: sox_inti
+    use mo_setsox_cam,   only: sox_inti
 
-    use modal_aero_calcsize,   only: modal_aero_calcsize_init
-    use modal_aero_coag,       only: modal_aero_coag_init
+    use modal_aero_calcsize_cam, only: modal_aero_calcsize_init
+    use modal_aero_coag_cam,   only: modal_aero_coag_cam_init
     use aero_deposition_cam, only: aero_deposition_cam_init
-    use modal_aero_gasaerexch, only: modal_aero_gasaerexch_init
-    use modal_aero_newnuc,     only: modal_aero_newnuc_init
-    use modal_aero_rename,     only: modal_aero_rename_init
+    use modal_aero_gasaerexch_cam, only: modal_aero_gasaerexch_cam_init
+    use modal_aero_newnuc_cam, only: modal_aero_newnuc_cam_init
+    use modal_aero_rename_cam, only: modal_aero_rename_cam_init
+    use aerosol_spec_utils,    only: spec_type_in_list
 
     ! args
     type(physics_buffer_desc), pointer :: pbuf2d(:,:)
@@ -265,13 +279,13 @@ contains
     call modal_aero_data_init(pbuf2d)
     call modal_aero_bcscavcoef_init()
 
-    call modal_aero_rename_init( modal_accum_coarse_exch )
+    call modal_aero_rename_cam_init( modal_accum_coarse_exch )
     !   calcsize call must follow rename call
     call modal_aero_calcsize_init( pbuf2d )
-    call modal_aero_gasaerexch_init
+    call modal_aero_gasaerexch_cam_init(aero_props)
     !   coag call must follow gasaerexch call
-    call modal_aero_coag_init
-    call modal_aero_newnuc_init
+    call modal_aero_coag_cam_init
+    call modal_aero_newnuc_cam_init
 
     ! call aero_deposition_cam_init only if the user has not specified
     ! prescribed aerosol deposition fluxes
@@ -307,8 +321,6 @@ contains
     enddo
 
     if (ndrydep>0) then
-
-       call inidrydep(rair, gravit)
 
        dummy = 'RAM1'
        call addfld (dummy,horiz_only, 'A','frac','RAM1')
@@ -517,39 +529,34 @@ contains
        endif
     end do
 
-    allocate(index_tot_mass(nmodes,nspec_max))
-    allocate(index_chm_mass(nmodes,nspec_max))
-    index_tot_mass = -1
-    index_chm_mass = -1
-    allocate(index_ssa_mass(nmodes,nspec_max))
-    index_ssa_mass = -1
-
-    ! for surf_area_dens
-    ! define indices associated with the various aerosol types
+    ! determine coarse dust mode number
     do n = 1,nmodes
        call rad_aer_get_info(0, n, mode_type=mode_type, nspec=nspec)
-       if ( trim(mode_type) /= 'primary_carbon') then ! ignore the primary_carbon mode
-          do l = 1, nspec
-             call rad_aer_get_info(0, n, l, spec_type=spec_type, spec_name=spec_name)
-             index_tot_mass(n,l) = get_spc_ndx(spec_name)
-             if ( trim(spec_type) == 'sulfate'   .or. &
-                  trim(spec_type) == 's-organic' .or. &
-                  trim(spec_type) == 'p-organic' .or. &
-                  trim(spec_type) == 'black-c'   .or. &
-                  trim(spec_type) == 'ammonium') then
-                index_chm_mass(n,l) = get_spc_ndx(spec_name)
-             endif
-             if ( trim(spec_type) == 'seasalt')  then
-                index_ssa_mass(n,l) = get_spc_ndx(spec_name)
-             endif
-          enddo
-       endif
-
-       ! determine coarse dust mode number
        if (mode_type=='coarse' .or. mode_type=='coarse_dust') then
           n_coarse_dust = n
        end if
     enddo
+
+    if (masterproc) then
+       write(iulog,*) 'SAD chemistry spec_types:'
+       do l = 1, max_sad_spec
+          if (len_trim(sad_chem_spec_types(l)) > 0) then
+             write(iulog,*) '  ', trim(sad_chem_spec_types(l))
+          end if
+       end do
+       write(iulog,*) 'SAD seasalt spec_types:'
+       do l = 1, max_sad_spec
+          if (len_trim(sad_seasalt_spec_types(l)) > 0) then
+             write(iulog,*) '  ', trim(sad_seasalt_spec_types(l))
+          end if
+       end do
+       write(iulog,*) 'SAD stratospheric spec_types:'
+       do l = 1, max_sad_spec
+          if (len_trim(sad_strat_spec_types(l)) > 0) then
+             write(iulog,*) '  ', trim(sad_strat_spec_types(l))
+          end if
+       end do
+    end if
 
     if (has_sox) then
        do m = 1, ntot_amode
@@ -590,7 +597,9 @@ contains
   subroutine aero_model_drydep  ( state, pbuf, obklen, ustar, cam_in, dt, cam_out, ptend )
 
     use dust_sediment_mod, only: dust_sediment_tend
-    use aer_drydep_mod,    only: d3ddflux, calcram
+    use aero_drydep_core,  only: modal_aero_depvel_part, calcram
+    use mo_drydep,         only: n_land_type, fraction_landuse
+    use physconst,         only: pi, boltz
     use modal_aero_data,   only: qqcw_get_field
     use modal_aero_data,   only: cnst_name_cw
     use modal_aero_data,   only: alnsg_amode
@@ -631,7 +640,6 @@ contains
     integer :: mm                      ! tracer index
     integer :: i
 
-    real(r8) :: tvs(pcols,pver)
     real(r8) :: rho(pcols,pver)      ! air density in kg/m3
     real(r8) :: sflx(pcols)          ! deposition flux
     real(r8) :: dep_trb(pcols)       !kg/m2/s
@@ -658,6 +666,9 @@ contains
 
     logical :: aspherical
 
+    character(len=512) :: errmsg_local
+    integer :: errflg_local
+
     landfrac => cam_in%landfrac(:)
     icefrac  => cam_in%icefrac(:)
     ocnfrac  => cam_in%ocnfrac(:)
@@ -670,7 +681,7 @@ contains
     ! calc ram and fv over ocean and sea ice ...
     call calcram( ncol,landfrac,icefrac,ocnfrac,obklen,&
                   ustar,ram1in,ram1,state%t(:,pver),state%pmid(:,pver),&
-                  state%pdel(:,pver),fvin,fv)
+                  state%pdel(:,pver),fvin,fv,rair,gravit)
 
     call outfld( 'airFV', fv(:), pcols, lchnk )
     call outfld( 'RAM1', ram1(:), pcols, lchnk )
@@ -684,7 +695,6 @@ contains
     call pbuf_get_field(pbuf, wetdens_ap_idx, wetdens,     start=(/1,1,1/), kount=(/pcols,pver,nmodes/) )
     call pbuf_get_field(pbuf, qaerwat_idx,    qaerwat,     start=(/1,1,1/), kount=(/pcols,pver,nmodes/) )
 
-    tvs(:ncol,:) = state%t(:ncol,:)!*(1+state%q(:ncol,k)
     rho(:ncol,:)=  state%pmid(:ncol,:)/(rair*state%t(:ncol,:))
 
 !
@@ -697,11 +707,15 @@ contains
     jvlc = 3    ! dmleung: jvlc = 3, moment = 0 => dry dep velocity for number of cloud-borne aerosols
     call modal_aero_depvel_part( ncol,state%t(:,:), state%pmid(:,:), ram1, fv,  &
                      vlc_dry(:,:,jvlc), vlc_trb(:,jvlc), vlc_grv(:,:,jvlc),  &
-                     rad_drop(:,:), dens_drop(:,:), sg_drop(:,:), 0, lchnk)
+                     rad_drop(:,:), dens_drop(:,:), sg_drop(:,:), 0, &
+                     pver, top_lev, n_land_type, fraction_landuse(:,:,lchnk), &
+                     pi, boltz, gravit, rair)
     jvlc = 4    ! jvlc = 4, moment = 3 => dry dep velocity for vol/mass of cloud-borne aerosols
     call modal_aero_depvel_part( ncol,state%t(:,:), state%pmid(:,:), ram1, fv,  &
                      vlc_dry(:,:,jvlc), vlc_trb(:,jvlc), vlc_grv(:,:,jvlc),  &
-                     rad_drop(:,:), dens_drop(:,:), sg_drop(:,:), 3, lchnk)
+                     rad_drop(:,:), dens_drop(:,:), sg_drop(:,:), 3, &
+                     pver, top_lev, n_land_type, fraction_landuse(:,:,lchnk), &
+                     pi, boltz, gravit, rair)
 
     do m = 1, ntot_amode   ! main loop over aerosol modes
 
@@ -729,11 +743,15 @@ contains
              jvlc = 1   ! dmleung: jvlc = 1, moment = 0 => dry dep velocity for number of interstitial aerosols
              call modal_aero_depvel_part( ncol, state%t(:,:), state%pmid(:,:), ram1, fv,  &
                         vlc_dry(:,:,jvlc), vlc_trb(:,jvlc), vlc_grv(:,:,jvlc),  &
-                        rad_aer(:,:), dens_aer(:,:), sg_aer(:,:), 0, lchnk, aspherical=aspherical)
+                        rad_aer(:,:), dens_aer(:,:), sg_aer(:,:), 0, &
+                        pver, top_lev, n_land_type, fraction_landuse(:,:,lchnk), &
+                        pi, boltz, gravit, rair, aspherical=aspherical)
              jvlc = 2   ! jvlc = 2, moment = 3 => dry dep velocity for vol/mass of interstitial aerosols
              call modal_aero_depvel_part( ncol, state%t(:,:), state%pmid(:,:), ram1, fv,  &
                         vlc_dry(:,:,jvlc), vlc_trb(:,jvlc), vlc_grv(:,:,jvlc),  &
-                        rad_aer(:,:), dens_aer(:,:), sg_aer(:,:), 3, lchnk, aspherical=aspherical)
+                        rad_aer(:,:), dens_aer(:,:), sg_aer(:,:), 3, &
+                        pver, top_lev, n_land_type, fraction_landuse(:,:,lchnk), &
+                        pi, boltz, gravit, rair, aspherical=aspherical)
 
           end if
 
@@ -781,19 +799,16 @@ contains
 
              call outfld( trim(cnst_name(mm))//'DDV', pvmzaer(:,2:pverp), pcols, lchnk )
 
-             if(.true.) then ! use phil's method
              !      convert from meters/sec to pascals/sec
              !      pvprogseasalts(:,1) is assumed zero, use density from layer above in conversion
                 pvmzaer(:ncol,2:pverp) = pvmzaer(:ncol,2:pverp) * rho(:ncol,:)*gravit
 
              !      calculate the tendencies and sfc fluxes from the above velocities
                 call dust_sediment_tend( &
-                     ncol,             dt,       state%pint(:,:), state%pmid, state%pdel, state%t , &
-                     state%q(:,:,mm),  pvmzaer,  ptend%q(:,:,mm), sflx  )
-             else   !use charlie's method
-                call d3ddflux( ncol, vlc_dry(:,:,jvlc), state%q(:,:,mm), state%pmid, &
-                               state%pdel, tvs, sflx, ptend%q(:,:,mm), dt )
-             endif
+                     ncol,             dt,       state%pint(:,:), state%pdel, &
+                     state%q(:,:,mm),  pvmzaer,  ptend%q(:,:,mm), sflx, &
+                     pver,             gravit,   errmsg_local,    errflg_local )
+                if (errflg_local /= 0) call endrun('aero_model_drydep: '//trim(errmsg_local))
 
              ! apportion dry deposition into turb and gravitational settling for tapes
              dep_trb = 0._r8
@@ -816,19 +831,16 @@ contains
              pvmzaer(:ncol,1)=0._r8
              pvmzaer(:ncol,2:pverp) = vlc_dry(:ncol,:,jvlc)
 
-             if(.true.) then ! use phil's method
              !      convert from meters/sec to pascals/sec
              !      pvprogseasalts(:,1) is assumed zero, use density from layer above in conversion
                 pvmzaer(:ncol,2:pverp) = pvmzaer(:ncol,2:pverp) * rho(:ncol,:)*gravit
 
              !      calculate the tendencies and sfc fluxes from the above velocities
                 call dust_sediment_tend( &
-                     ncol,             dt,       state%pint(:,:), state%pmid, state%pdel, state%t , &
-                     qaerwat(:,:,mm),  pvmzaer,  dqdt_tmp(:,:), sflx  )
-             else   !use charlie's method
-                call d3ddflux( ncol, vlc_dry(:,:,jvlc), qaerwat(:,:,mm), state%pmid, &
-                               state%pdel, tvs, sflx, dqdt_tmp(:,:), dt )
-             endif
+                     ncol,             dt,       state%pint(:,:), state%pdel, &
+                     qaerwat(:,:,mm),  pvmzaer,  dqdt_tmp(:,:), sflx, &
+                     pver,             gravit,   errmsg_local,  errflg_local )
+                if (errflg_local /= 0) call endrun('aero_model_drydep: '//trim(errmsg_local))
 
              ! apportion dry deposition into turb and gravitational settling for tapes
              dep_trb = 0._r8
@@ -848,19 +860,16 @@ contains
              pvmzaer(:ncol,2:pverp) = vlc_dry(:ncol,:,jvlc)
              fldcw => qqcw_get_field(pbuf, mm,lchnk)
 
-             if(.true.) then ! use phil's method
              !      convert from meters/sec to pascals/sec
              !      pvprogseasalts(:,1) is assumed zero, use density from layer above in conversion
                 pvmzaer(:ncol,2:pverp) = pvmzaer(:ncol,2:pverp) * rho(:ncol,:)*gravit
 
              !      calculate the tendencies and sfc fluxes from the above velocities
                 call dust_sediment_tend( &
-                     ncol,             dt,       state%pint(:,:), state%pmid, state%pdel, state%t , &
-                     fldcw(:,:),  pvmzaer,  dqdt_tmp(:,:), sflx  )
-             else   !use charlie's method
-                call d3ddflux( ncol, vlc_dry(:,:,jvlc), fldcw(:,:), state%pmid, &
-                               state%pdel, tvs, sflx, dqdt_tmp(:,:), dt )
-             endif
+                     ncol,             dt,       state%pint(:,:), state%pdel, &
+                     fldcw(:,:),  pvmzaer,  dqdt_tmp(:,:), sflx, &
+                     pver,        gravit,   errmsg_local,  errflg_local )
+                if (errflg_local /= 0) call endrun('aero_model_drydep: '//trim(errmsg_local))
 
              ! apportion dry deposition into turb and gravitational settling for tapes
              dep_trb = 0._r8
@@ -917,24 +926,17 @@ contains
   ! called from mo_usrrxt
   !-------------------------------------------------------------------------
   subroutine aero_model_surfarea( &
-                  state, mmr, radmean, relhum, pmid, temp, strato_sad, sulfate, rho, ltrop, &
-                  dlat, het1_ndx, pbuf, ncol, sfc, dm_aer, sad_trop, reff_trop, sad_ssa )
+                  state, relhum, pmid, temp, ltrop, &
+                  sfc, dm_aer, sad_trop, reff_trop, sad_ssa )
+
+    use mo_constants, only : pi
 
     ! dummy args
     type(physics_state), intent(in) :: state           ! Physics state variables
     real(r8), intent(in)    :: pmid(:,:)
     real(r8), intent(in)    :: temp(:,:)
-    real(r8), intent(in)    :: mmr(:,:,:)
-    real(r8), intent(in)    :: radmean      ! mean radii in cm
-    real(r8), intent(in)    :: strato_sad(:,:)
-    integer,  intent(in)    :: ncol
     integer,  intent(in)    :: ltrop(:)
-    real(r8), intent(in)    :: dlat(:)                    ! degrees latitude
-    integer,  intent(in)    :: het1_ndx
     real(r8), intent(in)    :: relhum(:,:)
-    real(r8), intent(in)    :: rho(:,:) ! total atm density (/cm^3)
-    real(r8), intent(in)    :: sulfate(:,:)
-    type(physics_buffer_desc), pointer :: pbuf(:)
 
     real(r8), intent(inout) :: sfc(:,:,:)
     real(r8), intent(inout) :: dm_aer(:,:,:)
@@ -943,22 +945,30 @@ contains
     real(r8), intent(out)   :: sad_ssa(:,:)
 
     ! local vars
-    real(r8), pointer, dimension(:,:,:) :: dgnumwet
-    integer :: beglev(ncol)
-    integer :: endlev(ncol)
-    integer :: i,k
+    integer :: beglev(pcols)
+    integer :: endlev(pcols)
+    integer :: lchnk, ncol
+    real(r8) :: reff_ssa(pcols,pver)
 
-    call pbuf_get_field(pbuf, dgnumwet_idx, dgnumwet )
+    class(aerosol_state), pointer :: aero_state
+
+    sad_ssa = -huge(1._r8)
+
+    lchnk = state%lchnk
+    ncol = state%ncol
 
     beglev(:ncol)=ltrop(:ncol)+1
     endlev(:ncol)=pver
-    call surf_area_dens( ncol, mmr, pmid, temp, dgnumwet, beglev, endlev, sad_trop, reff_trop, sfc=sfc, sad_ssa=sad_ssa )
 
-    do i = 1,ncol
-       do k = ltrop(i)+1,pver
-          dm_aer(i,k,:) = dgnumwet(i,k,:) * 1.e2_r8 ! convert m to cm
-       enddo
-    enddo
+    aero_state => aerosol_instances_get_state(iaermod_, 0, lchnk)
+
+    if (len_trim(sad_seasalt_spec_types(1))>0) then
+       call aero_state%surf_area_dens(aero_props, sad_seasalt_spec_types, ncol, pver, beglev, endlev, &
+            relhum, pmid, temp, pi, sad_ssa, reff_ssa )
+    end if
+
+    call aero_state%surf_area_dens(aero_props, sad_chem_spec_types, ncol, pver, beglev, endlev, &
+         relhum, pmid, temp, pi, sad_trop, reff_trop, sfc, dm_aer )
 
   end subroutine aero_model_surfarea
 
@@ -966,34 +976,42 @@ contains
   ! provides WET stratospheric aerosol surface area info for modal aerosols
   ! if modal_strat_sulfate = TRUE -- called from mo_gas_phase_chemdr
   !-------------------------------------------------------------------------
-  subroutine aero_model_strat_surfarea( state, ncol, mmr, pmid, temp, ltrop, pbuf, strato_sad, reff_strat )
+  subroutine aero_model_strat_surfarea( state, pmid, temp, ltrop, strato_sad, reff_strat )
+
+    use mo_constants, only : pi
 
     ! dummy args
     type(physics_state), intent(in) :: state           ! Physics state variables
-    integer,  intent(in)    :: ncol
-    real(r8), intent(in)    :: mmr(:,:,:)
     real(r8), intent(in)    :: pmid(:,:)
     real(r8), intent(in)    :: temp(:,:)
     integer,  intent(in)    :: ltrop(:) ! tropopause level indices
-    type(physics_buffer_desc), pointer :: pbuf(:)
     real(r8), intent(out)   :: strato_sad(:,:)
     real(r8), intent(out)   :: reff_strat(:,:)
 
     ! local vars
-    real(r8), pointer, dimension(:,:,:) :: dgnumwet
-    integer :: beglev(ncol)
-    integer :: endlev(ncol)
+    integer :: i,k, lchnk, ncol
+
+    real(r8) :: relhum(state%ncol,pver)
+
+    class(aerosol_state), pointer :: aero_state
+    integer :: beglev(pcols)
+    integer :: endlev(pcols)
 
     reff_strat = 0._r8
     strato_sad = 0._r8
 
     if (.not.modal_strat_sulfate) return
 
-    call pbuf_get_field(pbuf, dgnumwet_idx, dgnumwet )
+    relhum = huge(1._r8)
 
-    beglev(:ncol)=top_lev
-    endlev(:ncol)=ltrop(:ncol)
-    call surf_area_dens( ncol, mmr, pmid, temp, dgnumwet, beglev, endlev, strato_sad, reff_strat )
+    lchnk = state%lchnk
+    ncol = state%ncol
+    beglev(:ncol) = top_lev
+    endlev(:ncol) = ltrop(:ncol)
+
+    aero_state => aerosol_instances_get_state(iaermod_, 0, lchnk)
+    call aero_state%surf_area_dens(aero_props, sad_strat_spec_types, ncol, pver, beglev, endlev, &
+         relhum, pmid, temp, pi, strato_sad, reff_strat)
 
   end subroutine aero_model_strat_surfarea
 
@@ -1006,11 +1024,28 @@ contains
                                     vmr0, vmr, pbuf )
 
     use time_manager,          only : get_nstep
-    use modal_aero_coag,       only : modal_aero_coag_sub
-    use modal_aero_gasaerexch, only : modal_aero_gasaerexch_sub
-    use modal_aero_newnuc,     only : modal_aero_newnuc_sub
-    use modal_aero_data,       only : cnst_name_cw, qqcw_get_field
+    use modal_aero_coag,       only : modal_aero_coag_run
+    use modal_aero_gasaerexch, only : modal_aero_gasaerexch_run
+    use modal_aero_gasaerexch_cam, only : modal_aero_gasaerexch_cam_outfld
+    use modal_aero_rename,     only : modal_aero_rename_run
+    use modal_aero_rename_cam, only : npair_renamexf, modefrm_renamexf, modetoo_renamexf, &
+                                      nspecfrm_renamexf, lspecfrma_renamexf, lspecfrmc_renamexf, &
+                                      lspectooa_renamexf, lspectooc_renamexf, &
+                                      igrow_shrink_renamexf, ixferable_all_renamexf, &
+                                      ixferable_a_renamexf, ixferable_c_renamexf, strat_only_renamexf
+    use modal_aero_newnuc,     only : modal_aero_newnuc_run
+    use modal_aero_data,       only : cnst_name_cw, qqcw_get_field, &
+                                      nsoa, &
+                                      nspec_amode, &
+                                      alnsg_amode, voltonumblo_amode, voltonumbhi_amode, &
+                                      dgnum_amode, specmw_amode, specdens_amode, &
+                                      lmassptr_amode, lmassptrcw_amode, numptr_amode, &
+                                      numptrcw_amode, modeptr_accum, modeptr_coarse, &
+                                      modeptr_stracoar
+    use mo_constants,          only : pi
     use mo_chem_utls,          only : get_spc_ndx
+    use constituents,          only : pcnst, cnst_name
+    use physconst,             only : mwdry
 
     !-----------------------------------------------------------------------
     !      ... dummy arguments
@@ -1072,7 +1107,45 @@ contains
     character(len=32) :: specname
     class(aerosol_state), pointer :: aero_state
 
+    ! Local arrays for refactored gasaerexch call
+    real(r8) :: dqdt_gaex(ncol,pver,gas_pcnst)
+    real(r8) :: dqdt_rnpos_unused(ncol,pver,gas_pcnst) ! required rename output, unused by CAM
+    logical  :: dotend_gaex(gas_pcnst)
+    real(r8) :: dqqcwdt_gaex(ncol,pver,gas_pcnst)
+    logical  :: dotendrn(gas_pcnst), dotendqqcwrn(gas_pcnst)
+    logical  :: is_dorename_atik, dorename_atik(ncol,pver)
+    integer, parameter :: jsrflx_gaexch = 1
+    integer, parameter :: jsrflx_rename = 2
+    integer, parameter :: nsrflx = 2
+    real(r8) :: qsrflx(pcols,gas_pcnst,nsrflx)
+    real(r8) :: qqcwsrflx(pcols,gas_pcnst,nsrflx)
+    real(r8) :: qsrflx_gaexch_out(ncol,gas_pcnst)     ! column-integrated gaexch source/sink from the scheme
+    real(r8) :: dqdt_soa_mode(ncol,pver,ntot_amode,nsoa) ! soa aerosol tendencies of each mode (diagnostics)
+    real(r8) :: wetdiam(ncol,pver,ntot_amode)         ! wet geo. mean dia. (m) of number distrib.
+
+    ! Local arrays for refactored newnuc call
+    real(r8) :: dqdt_nnuc(ncol,pver,gas_pcnst)
+    logical  :: dotend_nnuc(gas_pcnst)
+    real(r8) :: qsrflx_nnuc(pcols,gas_pcnst,1)        ! column-integrated nucleation source/sink
+
+    ! Local arrays for refactored coag call
+    ! dqdt_coag is diagnostic-only, vmr is updated in-place
+    real(r8) :: dqdt_coag(ncol,pver,gas_pcnst)
+    logical  :: dotend_coag(gas_pcnst)
+    real(r8) :: qsrflx_coag(pcols)                    ! column-integrated coagulation source/sink
+    character(len=fieldname_len+3) :: fieldname
+    integer  :: lb
+    logical  :: use_sulfeq
+
+    character(len=512) :: errmsg_local
+    integer :: errflg_local
+    ! Zero-initialized dummy array for intent(in) placeholders (e.g. sulfeq
+    ! when use_sulfeq=.false.)
+    real(r8) :: dummy_3d(ncol,pver,ntot_amode)
+
     aero_state => aerosol_instances_get_state(iaermod_, 0, lchnk)
+
+    dummy_3d(:,:,:) = 0.0_r8
 !
 ! ... initialize nh3
 !
@@ -1185,60 +1258,299 @@ contains
 
 ! do gas-aerosol exchange (h2so4, msa, nh3 condensation)
 
-    if (ndx_h2so4 > 0) then
-       del_h2so4_aeruptk(1:ncol,:) = vmr(1:ncol,:,ndx_h2so4)
-    else
-       del_h2so4_aeruptk(:,:) = 0.0_r8
-    endif
-
     call t_startf('modal_gas-aer_exchng')
 
     if ( sulfeq_idx>0 ) then
        call pbuf_get_field( pbuf, sulfeq_idx, sulfeq )
+       use_sulfeq = .true.
     else
        nullify( sulfeq )
+       use_sulfeq = .false.
     endif
 
-    call modal_aero_gasaerexch_sub(            &
-         lchnk,    ncol,     nstep,            &
-         loffset,            delt,             &
-         tfld,     pmid,     pdel,             &
-         qh2o,               troplev,          &
-         vmr,                vmrcw,            &
-         dvmrdt,             dvmrcwdt,         &
-         dgnum,              dgnumwet,         &
-         sulfeq     )
+    ! wet diameters for the condensation sink, from the aerosol state (as for CARMA)
+    do n = 1, ntot_amode
+       wetdiam(:,:,n) = aero_state%wet_diameter(n, ncol, pver)
+    end do
+
+    ! Call portable gasaerexch_run to get tendencies
+    dqdt_gaex(:,:,:) = 0.0_r8
+    dotend_gaex(:) = .false.
+    if (use_sulfeq) then
+       call modal_aero_gasaerexch_run(                       &
+            ncol      = ncol,                                &
+            pver      = pver,                                &
+            deltat    = delt,                                &
+            top_lev   = top_lev,                             &
+            loffset   = loffset,                             &
+            aero_props = aero_props,                         &
+            t         = tfld(:ncol,:),                       &
+            pmid      = pmid(:ncol,:),                       &
+            pdel      = pdel(:ncol,:),                       &
+            gravit    = gravit,                              &
+            troplev   = troplev(:ncol),                      &
+            dgncur_a  = dgnum(:ncol,:,:),                    &
+            dgncur_awet = wetdiam,                           &
+            use_sulfeq = .true.,                             &
+            sulfeq    = sulfeq(:ncol,:,:),                   &
+            num_q     = gas_pcnst,                           &
+            q         = vmr(:ncol,:,:),                      &
+            dqdt      = dqdt_gaex,                           &
+            dotend    = dotend_gaex,                         &
+            qsrflx_gaexch = qsrflx_gaexch_out,               &
+            dqdt_soa_mode = dqdt_soa_mode,                   &
+            errmsg    = errmsg_local,                        &
+            errflg    = errflg_local)
+    else
+       call modal_aero_gasaerexch_run(                       &
+            ncol      = ncol,                                &
+            pver      = pver,                                &
+            deltat    = delt,                                &
+            top_lev   = top_lev,                             &
+            loffset   = loffset,                             &
+            aero_props = aero_props,                         &
+            t         = tfld(:ncol,:),                       &
+            pmid      = pmid(:ncol,:),                       &
+            pdel      = pdel(:ncol,:),                       &
+            gravit    = gravit,                              &
+            troplev   = troplev(:ncol),                      &
+            dgncur_a  = dgnum(:ncol,:,:),                    &
+            dgncur_awet = wetdiam,                           &
+            use_sulfeq = .false.,                            &
+            sulfeq    = dummy_3d,                            &
+            num_q     = gas_pcnst,                           &
+            q         = vmr(:ncol,:,:),                      &
+            dqdt      = dqdt_gaex,                           &
+            dotend    = dotend_gaex,                         &
+            qsrflx_gaexch = qsrflx_gaexch_out,               &
+            dqdt_soa_mode = dqdt_soa_mode,                   &
+            errmsg    = errmsg_local,                        &
+            errflg    = errflg_local)
+    end if
+
+    if (errflg_local /= 0) then
+       call endrun('aero_model_gasaerexch: ' // trim(errmsg_local))
+    end if
 
     if (ndx_h2so4 > 0) then
+       ! Save h2so4 vmr before applying tendencies.
+       ! del_h2so4_aeruptk is computed by (vmr_after - vmr_before) after
+       ! the apply loop for bfb.
+       !
+       ! A clearer formulation is
+       ! del_h2so4_aeruptk(1:ncol,:) = dqdt_gaex(1:ncol,:,ndx_h2so4) * delt
+       ! but is not bfb and the difference propagates down to newnuc.
+       del_h2so4_aeruptk(1:ncol,:) = vmr(1:ncol,:,ndx_h2so4)
+    else
+       del_h2so4_aeruptk(:,:) = 0.0_r8
+    end if
+
+    ! Call portable mode merging (renaming):
+    dqqcwdt_gaex(:,:,:) = 0.0_r8
+    dotendrn(:) = .false.
+    dotendqqcwrn(:) = .false.
+    dorename_atik(1:ncol,:) = .true.
+    is_dorename_atik = .true.
+
+    ! zero to pcols:
+    qsrflx(:,:,:)    = 0.0_r8
+    qqcwsrflx(:,:,:) = 0.0_r8
+    call modal_aero_rename_run( &
+       ncol                    = ncol,                          &
+       loffset                 = loffset,                       &
+       deltat                  = delt,                          &
+       pdel                    = pdel(:ncol,:),                 &
+       troplev                 = troplev(:ncol),                &
+       dotendrn                = dotendrn,                      &
+       q                       = vmr(:ncol,:,:),                &
+       dqdt                    = dqdt_gaex(:ncol,:,:),          &
+       dqdt_other              = dvmrdt(:ncol,:,:),             &
+       dotendqqcwrn            = dotendqqcwrn,                  &
+       qqcw                    = vmrcw(:ncol,:,:),              &
+       dqqcwdt                 = dqqcwdt_gaex(:ncol,:,:),       &
+       dqqcwdt_other           = dvmrcwdt(:ncol,:,:),           &
+       is_dorename_atik        = is_dorename_atik,              &
+       dorename_atik           = dorename_atik(:ncol,:),        &
+       jsrflx_rename           = jsrflx_rename,                 &
+       qsrflx                  = qsrflx(:ncol,:,:),             &
+       qqcwsrflx               = qqcwsrflx(:ncol,:,:),          &
+       dqdt_rnpos              = dqdt_rnpos_unused,             &
+       ntot_amode              = ntot_amode,                    &
+       npair_renamexf          = npair_renamexf,                &
+       modefrm_renamexf        = modefrm_renamexf,              &
+       modetoo_renamexf        = modetoo_renamexf,              &
+       nspecfrm_renamexf       = nspecfrm_renamexf,             &
+       lspecfrma_renamexf      = lspecfrma_renamexf,            &
+       lspecfrmc_renamexf      = lspecfrmc_renamexf,            &
+       lspectooa_renamexf      = lspectooa_renamexf,            &
+       lspectooc_renamexf      = lspectooc_renamexf,            &
+       alnsg_amode             = alnsg_amode,                   &
+       voltonumblo_amode       = voltonumblo_amode,             &
+       voltonumbhi_amode       = voltonumbhi_amode,             &
+       dgnum_amode             = dgnum_amode,                   &
+       nspec_amode             = nspec_amode,                   &
+       specmw_amode            = specmw_amode,                  &
+       specdens_amode          = specdens_amode,                &
+       lmassptr_amode          = lmassptr_amode,                &
+       lmassptrcw_amode        = lmassptrcw_amode,              &
+       numptr_amode            = numptr_amode,                  &
+       numptrcw_amode          = numptrcw_amode,                &
+       pi                      = pi,                            &
+       modeptr_accum           = modeptr_accum,                 &
+       modeptr_coarse          = modeptr_coarse,                &
+       modeptr_stracoar        = modeptr_stracoar,              &
+       igrow_shrink_renamexf   = igrow_shrink_renamexf,         &
+       ixferable_all_renamexf  = ixferable_all_renamexf,        &
+       ixferable_a_renamexf    = ixferable_a_renamexf,          &
+       ixferable_c_renamexf    = ixferable_c_renamexf,          &
+       strat_only_renamexf     = strat_only_renamexf,           &
+       modal_accum_coarse_exch = modal_accum_coarse_exch,       &
+       pver                    = pver,                          &
+       gravit                  = gravit,                        &
+       errmsg                  = errmsg_local,                  &
+       errflg                  = errflg_local)
+
+    if (errflg_local /= 0) then
+       call endrun('aero_model_gasaerexch (rename): ' // trim(errmsg_local))
+    end if
+
+    ! Apply tendencies to vmr and vmrcw
+    do l = 1, gas_pcnst
+       if ( dotend_gaex(l) .or. dotendrn(l) ) then
+          do k = top_lev, pver
+             do i = 1, ncol
+                vmr(i,k,l) = vmr(i,k,l) + dqdt_gaex(i,k,l)*delt
+             end do
+          end do
+       end if
+       if ( dotendqqcwrn(l) ) then
+          do k = top_lev, pver
+             do i = 1, ncol
+                vmrcw(i,k,l) = vmrcw(i,k,l) + dqqcwdt_gaex(i,k,l)*delt
+             end do
+          end do
+       end if
+    end do
+
+    ! Get del_h2so4_aeruptk = vmr_after - vmr_before:
+    if (ndx_h2so4 > 0) then
        del_h2so4_aeruptk(1:ncol,:) = vmr(1:ncol,:,ndx_h2so4) - del_h2so4_aeruptk(1:ncol,:)
-    endif
+    end if
+
+    ! Diagnostics: column tendencies for gas-aerosol exchange and renaming.
+    ! The gaexch column source/sink (qsrflx, jsrflx_gaexch)
+    ! is accumulated inside the scheme:
+    ! the per-mode and primary-carbon-aging contributions
+    ! are sum'd term by term for bfb.
+    qsrflx(:ncol,:,jsrflx_gaexch) = qsrflx_gaexch_out(:ncol,:)
+
+    ! Output history fields: column tendencies for gas-aerosol exchange and
+    ! renaming, and SOA condensation/evaporation
+    call modal_aero_gasaerexch_cam_outfld(lchnk, ncol, loffset, dotend_gaex, dotendrn, dotendqqcwrn, &
+                                          qsrflx(:,:,jsrflx_gaexch), qsrflx(:,:,jsrflx_rename), &
+                                          qqcwsrflx(:,:,jsrflx_rename), dqdt_soa_mode)
 
     call t_stopf('modal_gas-aer_exchng')
 
     call t_startf('modal_nucl')
 
     ! do aerosol nucleation (new particle formation)
-    call modal_aero_newnuc_sub(                             &
-         lchnk,    ncol,     nstep,            &
-         loffset,            delt,             &
-         tfld,     pmid,     pdel,             &
-         zm,       pblh,                       &
-         qh2o,     cldfr,                      &
-         vmr,                                  &
-         del_h2so4_gasprod,  del_h2so4_aeruptk )
+    qsrflx_nnuc(:,:,:) = 0.0_r8
+    call modal_aero_newnuc_run(                          &
+         ncol      = ncol,                               &
+         pver      = pver,                               &
+         top_lev   = top_lev,                            &
+         num_q     = gas_pcnst,                          &
+         loffset   = loffset,                            &
+         deltat    = delt,                               &
+         t         = tfld(:ncol,:),                      &
+         pmid      = pmid(:ncol,:),                      &
+         pdel      = pdel(:ncol,:),                      &
+         zm        = zm(:ncol,:),                        &
+         pblh      = pblh(:ncol),                        &
+         qv        = qh2o(:ncol,:),                      &
+         cld       = cldfr(:ncol,:),                     &
+         q         = vmr(:ncol,:,:),                     &
+         gravit    = gravit,                             &
+         del_h2so4_gasprod = del_h2so4_gasprod(:ncol,:), &
+         del_h2so4_aeruptk = del_h2so4_aeruptk(:ncol,:), &
+         dqdt      = dqdt_nnuc,                          &
+         dotend    = dotend_nnuc,                        &
+         qsrflx    = qsrflx_nnuc(:ncol,:,:),             &
+         errmsg    = errmsg_local,                       &
+         errflg    = errflg_local )
+
+    if (errflg_local /= 0) then
+       call endrun('aero_model_gasaerexch (newnuc): ' // trim(errmsg_local))
+    end if
+
+    ! Apply nucleation tendencies to vmr (was applied in place by the scheme)
+    do l = 1, gas_pcnst
+       if ( dotend_nnuc(l) ) then
+          do k = top_lev, pver
+             do i = 1, ncol
+                vmr(i,k,l) = vmr(i,k,l) + dqdt_nnuc(i,k,l)*delt
+             end do
+          end do
+       end if
+    end do
+
+    ! do history file column-tendency fields
+    do l = 1, gas_pcnst
+       if ( .not. dotend_nnuc(l) ) cycle
+       lb = l + loffset
+       do i = 1, ncol
+          qsrflx_nnuc(i,l,1) = qsrflx_nnuc(i,l,1)*(adv_mass(l)/mwdry)
+       end do
+       fieldname = trim(cnst_name(lb)) // '_sfnnuc1'
+       call outfld( fieldname, qsrflx_nnuc(:,l,1), pcols, lchnk )
+    end do ! l = ...
 
     call t_stopf('modal_nucl')
 
     call t_startf('modal_coag')
 
     ! do aerosol coagulation
-    call modal_aero_coag_sub(                               &
-         lchnk,    ncol,     nstep,            &
-         loffset,            delt,             &
-         tfld,     pmid,     pdel,             &
-         vmr,                                  &
-         dgnum,              dgnumwet,         &
-         wetdens                          )
+    ! vmr is updated in place by the scheme.
+    ! dqdt_coag is returned for the history diagnostics only
+    ! (dqdt*delt is not bit-identical to the stored change so it cannot be applied directly)
+    call modal_aero_coag_run(                            &
+         ncol      = ncol,                               &
+         pver      = pver,                               &
+         top_lev   = top_lev,                            &
+         loffset   = loffset,                            &
+         nstep     = nstep,                              &
+         deltat_main = delt,                             &
+         t         = tfld(:ncol,:),                      &
+         pmid      = pmid(:ncol,:),                      &
+         q         = vmr(:ncol,:,:),                     &
+         dgncur_a  = dgnum(:ncol,:,:),                   &
+         dgncur_awet = dgnumwet(:ncol,:,:),              &
+         wetdens_a = wetdens(:ncol,:,:),                 &
+         dqdt      = dqdt_coag,                          &
+         dotend    = dotend_coag,                        &
+         errmsg    = errmsg_local,                       &
+         errflg    = errflg_local )
+
+    if (errflg_local /= 0) then
+       call endrun('aero_model_gasaerexch (coag): ' // trim(errmsg_local))
+    end if
+
+    ! do history file column-tendency fields
+    do l = 1, gas_pcnst
+       if ( .not. dotend_coag(l) ) cycle
+       lb = l + loffset
+
+       qsrflx_coag(:) = 0.0_r8
+       do k = top_lev, pver
+       do i = 1, ncol
+          qsrflx_coag(i) = qsrflx_coag(i) + dqdt_coag(i,k,l)*pdel(i,k)
+       end do
+       end do
+       qsrflx_coag(:) = qsrflx_coag(:)*(adv_mass(l)/(gravit*mwdry))
+       fieldname = trim(cnst_name(lb)) // '_sfcoag1'
+       call outfld( fieldname, qsrflx_coag, pcols, lchnk )
+    end do ! l = ...
 
     call t_stopf('modal_coag')
 
@@ -1279,8 +1591,6 @@ contains
     integer :: m, mm
     real(r8) :: soil_erod_tmp(pcols)
     real(r8) :: sflx(pcols)   ! accumulate over all bins for output
-    real(r8) :: u10cubed(pcols)
-    real (r8), parameter :: z0=0.0001_r8  ! m roughness length over oceans--from ocean model
 
     lchnk = state%lchnk
     ncol = state%ncol
@@ -1301,18 +1611,10 @@ contains
     endif
 
     if (seasalt_active) then
-       u10cubed(:ncol)=sqrt(state%u(:ncol,pver)**2+state%v(:ncol,pver)**2)
-       ! move the winds to 10m high from the midpoint of the gridbox:
-       ! follows Tie and Seinfeld and Pandis, p.859 with math.
-
-       u10cubed(:ncol)=u10cubed(:ncol)*log(10._r8/z0)/log(state%zm(:ncol,pver)/z0)
-
-       ! we need them to the 3.41 power, according to Gong et al., 1997:
-       u10cubed(:ncol)=u10cubed(:ncol)**3.41_r8
-
        sflx(:)=0._r8
 
-       call seasalt_emis( u10cubed, cam_in%sst, cam_in%ocnfrac, ncol, cam_in%cflx )
+       call seasalt_emis( state%u(:ncol,pver), state%v(:ncol,pver), state%zm(:ncol,pver), &
+                          cam_in%sst, cam_in%ocnfrac, ncol, cam_in%cflx )
 
        do m=1,seasalt_nbin
           mm = seasalt_indices(m)
@@ -1326,112 +1628,6 @@ contains
 
   !===============================================================================
   ! private methods
-
-
-  !=============================================================================
-  !=============================================================================
-  subroutine surf_area_dens( ncol, mmr, pmid, temp, diam, beglev, endlev, sad, reff, sfc, sad_ssa )
-    use mo_constants,    only : pi
-    use modal_aero_data, only : nspec_amode, alnsg_amode
-
-    ! dummy args
-    integer,  intent(in)  :: ncol
-    real(r8), intent(in)  :: mmr(:,:,:)
-    real(r8), intent(in)  :: pmid(:,:)
-    real(r8), intent(in)  :: temp(:,:)
-    real(r8), intent(in)  :: diam(:,:,:)
-    integer,  intent(in)  :: beglev(:)
-    integer,  intent(in)  :: endlev(:)
-    real(r8), intent(out) :: sad(:,:)
-    real(r8), intent(out) :: reff(:,:)
-    real(r8),optional, intent(out) :: sfc(:,:,:)
-    real(r8),optional, intent(out) :: sad_ssa(:,:)
-
-    ! local vars
-    real(r8) :: sad_mode(pcols,pver,ntot_amode),radeff(pcols,pver)
-    real(r8) :: vol(pcols,pver),vol_mode(pcols,pver,ntot_amode)
-    real(r8) :: rho_air
-    integer  :: i,k,l,m
-    real(r8) :: chm_mass, tot_mass
-    real(r8) :: ssa_mass
-    real(r8) :: sad_mode_ssa(pcols,pver,ntot_amode)
-
-    !
-    ! Compute surface aero for each mode.
-    ! Total over all modes as the surface area for chemical reactions.
-    !
-
-    sad = 0._r8
-    sad_mode = 0._r8
-    vol = 0._r8
-    vol_mode = 0._r8
-    reff = 0._r8
-    if (present(sad_ssa)) then
-      sad_ssa = 0._r8
-      sad_mode_ssa = 0._r8
-    end if
-
-    do i = 1,ncol
-       do k = beglev(i),endlev(i)
-          rho_air = pmid(i,k)/(temp(i,k)*287.04_r8)
-          do l=1,ntot_amode
-             !
-             ! compute a mass weighting of the number
-             !
-             tot_mass = 0._r8
-             chm_mass = 0._r8
-             ssa_mass = 0._r8
-             do m=1,nspec_amode(l)
-               if ( index_tot_mass(l,m) > 0 ) &
-                    tot_mass = tot_mass + mmr(i,k,index_tot_mass(l,m))
-               if ( index_chm_mass(l,m) > 0 ) &
-                    chm_mass = chm_mass + mmr(i,k,index_chm_mass(l,m))
-               if (present(sad_ssa)) then
-                 if ( index_ssa_mass(l,m) > 0 ) &
-                      ssa_mass = ssa_mass + mmr(i,k,index_ssa_mass(l,m))
-               end if
-             end do
-             if ( tot_mass > 0._r8 ) then
-              ! surface area density
-               sad_mode(i,k,l) = chm_mass/tot_mass &
-                               * mmr(i,k,num_idx(l))*rho_air*pi*diam(i,k,l)**2._r8 &
-                               * exp(2._r8*alnsg_amode(l)**2._r8)  ! m^2/m^3
-               sad_mode(i,k,l) = 1.e-2_r8 * sad_mode(i,k,l) ! cm^2/cm^3
-
-               if (present(sad_ssa)) then
-                 sad_mode_ssa(i,k,l) = ssa_mass/tot_mass &
-                               * mmr(i,k,num_idx(l))*rho_air*pi*diam(i,k,l)**2._r8 &
-                               * exp(2._r8*alnsg_amode(l)**2._r8)  ! m^2/m^3
-                 sad_mode_ssa(i,k,l) = 1.e-2_r8 * sad_mode_ssa(i,k,l) ! cm^2/cm^3
-               end if
-
-              ! volume calculation, for use in effective radius calculation
-               vol_mode(i,k,l) = chm_mass/tot_mass &
-                               * mmr(i,k,num_idx(l))*rho_air*pi/6._r8*diam(i,k,l)**3._r8  &
-                               * exp(4.5_r8*alnsg_amode(l)**2._r8)  ! m^3/m^3 = cm^3/cm^3
-             else
-               sad_mode(i,k,l) = 0._r8
-               vol_mode(i,k,l) = 0._r8
-               if (present(sad_ssa)) then
-                 sad_mode_ssa(i,k,l) = 0._r8
-               end if
-             end if
-          end do
-          sad(i,k) = sum(sad_mode(i,k,:))
-          vol(i,k) = sum(vol_mode(i,k,:))
-          reff(i,k) = 3._r8*vol(i,k)/sad(i,k)
-          if (present(sad_ssa)) then
-            sad_ssa(i,k) = sum(sad_mode_ssa(i,k,:))
-          end if
-
-       enddo
-    enddo
-
-    if (present(sfc)) then
-       sfc(:,:,:) = sad_mode(:,:,:)
-    endif
-
-  end subroutine surf_area_dens
 
   !===============================================================================
   !===============================================================================
@@ -1540,203 +1736,6 @@ contains
     return
   end subroutine modal_aero_bcscavcoef_init
 
-  !===============================================================================
-  !===============================================================================
-  subroutine modal_aero_depvel_part( ncol, t, pmid, ram1, fv, vlc_dry, vlc_trb, vlc_grv,  &
-                                     radius_part, density_part, sig_part, moment, lchnk, aspherical )   ! dmleung added aspherical flag 20 Oct 2025
-
-!    calculates surface deposition velocity of particles
-!    L. Zhang, S. Gong, J. Padro, and L. Barrie
-!    A size-seggregated particle dry deposition scheme for an atmospheric aerosol module
-!    Atmospheric Environment, 35, 549-560, 2001.
-!
-!    Authors: X. Liu
-
-    !
-    ! !USES
-    !
-    use physconst,     only: pi,boltz, gravit, rair
-    use mo_drydep,     only: n_land_type, fraction_landuse
-
-    ! !ARGUMENTS:
-    !
-    implicit none
-    !
-    real(r8), intent(in) :: t(pcols,pver)       !atm temperature (K)
-    real(r8), intent(in) :: pmid(pcols,pver)    !atm pressure (Pa)
-    real(r8), intent(in) :: fv(pcols)           !friction velocity (m/s)
-    real(r8), intent(in) :: ram1(pcols)         !aerodynamical resistance (s/m)
-    real(r8), intent(in) :: radius_part(pcols,pver)    ! mean (volume/number) particle radius (m)
-    real(r8), intent(in) :: density_part(pcols,pver)   ! density of particle material (kg/m3)
-    real(r8), intent(in) :: sig_part(pcols,pver)       ! geometric standard deviation of particles
-    integer,  intent(in) :: moment ! moment of size distribution (0 for number, 2 for surface area, 3 for volume)
-    integer,  intent(in) :: ncol
-    integer,  intent(in) :: lchnk
-
-    real(r8), intent(out) :: vlc_trb(pcols)       !Turbulent deposn velocity (m/s)
-    real(r8), intent(out) :: vlc_grv(pcols,pver)       !grav deposn velocity (m/s)
-    real(r8), intent(out) :: vlc_dry(pcols,pver)       !dry deposn velocity (m/s)
-    logical,  intent(in), OPTIONAL :: aspherical   ! dmleung: asphericity is strong for coarse-mode interstitial
-    ! aerosols only, mostly dust and seasalt. For coarse mode aerosols, asphericity reduces coarse-mode gravitational
-    ! settling velocity by 20 % following Fig. 4 of Yue Huang et al. (2020).
-    !------------------------------------------------------------------------
-
-    !------------------------------------------------------------------------
-    ! Local Variables
-    integer  :: m,i,k,ix                !indices
-    real(r8) :: rho     !atm density (kg/m**3)
-    real(r8) :: vsc_dyn_atm(pcols,pver)   ![kg m-1 s-1] Dynamic viscosity of air
-    real(r8) :: vsc_knm_atm(pcols,pver)   ![m2 s-1] Kinematic viscosity of atmosphere
-    real(r8) :: shm_nbr       ![frc] Schmidt number
-    real(r8) :: stk_nbr       ![frc] Stokes number
-    real(r8) :: mfp_atm(pcols,pver)       ![m] Mean free path of air
-    real(r8) :: dff_aer       ![m2 s-1] Brownian diffusivity of particle
-    real(r8) :: slp_crc(pcols,pver) ![frc] Slip correction factor
-    real(r8) :: rss_trb       ![s m-1] Resistance to turbulent deposition
-    real(r8) :: rss_lmn       ![s m-1] Quasi-laminar layer resistance
-    real(r8) :: brownian      ! collection efficiency for Browning diffusion
-    real(r8) :: impaction     ! collection efficiency for impaction
-    real(r8) :: interception  ! collection efficiency for interception
-    real(r8) :: stickfrac     ! fraction of particles sticking to surface
-    real(r8) :: radius_moment(pcols,pver) ! median radius (m) for moment
-    real(r8) :: lnsig         ! ln(sig_part)
-    real(r8) :: dispersion    ! accounts for influence of size dist dispersion on bulk settling velocity
-                              ! assuming radius_part is number mode radius * exp(1.5 ln(sigma))
-
-    integer  :: lt
-    real(r8) :: lnd_frc
-    real(r8) :: wrk1, wrk2, wrk3
-
-    ! constants
-
-     real(r8), parameter :: asphericaldust_drydep = 0.8_r8 ! dmleung added 20 Oct 2025: aspherical dust reduces
-     ! gravitational settling velocity by 15-20 %. Yue Huang et al. (2020)
-     ! Climate Models and Remote Sensing Retrievals Neglect Substantial Desert Dust Asphericity
-
-    real(r8) gamma(11)      ! exponent of schmidt number
-!   data gamma/0.54d+00,  0.56d+00,  0.57d+00,  0.54d+00,  0.54d+00, &
-!              0.56d+00,  0.54d+00,  0.54d+00,  0.54d+00,  0.56d+00, &
-!              0.50d+00/
-    data gamma/0.56e+00_r8,  0.54e+00_r8,  0.54e+00_r8,  0.56e+00_r8,  0.56e+00_r8, &
-               0.56e+00_r8,  0.50e+00_r8,  0.54e+00_r8,  0.54e+00_r8,  0.54e+00_r8, &
-               0.54e+00_r8/
-    save gamma
-
-    real(r8) alpha(11)      ! parameter for impaction
-!   data alpha/50.00d+00,  0.95d+00,  0.80d+00,  1.20d+00,  1.30d+00, &
-!               0.80d+00, 50.00d+00, 50.00d+00,  2.00d+00,  1.50d+00, &
-!             100.00d+00/
-    data alpha/1.50e+00_r8,   1.20e+00_r8,  1.20e+00_r8,  0.80e+00_r8,  1.00e+00_r8, &
-               0.80e+00_r8, 100.00e+00_r8, 50.00e+00_r8,  2.00e+00_r8,  1.20e+00_r8, &
-              50.00e+00_r8/
-    save alpha
-
-    real(r8) radius_collector(11) ! radius (m) of surface collectors
-!   data radius_collector/-1.00d+00,  5.10d-03,  3.50d-03,  3.20d-03, 10.00d-03, &
-!                          5.00d-03, -1.00d+00, -1.00d+00, 10.00d-03, 10.00d-03, &
-!                         -1.00d+00/
-    data radius_collector/10.00e-03_r8,  3.50e-03_r8,  3.50e-03_r8,  5.10e-03_r8,  2.00e-03_r8, &
-                           5.00e-03_r8, -1.00e+00_r8, -1.00e+00_r8, 10.00e-03_r8,  3.50e-03_r8, &
-                          -1.00e+00_r8/
-    save radius_collector
-
-    integer            :: iwet(11) ! flag for wet surface = 1, otherwise = -1
-!   data iwet/1,   -1,   -1,   -1,   -1,  &
-!            -1,   -1,   -1,    1,   -1,  &
-!             1/
-    data iwet/-1,  -1,   -1,   -1,   -1,  &
-              -1,   1,   -1,    1,   -1,  &
-              -1/
-    save iwet
-
-
-    vlc_trb = 0._r8
-    vlc_grv = 0._r8
-    vlc_dry = 0._r8
-
-    !------------------------------------------------------------------------
-    do k=top_lev,pver ! radius_part is not defined above top_lev
-       do i=1,ncol
-
-          lnsig = log(sig_part(i,k))
-! use a maximum radius of 50 microns when calculating deposition velocity
-          radius_moment(i,k) = min(50.0e-6_r8,radius_part(i,k))*   &
-                          exp((float(moment)-1.5_r8)*lnsig*lnsig)
-          dispersion = exp(2._r8*lnsig*lnsig)
-
-          rho=pmid(i,k)/rair/t(i,k)
-
-          ! Quasi-laminar layer resistance: call rss_lmn_get
-          ! Size-independent thermokinetic properties
-          vsc_dyn_atm(i,k) = 1.72e-5_r8 * ((t(i,k)/273.0_r8)**1.5_r8) * 393.0_r8 / &
-               (t(i,k)+120.0_r8)      ![kg m-1 s-1] RoY94 p. 102
-          mfp_atm(i,k) = 2.0_r8 * vsc_dyn_atm(i,k) / &   ![m] SeP97 p. 455
-               (pmid(i,k)*sqrt(8.0_r8/(pi*rair*t(i,k))))
-          vsc_knm_atm(i,k) = vsc_dyn_atm(i,k) / rho ![m2 s-1] Kinematic viscosity of air
-
-          slp_crc(i,k) = 1.0_r8 + mfp_atm(i,k) * &
-                  (1.257_r8+0.4_r8*exp(-1.1_r8*radius_moment(i,k)/(mfp_atm(i,k)))) / &
-                  radius_moment(i,k)   ![frc] Slip correction factor SeP97 p. 464
-          vlc_grv(i,k) = (4.0_r8/18.0_r8) * radius_moment(i,k)*radius_moment(i,k)*density_part(i,k)* &
-                  gravit*slp_crc(i,k) / vsc_dyn_atm(i,k) ![m s-1] Stokes' settling velocity SeP97 p. 466
-          vlc_grv(i,k) = vlc_grv(i,k) * dispersion
-
-          ! dmleung edited 20 Oct 2025 based on Longlei Li's edits ++
-          ! asphericity reduces gravitational settling velocity of coarse-mode aerosols by 20 %.
-          ! scale flag is only true for coarse mode (m == n_coarse_dust).
-          if (present(aspherical)) then
-             if(aspherical) then
-                vlc_grv(i,k) = vlc_grv(i,k) * asphericaldust_drydep
-             end if
-          end if
-          ! dmleung --
-
-          vlc_dry(i,k)=vlc_grv(i,k)
-       enddo
-    enddo
-    k=pver  ! only look at bottom level for next part
-    do i=1,ncol
-       dff_aer = boltz * t(i,k) * slp_crc(i,k) / &    ![m2 s-1]
-                 (6.0_r8*pi*vsc_dyn_atm(i,k)*radius_moment(i,k)) !SeP97 p.474
-       shm_nbr = vsc_knm_atm(i,k) / dff_aer                        ![frc] SeP97 p.972
-
-       wrk2 = 0._r8
-       wrk3 = 0._r8
-       do lt = 1,n_land_type
-          lnd_frc = fraction_landuse(i,lt,lchnk)
-          if ( lnd_frc /= 0._r8 ) then
-             brownian = shm_nbr**(-gamma(lt))
-             if (radius_collector(lt) > 0.0_r8) then
-!       vegetated surface
-                stk_nbr = vlc_grv(i,k) * fv(i) / (gravit*radius_collector(lt))
-                interception = 2.0_r8*(radius_moment(i,k)/radius_collector(lt))**2.0_r8
-             else
-!       non-vegetated surface
-                stk_nbr = vlc_grv(i,k) * fv(i) * fv(i) / (gravit*vsc_knm_atm(i,k))  ![frc] SeP97 p.965
-                interception = 0.0_r8
-             endif
-             impaction = (stk_nbr/(alpha(lt)+stk_nbr))**2.0_r8
-
-             if (iwet(lt) > 0) then
-                stickfrac = 1.0_r8
-             else
-                stickfrac = exp(-sqrt(stk_nbr))
-                if (stickfrac < 1.0e-10_r8) stickfrac = 1.0e-10_r8
-             endif
-             rss_lmn = 1.0_r8 / (3.0_r8 * fv(i) * stickfrac * (brownian+interception+impaction))
-             rss_trb = ram1(i) + rss_lmn + ram1(i)*rss_lmn*vlc_grv(i,k)
-
-             wrk1 = 1.0_r8 / rss_trb
-             wrk2 = wrk2 + lnd_frc*( wrk1 )
-             wrk3 = wrk3 + lnd_frc*( wrk1 + vlc_grv(i,k) )
-          endif
-       enddo  ! n_land_type
-       vlc_trb(i) = wrk2
-       vlc_dry(i,k) = wrk3
-    enddo !ncol
-
-    return
-  end subroutine modal_aero_depvel_part
 
   !===============================================================================
   subroutine modal_aero_bcscavcoef_get( m, ncol, isprx, dgn_awet, scavcoefnum, scavcoefvol )
