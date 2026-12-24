@@ -1,6 +1,64 @@
 
 ===============================================================
 
+Tag name: cam6_4_235
+Originator(s): cacraigucar
+Date: Dec 24, 2026
+One-line Summary: Fix graupel substep bug and introduce aux_pumas test for micro_mg_num_steps=2
+Github PR URL: https://github.com/ESCOMP/CAM/pull/1804
+
+Purpose of changes (include the issue number and title text for each relevant GitHub issue):
+  - setting micro_mg_num_steps>1 introduces a floating point exception when DEBUG=true - https://github.com/ESCOMP/CAM/issues/1803
+
+Describe any changes made to build system: N/A
+
+Describe any changes made to the namelist: N/A
+
+List any changes to the defaults for the boundary datasets: N/A
+
+Describe any substantial timing or memory changes: N/A
+
+Code reviewed by: jimmielin
+
+List all files eliminated: N/A
+
+List all files added and what they do: N/A
+
+List all existing files that have been modified, and describe the changes:
+M       src/physics/cam/micro_pumas_cam.F90
+M       src/physics/cam7/micro_pumas_cam.F90
+          - Add update for graupel bug fix
+
+M       cime_config/testdefs/testlist_cam.xml
+          - Change sb2001 test to include micro_mg_num_steps=2
+
+R100    cime_config/testdefs/testmods_dirs/cam/outfrq9s_pumas_sb2001/shell_commands
+cime_config/testdefs/testmods_dirs/cam/outfrq9s_pumas_sb2001_substep/shell_commands
+R083    cime_config/testdefs/testmods_dirs/cam/outfrq9s_pumas_sb2001/user_nl_cam
+cime_config/testdefs/testmods_dirs/cam/outfrq9s_pumas_sb2001_substep/user_nl_cam
+R100    cime_config/testdefs/testmods_dirs/cam/outfrq9s_pumas_sb2001/user_nl_clm
+cime_config/testdefs/testmods_dirs/cam/outfrq9s_pumas_sb2001_substep/user_nl_clm
+           - Move files to new directory and add micro_mg_num_steps=2
+
+If there were any failures reported from running test_driver.sh on any test
+platform, and checkin with these failures has been OK'd by the gatekeeper,
+then copy the lines from the td.*.status files for the failed tests to the
+appropriate machine below.  All failed tests must be justified.
+
+derecho/intel/aux_cam: All BFB
+
+derecho/nvhpc/aux_cam: All BFB
+
+izumi/nag/aux_cam: All BFB
+
+izumi/gnu/aux_cam: All BFB
+
+
+Only answer changing for runs with micro_mg_num_steps>1 (did not have any regression tests with this setting prior to this tag)
+
+===============================================================
+===============================================================
+
 Tag name: cam6_4_234
 Originator(s): cacraigucar, jimmielin
 Date: Dec 22, 2026
