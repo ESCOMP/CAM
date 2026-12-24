@@ -3,3 +3,4 @@ ndens=1,1,1,1,1,1
 nhtfrq=9,9,9,9,9,9
 inithist='ENDOFRUN'
 micro_mg_warm_rain='sb2001'
+micro_mg_num_steps=2

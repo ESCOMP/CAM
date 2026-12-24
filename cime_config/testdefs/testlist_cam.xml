@@ -1372,13 +1372,13 @@
       <option name="comment">Test PUMAS tau warm rain ML option</option>
     </options>
   </test>
-  <test compset="F2000dev" grid="ne30pg3_ne30pg3_mt233" name="ERP_D_Ln9" testmods="cam/outfrq9s_pumas_sb2001" supported="false">
+  <test compset="F2000dev" grid="ne30pg3_ne30pg3_mt233" name="ERP_D_Ln9" testmods="cam/outfrq9s_pumas_sb2001_substep" supported="false">
     <machines>
       <machine name="derecho" compiler="intel" category="aux_pumas"/>
     </machines>
     <options>
       <option name="wallclock">01:00:00</option>
-      <option name="comment">Test PUMAS sb2001 warm rain option</option>
+      <option name="comment">Test PUMAS sb2001 warm rain micro_mg_num_steps=2 option</option>
     </options>
   </test>
   <test compset="F2000dev" grid="ne30pg3_ne30pg3_mt233" name="SMS_D_Ln9" testmods="cam/outfrq9s_pumas_emulated" supported="false">

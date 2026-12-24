@@ -2140,6 +2140,15 @@ subroutine micro_pumas_cam_tend(state, ptend, dtime, pbuf)
    ! Initialize local state from input.
    call physics_state_copy(state, state_loc)
 
+   ! Make a local copy of graupel as it does not reside in state when micro_mg_version <=2, in which case ixgraupel = -1
+   if (micro_mg_version > 2) then
+      state_loc_graup(:ncol,:) = state_loc%q(:ncol,:,ixgraupel)
+      state_loc_numgraup(:ncol,:) = state_loc%q(:ncol,:,ixnumgraupel)
+   else
+      state_loc_graup(:ncol,:) = 0._r8
+      state_loc_numgraup(:ncol,:) = 0._r8
+   end if
+
    ! Because of the of limited vertical resolution, there can be a signifcant
    ! warm bias at the cold point tropopause, which can create a wet bias in the
    ! stratosphere. For the microphysics only, update the cold point temperature, with
@@ -2200,14 +2209,6 @@ subroutine micro_pumas_cam_tend(state, ptend, dtime, pbuf)
    ! the name 'cldwat' triggers special tests on cldliq
    ! and cldice in physics_update
    call physics_ptend_init(ptend, psetcols, "cldwat", ls=.true., lq=lq)
-
-   if (micro_mg_version > 2) then
-      state_loc_graup(:ncol,:) = state_loc%q(:ncol,:,ixgraupel)
-      state_loc_numgraup(:ncol,:) = state_loc%q(:ncol,:,ixnumgraupel)
-   else
-      state_loc_graup(:ncol,:) = 0._r8
-      state_loc_numgraup(:ncol,:) = 0._r8
-   end if
 
    ! Zero out diagnostic rainbow arrays
    rbfreq = 0._r8
@@ -2502,6 +2503,12 @@ subroutine micro_pumas_cam_tend(state, ptend, dtime, pbuf)
 
       ! Update local state
       call physics_update(state_loc, ptend_loc, dtime/num_steps)
+
+      ! Update the graupel separately since it does not reside in state when micro_mg_version <=2, in which case ixgraupel = -1
+      if (micro_mg_version > 2) then
+         state_loc_graup(:ncol,:) = state_loc%q(:ncol,:,ixgraupel)
+         state_loc_numgraup(:ncol,:) = state_loc%q(:ncol,:,ixnumgraupel)
+      end if
 
    end do
 
