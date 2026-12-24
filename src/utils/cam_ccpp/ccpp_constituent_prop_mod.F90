@@ -452,13 +452,13 @@ subroutine ccpp_const_props_init(ix_qv)
     call cnst_get_ind('NUMLIQ', ix_numliq, abort=.false.)
     if (ix_numliq > 0) then
        call ccpp_const_props(ix_numliq)%set_standard_name( &
-            'mass_number_concentration_of_cloud_liquid_wrt_moist_air_and_condensed_water')
+            'mass_number_concentration_of_cloud_liquid_water_droplets_in_moist_air_and_condensed_water')
     end if
 
     call cnst_get_ind('NUMICE', ix_numice, abort=.false.)
     if (ix_numice > 0) then
        call ccpp_const_props(ix_numice)%set_standard_name( &
-            'mass_number_concentration_of_ice_wrt_moist_air_and_condensed_water')
+            'mass_number_concentration_of_cloud_ice_water_crystals_in_moist_air_and_condensed_water')
     end if
 
 end subroutine ccpp_const_props_init
