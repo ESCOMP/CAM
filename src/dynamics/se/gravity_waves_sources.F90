@@ -35,6 +35,7 @@ CONTAINS
     use hycoef, only         : hypi
     use pmgrid, only         : plev
     use thread_mod, only     : horz_num_threads
+    use derivative_mod, only : derivinit
     implicit none
 
     ! Elem will be needed for future updates to edge code
@@ -44,12 +45,15 @@ CONTAINS
     call initEdgeBuffer(par, edge3, elem, 3*nlev,nthreads=1)
     call initEdgeBuffer(par, edge1, elem, nlev,nthreads=1)
 
+    ! deriv is grid-static, so initialize it once here instead of in
+    ! every gws_src_fnct/gws_src_vort call
+    call derivinit(deriv)
+
     psurf_ref = hypi(plev+1)
 
   end subroutine gws_init
 
   subroutine gws_src_fnct(elem, tl, tlq, frontgf, frontga, nphys)
-    use derivative_mod, only  : derivinit
     use dimensions_mod, only  : nelemd
     use dof_mod, only         : UniquePoints
     use hybrid_mod, only      : config_thread_region, get_loop_ranges
@@ -73,8 +77,7 @@ CONTAINS
     real(kind=r8), allocatable  ::  frontga_thr(:,:,:,:)
 
 
-    ! This does not need to be a thread private data-structure
-    call derivinit(deriv)
+    ! deriv is initialized once in gws_init
     !!$OMP PARALLEL NUM_THREADS(horz_num_threads),  DEFAULT(SHARED), PRIVATE(nets,nete,hybrid,ie,ncols,frontgf_thr,frontga_thr)
     hybrid = config_thread_region(par,'serial')
     call get_loop_ranges(hybrid,ibeg=nets,iend=nete)
@@ -109,7 +112,6 @@ CONTAINS
 
   !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
   subroutine gws_src_vort(elem, tl, tlq, vort4gw, nphys)
-    use derivative_mod, only  : derivinit
     use dimensions_mod, only  : nelemd
     use dof_mod, only         : UniquePoints
     use hybrid_mod, only      : config_thread_region, get_loop_ranges
@@ -133,8 +135,7 @@ CONTAINS
     !
     real(kind=r8), allocatable  ::  vort4gw_thr(:,:,:,:)
 
-    ! This does not need to be a thread private data-structure
-    call derivinit(deriv)
+    ! deriv is initialized once in gws_init
     !!$OMP PARALLEL NUM_THREADS(horz_num_threads),  DEFAULT(SHARED), PRIVATE(nets,nete,hybrid,ie,ncols,vort4gw_thr)
     hybrid = config_thread_region(par,'serial')
     call get_loop_ranges(hybrid,ibeg=nets,iend=nete)

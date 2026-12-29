@@ -579,7 +579,14 @@ contains
           !
           dp3d_phys(:,k,ie) = RESHAPE(fvm(ie)%dp_fvm(1:nc,1:nc,k),SHAPE(dp3d_phys(:,k,ie)))
           ps_phys(:,ie) = ps_phys(:,ie)+RESHAPE(fvm(ie)%dp_fvm(1:nc,1:nc,k),SHAPE(ps_phys(:,ie)))
-          do m_cnst=1,num_trac
+        end do
+        !
+        ! tracer copy with the constituent loop outermost so each tracer
+        ! sub-array of fvm%c is read in prefetchable level order
+        ! (pure copy, bit-for-bit)
+        !
+        do m_cnst=1,num_trac
+          do k=1,nlev
             q_phys(:,k,m_cnst,ie) = RESHAPE(fvm(ie)%c(1:nc,1:nc,k,m_cnst),SHAPE(q_phys(:,k,m_cnst,ie)))
           end do
         end do
