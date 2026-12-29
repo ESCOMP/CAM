@@ -58,7 +58,7 @@ contains
 
     !high-order air density reconstruction
     real (kind=r8) :: ctracer(irecons_tracer,1-nhe:nc+nhe,1-nhe:nc+nhe,ntrac)
-    real (kind=r8) :: inv_dp_area(nc,nc)
+    real (kind=r8) :: inv_dp_area(nc,nc,nlev)
     type (hybrid_t) :: hybridnew
 
     real (kind=r8), dimension(ngpc) :: gsweights, gspts
@@ -218,30 +218,36 @@ contains
     end if
 
     if(FVM_TIMERS) call t_startf('fvm:end_of_reconstruct_subroutine')
-    do k=kmin,kmax
-      !
-      ! convert to mixing ratio
-      !
-      do ie=nets,nete
+    !
+    ! element loop outermost and tracer loop outside the level loop so that
+    ! each tracer sub-array of fvm%c is walked as one contiguous stream;
+    ! values and per-element operation order are unchanged (bit-for-bit)
+    !
+    do ie=nets,nete
+      do k=kmin,kmax
         do j=1,nc
           do i=1,nc
-            inv_dp_area(i,j) = 1.0_r8/fvm(ie)%dp_fvm(i,j,k)
+            inv_dp_area(i,j,k) = 1.0_r8/fvm(ie)%dp_fvm(i,j,k)
           end do
         end do
+      end do
 
-        do itr=1,ntrac
+      do itr=1,ntrac
+        do k=kmin,kmax
           do j=1,nc
             do i=1,nc
               ! convert to mixing ratio
-              fvm(ie)%c(i,j,k,itr) = fvm(ie)%c(i,j,k,itr)*inv_dp_area(i,j)
+              fvm(ie)%c(i,j,k,itr) = fvm(ie)%c(i,j,k,itr)*inv_dp_area(i,j,k)
               ! remove round-off undershoots
               fvm(ie)%c(i,j,k,itr) = MAX(fvm(ie)%c(i,j,k,itr),qmin(itr))
             end do
           end do
         end do
-        !
-        ! convert to dp and scale back dp
-        !
+      end do
+      !
+      ! convert to dp and scale back dp
+      !
+      do k=kmin,kmax
         fvm(ie)%dp_fvm(1:nc,1:nc,k) = fvm(ie)%dp_fvm(1:nc,1:nc,k)*fvm(ie)%dp_ref(k)*fvm(ie)%inv_area_sphere
 #ifdef waccm_debug
         do j=1,nc
@@ -585,10 +591,14 @@ contains
               if (num_seg(iarea)>0) then
                 ii=idx(1,iarea,i,j,iside); jj=idx(2,iarea,i,j,iside)
                 flux=flux+weights(1,iarea)*dp(ii,jj)
-                do iw=1,irecons_tracer_actual
-                   w = weights(iw,iarea)
-                   do itr=1,ntrac
-                      flux_tracer(itr) = flux_tracer(itr)+w*ctracer(iw,ii,jj,itr)
+                !
+                ! tracer loop outermost so the inner loop reads ctracer(1:irecons,ii,jj,itr)
+                ! contiguously; per-tracer accumulation order (iarea, then iw ascending)
+                ! is unchanged, so this is bit-for-bit
+                !
+                do itr=1,ntrac
+                   do iw=1,irecons_tracer_actual
+                      flux_tracer(itr) = flux_tracer(itr)+weights(iw,iarea)*ctracer(iw,ii,jj,itr)
                    end do
                 end do
               end if
