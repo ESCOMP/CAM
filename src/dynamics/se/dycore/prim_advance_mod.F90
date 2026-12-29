@@ -274,6 +274,7 @@ contains
     use fvm_control_volume_mod, only: fvm_struct
     use air_composition,        only: thermodynamic_active_species_idx_dycore
     use cam_thermo,             only: get_dp, MASS_MIXING_RATIO
+    use cam_history,            only: hist_fld_active
     type (element_t)     , intent(inout) :: elem(:)
     type(fvm_struct)     , intent(inout) :: fvm(:)
     real (kind=r8), intent(in) :: dt_dribble, dt_phys
@@ -286,9 +287,16 @@ contains
     real (kind=r8) :: ftmp(np,np,nlev,qsize,nets:nete) !diagnostics
     real (kind=r8) :: pdel(np,np,nlev)
     real (kind=r8), allocatable :: ftmp_fvm(:,:,:,:,:) !diagnostics
+    logical :: write_pdc_diags
 
     call t_startf('applyCAMforc')
-    if (use_cslam) allocate(ftmp_fvm(nc,nc,nlev,ntrac,nets:nete))
+    !
+    ! ftmp_fvm only feeds the (W{V,I,L},TT)_PDC history fields, so skip the
+    ! ntrac-sized allocation and fill when none of them is active
+    !
+    write_pdc_diags = hist_fld_active('WV_PDC') .or. hist_fld_active('WI_PDC') .or. &
+                      hist_fld_active('WL_PDC') .or. hist_fld_active('TT_PDC')
+    if (use_cslam .and. write_pdc_diags) allocate(ftmp_fvm(nc,nc,nlev,ntrac,nets:nete))
 
     if (ftype==0) then
       !
@@ -387,13 +395,15 @@ contains
                   end if
                 end if
                 fvm(ie)%c(i,j,k,q) = fvm(ie)%c(i,j,k,q)+ v1
-                ftmp_fvm(i,j,k,q,ie) = (tmp-v1)*fvm(ie)%dp_fvm(i,j,k) !Only used for diagnostics!
+                if (write_pdc_diags) then
+                  ftmp_fvm(i,j,k,q,ie) = (tmp-v1)*fvm(ie)%dp_fvm(i,j,k) !Only used for diagnostics!
+                end if
               end do
             end do
           end do
         end do
       else
-        if (use_cslam) ftmp_fvm(:,:,:,:,ie) = 0.0_r8
+        if (use_cslam .and. write_pdc_diags) ftmp_fvm(:,:,:,:,ie) = 0.0_r8
       end if
 
       if (ftype_conserve==1.and..not.use_cslam) then
@@ -423,12 +433,14 @@ contains
       end if
     end do
     if (use_cslam) then
-      call output_qdp_var_dynamics(ftmp_fvm(:,:,:,:,:),nc,ntrac,nets,nete,'PDC')
+      if (write_pdc_diags) then
+        call output_qdp_var_dynamics(ftmp_fvm(:,:,:,:,:),nc,ntrac,nets,nete,'PDC')
+      end if
     else
       call output_qdp_var_dynamics(ftmp(:,:,:,:,:),np,qsize,nets,nete,'PDC')
     end if
     if (ftype==1.and.nsubstep==1) call tot_energy_dyn(elem,fvm,nets,nete,np1,np1_qdp,'p2d')
-    if (use_cslam) deallocate(ftmp_fvm)
+    if (use_cslam .and. write_pdc_diags) deallocate(ftmp_fvm)
     call t_stopf('applyCAMforc')
   end subroutine applyCAMforcing
 
@@ -1330,8 +1342,12 @@ contains
          end do
        endif
 
-       corners = 0.0_r8
-       corners(1:np,1:np,:) = elem(ie)%state%dp3d(:,:,:,np1)
+       ! corners is only consumed in the use_cslam/eta_ave_w block below,
+       ! so only fill it when that block will execute
+       if (use_cslam .and. eta_ave_w /= 0._r8) then
+         corners = 0.0_r8
+         corners(1:np,1:np,:) = elem(ie)%state%dp3d(:,:,:,np1)
+       end if
        kptr=kptr+2*nlev
        call edgeVunpack(edge3, elem(ie)%state%dp3d(:,:,:,np1),nlev,kptr,ie)
 

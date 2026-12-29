@@ -34,6 +34,11 @@ private
   real (kind=r8), allocatable :: integration_matrix(:,:)
   real (kind=r8), allocatable :: integration_matrix_physgrid(:,:)
   real (kind=r8), allocatable :: boundary_interp_matrix(:,:,:)
+  ! transposes of the (static) matrices above, precomputed at init so the
+  ! hot subcell_integration/subcell_div_fluxes calls need no TRANSPOSE temps
+  real (kind=r8), allocatable :: integration_matrix_T(:,:)
+  real (kind=r8), allocatable :: integration_matrix_physgrid_T(:,:)
+  real (kind=r8), allocatable :: boundary_interp_matrix_T(:,:,:) ! (np,intervals,iside)
 
 ! ======================================
 ! Public Interfaces
@@ -2064,10 +2069,10 @@ end do
     v(:,:,2) = u(:,:,2)*metdet(:,:)
 
     tb = MATMUL(integration_matrix, v(:,:,2))
-    flux_b(:,:) = MATMUL(tb,TRANSPOSE(boundary_interp_matrix(:,1,:)))
-    flux_t(:,:) = MATMUL(tb,TRANSPOSE(boundary_interp_matrix(:,2,:)))
+    flux_b(:,:) = MATMUL(tb,boundary_interp_matrix_T(:,:,1))
+    flux_t(:,:) = MATMUL(tb,boundary_interp_matrix_T(:,:,2))
 
-    lr = MATMUL(v(:,:,1),TRANSPOSE(integration_matrix))
+    lr = MATMUL(v(:,:,1),integration_matrix_T)
     flux_l(:,:) = MATMUL(boundary_interp_matrix(:,1,:),lr)
     flux_r(:,:) = MATMUL(boundary_interp_matrix(:,2,:),lr)
 
@@ -2177,7 +2182,7 @@ end do
         end if
         val = sampled_val * metdet
         values = MATMUL(integration_matrix_physgrid, &
-             MATMUL(val,TRANSPOSE(integration_matrix_physgrid)))
+             MATMUL(val,integration_matrix_physgrid_T))
     else
       if (.not.ALLOCATED(integration_matrix)      .or. &
            SIZE(integration_matrix,1).ne.intervals .or. &
@@ -2192,7 +2197,7 @@ end do
       ! where J is a vector.
 
       values = MATMUL(integration_matrix, &
-           MATMUL(val,TRANSPOSE(integration_matrix)))
+           MATMUL(val,integration_matrix_T))
 
     end if
   end subroutine subcell_integration
@@ -2309,6 +2314,15 @@ end do
 
     boundary_interp_matrix(:,1,:) = Lagrange_interp(:,1,:)
     boundary_interp_matrix(:,2,:) = Lagrange_interp(:,np,:)
+
+    ! precompute transposes used by subcell_integration/subcell_div_fluxes
+    if (ALLOCATED(integration_matrix_T)) deallocate(integration_matrix_T)
+    allocate(integration_matrix_T(np,intervals))
+    integration_matrix_T = TRANSPOSE(integration_matrix)
+    if (ALLOCATED(boundary_interp_matrix_T)) deallocate(boundary_interp_matrix_T)
+    allocate(boundary_interp_matrix_T(np,intervals,2))
+    boundary_interp_matrix_T(:,:,1) = TRANSPOSE(boundary_interp_matrix(:,1,:))
+    boundary_interp_matrix_T(:,:,2) = TRANSPOSE(boundary_interp_matrix(:,2,:))
   end subroutine allocate_subcell_integration_matrix_cslam
 
   subroutine allocate_subcell_integration_matrix_physgrid(np, intervals)
@@ -2392,6 +2406,11 @@ end do
       integration_matrix_physgrid(i,:) = MATMUL(gll%weights(:),Lagrange_interp(i,:,:))
     end do
     integration_matrix_physgrid = integration_matrix_physgrid/intervals
+
+    ! precompute transpose used by subcell_integration
+    if (ALLOCATED(integration_matrix_physgrid_T)) deallocate(integration_matrix_physgrid_T)
+    allocate(integration_matrix_physgrid_T(np,intervals))
+    integration_matrix_physgrid_T = TRANSPOSE(integration_matrix_physgrid)
   end subroutine allocate_subcell_integration_matrix_physgrid
 
 
