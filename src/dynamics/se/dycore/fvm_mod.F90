@@ -114,6 +114,7 @@ contains
 subroutine fill_halo_fvm_prealloc(cellghostbuf,elem,fvm,hybrid,nets,nete,ndepth,kmin,kmax,ksize,active)
     use perf_mod, only : t_startf, t_stopf ! _EXTERNAL
     use dimensions_mod, only: nc, nhc, ntrac, nlev
+    use cam_abortutils, only: endrun
     implicit none
     type (EdgeBuffer_t), intent(inout)       :: cellghostbuf
     type (element_t),intent(inout)            :: elem(:)
@@ -131,6 +132,10 @@ subroutine fill_halo_fvm_prealloc(cellghostbuf,elem,fvm,hybrid,nets,nete,ndepth,
     !
     logical :: lactive
 
+    ! some buffers are only initialized in fvm_init2 for the configurations that use them
+    if (.not. allocated(cellghostbuf%buf)) then
+       call endrun('fill_halo_fvm_prealloc: ghost buffer is not initialized (see fvm_init2)')
+    end if
     if(present(active)) then
        lactive = active
     else
@@ -593,15 +598,13 @@ subroutine fill_halo_fvm_prealloc(cellghostbuf,elem,fvm,hybrid,nets,nete,ndepth,
 
     call initghostbuffer(hybrid%par,ghostBufQnhc_s,elem,nlev*(ntrac+1),nhc,nc,nthreads=1)
     call initghostbuffer(hybrid%par,ghostBufQnhc_t1,elem,nlev, nhc,nc,nthreads=1)
+    ! ghostBufQnhc_h is only needed for the fvm2phys halo fills in
+    ! prim_driver_mod when the physics grid differs from the fvm grid;
+    ! test_fvm_mapping (debug_coupling builds) uses it on any physics grid
 #ifdef debug_coupling
     call initghostbuffer(hybrid%par,ghostBufQnhc_h,elem,nlev*(ntrac+1),nhc,nc,nthreads=horz_num_threads)
 #else
     if (fv_nphys > 0 .and. nc /= fv_nphys) then
-       !
-       ! only needed by the prim_driver_mod halo fills for the fvm2phys
-       ! mapping when the physics grid differs from the fvm grid
-       ! (test_fvm_mapping also uses it, hence the debug_coupling branch)
-       !
        call initghostbuffer(hybrid%par,ghostBufQnhc_h,elem,nlev*(ntrac+1),nhc,nc,nthreads=horz_num_threads)
     end if
 #endif
@@ -610,7 +613,6 @@ subroutine fill_halo_fvm_prealloc(cellghostbuf,elem,fvm,hybrid,nets,nete,ndepth,
     call initghostbuffer(hybrid%par,ghostBufQnhc_vh,elem,nlev*ntrac,nhc,nc,nthreads=vert_num_threads*horz_num_threads)
     call initghostbuffer(hybrid%par,ghostBufQnhcdp_vh,elem,nlev,nhc,nc,nthreads=vert_num_threads*horz_num_threads)
     klev = nlev
-    ! (the unused ghostBufQ1_h buffer and its initialization were removed)
     !
     ! ghostBufQ1_vh is only used by the large-Courant fill. With the level-masked
     ! fill it holds at most lc_mask_cap levels per field instead of nlev (the
