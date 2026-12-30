@@ -11,7 +11,7 @@
 
 module fvm_mod
   use shr_kind_mod,           only: r8=>shr_kind_r8
-  use edge_mod,               only: initghostbuffer, freeghostbuffer, ghostpack, ghostunpack
+  use edge_mod,               only: initghostbuffer, freeghostbuffer, ghostpack, ghostunpack, ghostpack_wide, ghostunpack_wide
   use edgetype_mod,           only: edgebuffer_t
   use bndry_mod,              only: ghost_exchange
   use thread_mod,             only: horz_num_threads, vert_num_threads
@@ -28,6 +28,7 @@ module fvm_mod
   type (EdgeBuffer_t), public  :: ghostBufQnhc_s
   type (EdgeBuffer_t), public  :: ghostBufQnhc_t1
   type (EdgeBuffer_t), public  :: ghostBufQnhc_vh
+  type (EdgeBuffer_t), public  :: ghostBufQnhcdp_vh ! dp-only exchange so tracer exchange can overlap trajectory work
   type (EdgeBuffer_t), public  :: ghostBufQnhc_h
   type (EdgeBuffer_t), public  :: ghostBufQ1_h
   type (EdgeBuffer_t), public  :: ghostBufQ1_vh
@@ -47,7 +48,7 @@ contains
 
   subroutine fill_halo_fvm_noprealloc(elem,fvm,hybrid,nets,nete,ndepth,kmin,kmax,ksize)
     use perf_mod, only : t_startf, t_stopf ! _EXTERNAL
-    use dimensions_mod, only: nc, ntrac, nlev
+    use dimensions_mod, only: nc, nhc, ntrac, nlev
     implicit none
     type (element_t),intent(inout)            :: elem(:)
     type (fvm_struct),intent(inout)           :: fvm(:)
@@ -77,10 +78,10 @@ contains
     if(FVM_TIMERS) call t_startf('FVM:pack')
     do ie=nets,nete
        kptr = kmin-1
-       call ghostpack(cellghostbuf, fvm(ie)%dp_fvm(i1:i2,i1:i2,kmin:kmax),kblk,   kptr,ie)
+       call ghostpack_wide(cellghostbuf, fvm(ie)%dp_fvm(:,:,kmin:kmax),1-nhc,nc+nhc,kblk,   kptr,ie)
        do q=1,ntrac
           kptr = kptr + ksize
-          call ghostpack(cellghostbuf, fvm(ie)%c(i1:i2,i1:i2,kmin:kmax,q)   ,kblk,kptr,ie)
+          call ghostpack_wide(cellghostbuf, fvm(ie)%c(:,:,kmin:kmax,q),1-nhc,nc+nhc   ,kblk,kptr,ie)
        enddo
     end do
     if(FVM_TIMERS) call t_stopf('FVM:pack')
@@ -91,10 +92,10 @@ contains
     if(FVM_TIMERS) call t_startf('FVM:Unpack')
     do ie=nets,nete
        kptr = kmin-1
-       call ghostunpack(cellghostbuf, fvm(ie)%dp_fvm(i1:i2,i1:i2,kmin:kmax),kblk   ,kptr,ie)
+       call ghostunpack_wide(cellghostbuf, fvm(ie)%dp_fvm(:,:,kmin:kmax),1-nhc,nc+nhc,kblk   ,kptr,ie)
        do q=1,ntrac
           kptr = kptr + ksize
-          call ghostunpack(cellghostbuf, fvm(ie)%c(i1:i2,i1:i2,kmin:kmax,q),   kblk,kptr,ie)
+          call ghostunpack_wide(cellghostbuf, fvm(ie)%c(:,:,kmin:kmax,q),1-nhc,nc+nhc,   kblk,kptr,ie)
        enddo
     enddo
     if(FVM_TIMERS) call t_stopf('FVM:Unpack')
@@ -105,7 +106,7 @@ contains
 
 subroutine fill_halo_fvm_prealloc(cellghostbuf,elem,fvm,hybrid,nets,nete,ndepth,kmin,kmax,ksize,active)
     use perf_mod, only : t_startf, t_stopf ! _EXTERNAL
-    use dimensions_mod, only: nc, ntrac, nlev
+    use dimensions_mod, only: nc, nhc, ntrac, nlev
     implicit none
     type (EdgeBuffer_t), intent(inout)       :: cellghostbuf
     type (element_t),intent(inout)            :: elem(:)
@@ -136,10 +137,10 @@ subroutine fill_halo_fvm_prealloc(cellghostbuf,elem,fvm,hybrid,nets,nete,ndepth,
     if(lactive) then
     do ie=nets,nete
        kptr = kmin-1
-       call ghostpack(cellghostbuf, fvm(ie)%dp_fvm(i1:i2,i1:i2,kmin:kmax),kblk, kptr,ie)
+       call ghostpack_wide(cellghostbuf, fvm(ie)%dp_fvm(:,:,kmin:kmax),1-nhc,nc+nhc,kblk, kptr,ie)
        do q=1, ntrac
           kptr = kptr + ksize
-          call ghostpack(cellghostbuf, fvm(ie)%c(i1:i2,i1:i2,kmin:kmax,q) ,kblk,kptr,ie)
+          call ghostpack_wide(cellghostbuf, fvm(ie)%c(:,:,kmin:kmax,q),1-nhc,nc+nhc ,kblk,kptr,ie)
        enddo
     end do
     endif
@@ -152,10 +153,10 @@ subroutine fill_halo_fvm_prealloc(cellghostbuf,elem,fvm,hybrid,nets,nete,ndepth,
     if(lactive) then
     do ie=nets,nete
        kptr = kmin-1
-       call ghostunpack(cellghostbuf, fvm(ie)%dp_fvm(i1:i2,i1:i2,kmin:kmax),kblk, kptr,ie)
+       call ghostunpack_wide(cellghostbuf, fvm(ie)%dp_fvm(:,:,kmin:kmax),1-nhc,nc+nhc,kblk, kptr,ie)
        do q=1, ntrac
           kptr = kptr + ksize
-          call ghostunpack(cellghostbuf, fvm(ie)%c(i1:i2,i1:i2,kmin:kmax,q), kblk,kptr,ie)
+          call ghostunpack_wide(cellghostbuf, fvm(ie)%c(:,:,kmin:kmax,q),1-nhc,nc+nhc, kblk,kptr,ie)
        enddo
     enddo
     endif
@@ -477,7 +478,10 @@ subroutine fill_halo_fvm_prealloc(cellghostbuf,elem,fvm,hybrid,nets,nete,ndepth,
        call initghostbuffer(hybrid%par,ghostBufQnhc_h,elem,nlev*(ntrac+1),nhc,nc,nthreads=horz_num_threads)
     end if
 #endif
-    call initghostbuffer(hybrid%par,ghostBufQnhc_vh,elem,nlev*(ntrac+1),nhc,nc,nthreads=vert_num_threads*horz_num_threads)
+    ! dp is exchanged on its own buffer (overlapped with the tracer exchange
+    ! in run_consistent_se_cslam), so the tracer buffer holds ntrac fields
+    call initghostbuffer(hybrid%par,ghostBufQnhc_vh,elem,nlev*ntrac,nhc,nc,nthreads=vert_num_threads*horz_num_threads)
+    call initghostbuffer(hybrid%par,ghostBufQnhcdp_vh,elem,nlev,nhc,nc,nthreads=vert_num_threads*horz_num_threads)
     klev = nlev
     ! (ghostBufQ1_h is not referenced anywhere, so it is no longer initialized)
     call initghostbuffer(hybrid%par,ghostBufQ1_vh,elem,klev*(ntrac+1),1,nc,nthreads=vert_num_threads*horz_num_threads)

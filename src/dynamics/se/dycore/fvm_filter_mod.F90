@@ -24,7 +24,7 @@ module fvm_filter_mod
   !      min/max) while remaining conservative.
   !
   use shr_kind_mod,           only: r8=>shr_kind_r8
-  use dimensions_mod,         only: nc, nlev
+  use dimensions_mod,         only: nc, nhc, nlev
   use control_mod,            only: cslam_q_filter
   use element_mod,            only: element_t
   use fvm_control_volume_mod, only: fvm_struct
@@ -43,7 +43,7 @@ module fvm_filter_mod
 contains
 
   subroutine apply_cslam_q_filter_del4(fvm, hybrid, nets, nete, kmin, kmax, dt_fvm, limiter, xdiff)
-    use edge_mod       , only: ghostpack, ghostunpack
+    use edge_mod       , only: ghostpack, ghostunpack, ghostpack_wide, ghostunpack_wide
     use bndry_mod      , only: ghost_exchange
     use physconst      , only: rearth
     use control_mod    , only: cslam_q_filter_nsub, cslam_q_filter_nu_fac, nu_p
@@ -115,12 +115,12 @@ contains
     ! dp_fvm is not modified by the filter, so its halo is exchanged once here
     do ie = nets, nete
        kptr = kmin - 1
-       call ghostpack(ghostBufQfilter1, fvm(ie)%dp_fvm(0:nc+1, 0:nc+1, kmin:kmax), kblk, kptr, ie)
+       call ghostpack_wide(ghostBufQfilter1, fvm(ie)%dp_fvm(:,:,kmin:kmax), 1-nhc, nc+nhc, kblk, kptr, ie)
     end do
     call ghost_exchange(hybrid, ghostBufQfilter1, location='cslam_q_filter_del4_passDP')
     do ie = nets, nete
        kptr = kmin - 1
-       call ghostunpack(ghostBufQfilter1, fvm(ie)%dp_fvm(0:nc+1, 0:nc+1, kmin:kmax), kblk, kptr, ie)
+       call ghostunpack_wide(ghostBufQfilter1, fvm(ie)%dp_fvm(:,:,kmin:kmax), 1-nhc, nc+nhc, kblk, kptr, ie)
     end do
     !
     ! Subcycle loop (cslam_q_filter_nsub auto-set in print_cfl); the Q and L
@@ -132,12 +132,12 @@ contains
     ! The buffers are 1-deep: both stencil passes only read halo ring 1.
     do ie = nets, nete
        kptr = kmin - 1
-       call ghostpack(ghostBufQfilter1, fvm(ie)%c(0:nc+1, 0:nc+1, kmin:kmax, q), kblk, kptr, ie)
+       call ghostpack_wide(ghostBufQfilter1, fvm(ie)%c(:,:,kmin:kmax,q), 1-nhc, nc+nhc, kblk, kptr, ie)
     end do
     call ghost_exchange(hybrid, ghostBufQfilter1, location='cslam_q_filter_del4_passQ')
     do ie = nets, nete
        kptr = kmin - 1
-       call ghostunpack(ghostBufQfilter1, fvm(ie)%c(0:nc+1, 0:nc+1, kmin:kmax, q), kblk, kptr, ie)
+       call ghostunpack_wide(ghostBufQfilter1, fvm(ie)%c(:,:,kmin:kmax,q), 1-nhc, nc+nhc, kblk, kptr, ie)
     end do
 
     !----- 2. Pass 1: discrete Laplacian L on own cells (1:nc, 1:nc), with metric weights -----

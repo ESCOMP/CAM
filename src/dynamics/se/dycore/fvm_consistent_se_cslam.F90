@@ -32,14 +32,14 @@ contains
   !**************************************************************************************
   !
   subroutine run_consistent_se_cslam(elem,fvm,hybrid,dt_fvm,tl,nets,nete,hvcoord,&
-       ghostbufQnhc,ghostBufQ1, ghostBufFlux,kminp,kmaxp)
+       ghostbufQnhc,ghostbufQnhcdp,ghostBufQ1, ghostBufFlux,kminp,kmaxp)
     ! ---------------------------------------------------------------------------------
     use fvm_mod               , only: fill_halo_fvm
     use fvm_reconstruction_mod, only: reconstruction
     use fvm_analytic_mod      , only: gauss_points
     use edge_mod              , only: ghostpack, ghostunpack
     use edgetype_mod          , only: edgebuffer_t
-    use bndry_mod             , only: ghost_exchange
+    use bndry_mod             , only: ghost_exchange, bndry_exchange_start, bndry_exchange_finish
     use hybvcoord_mod         , only: hvcoord_t
     use constituents          , only: qmin
     use dimensions_mod        , only: large_Courant_incr,irecons_tracer_lev
@@ -53,7 +53,7 @@ contains
     integer               , intent(in)    :: nets  ! starting thread element number (private)
     integer               , intent(in)    :: nete  ! ending thread element number   (private)
     real (kind=r8)        , intent(in)    :: dt_fvm
-    type (EdgeBuffer_t)   , intent(inout) :: ghostbufQnhc,ghostBufQ1, ghostBufFlux
+    type (EdgeBuffer_t)   , intent(inout) :: ghostbufQnhc,ghostbufQnhcdp,ghostBufQ1, ghostBufFlux
     integer               , intent(in)    :: kminp,kmaxp
 
     !high-order air density reconstruction
@@ -111,6 +111,13 @@ contains
     endif
 
     kblk = kmax-kmin+1
+    !
+    ! dp is exchanged on its own (small) buffer: only the dp halo is needed
+    ! for the swept-area/displacement work below, so the (large) tracer halo
+    ! exchange is posted asynchronously and completed right before
+    ! reconstruction, its first consumer. Pure reordering of data movement:
+    ! identical values arrive in identical places (bit-for-bit).
+    !
     if(FVM_TIMERS) call t_startf('fvm:before_Qnhc')
     do ie=nets,nete
        do k=kmin,kmax
@@ -118,27 +125,29 @@ contains
           fvm(ie)%dp_fvm(1:nc,1:nc,k)          =         fvm(ie)%dp_fvm (1:nc,1:nc,k)*fvm(ie)%dp_ref_inverse(k)
        end do
        kptr = kmin-1
-       call ghostpack(ghostbufQnhc,fvm(ie)%dp_fvm(1-nhc:nc+nhc,1-nhc:nc+nhc,kmin:kmax)   ,kblk,      kptr,ie)
-       do q=1,ntrac
-          kptr = kptr + nlev
-          call ghostpack(ghostbufQnhc,fvm(ie)%c(1-nhc:nc+nhc,1-nhc:nc+nhc,kmin:kmax,q),kblk,kptr,ie)
-       enddo
+       call ghostpack(ghostbufQnhcdp,fvm(ie)%dp_fvm(1-nhc:nc+nhc,1-nhc:nc+nhc,kmin:kmax)   ,kblk,      kptr,ie)
     end do
     if(FVM_TIMERS) call t_stopf('fvm:before_Qnhc')
-    if(FVM_TIMERS) call t_startf('fvm:ghost_exchange:Qnhc')
-    call ghost_exchange(hybridnew,ghostbufQnhc,location='ghostbufQnhc')
-    if(FVM_TIMERS) call t_stopf('fvm:ghost_exchange:Qnhc')
+    if(FVM_TIMERS) call t_startf('fvm:ghost_exchange:Qnhcdp')
+    call ghost_exchange(hybridnew,ghostbufQnhcdp,location='ghostbufQnhcdp')
+    if(FVM_TIMERS) call t_stopf('fvm:ghost_exchange:Qnhcdp')
+    if(FVM_TIMERS) call t_startf('fvm:pack_Qnhc_tracers')
+    do ie=nets,nete
+       kptr = kmin-1
+       do q=1,ntrac
+          call ghostpack(ghostbufQnhc,fvm(ie)%c(1-nhc:nc+nhc,1-nhc:nc+nhc,kmin:kmax,q),kblk,kptr,ie)
+          kptr = kptr + nlev
+       enddo
+    end do
+    if(FVM_TIMERS) call t_stopf('fvm:pack_Qnhc_tracers')
+    call bndry_exchange_start(hybridnew,ghostbufQnhc,location='ghostbufQnhc')
     if(FVM_TIMERS) call t_startf('fvm:orthogonal_swept_areas')
     do ie=nets,nete
       do k=kmin,kmax
         fvm(ie)%se_flux    (1:nc,1:nc,:,k) = elem(ie)%sub_elem_mass_flux(:,:,:,k)
       end do
       kptr = kmin-1
-      call ghostunpack(ghostbufQnhc, fvm(ie)%dp_fvm(1-nhc:nc+nhc,1-nhc:nc+nhc,kmin:kmax)   , kblk      ,kptr,ie)
-      do q=1,ntrac
-         kptr = kptr + nlev
-         call ghostunpack(ghostbufQnhc, fvm(ie)%c(1-nhc:nc+nhc,1-nhc:nc+nhc,kmin:kmax,q),kblk,kptr,ie)
-      enddo
+      call ghostunpack(ghostbufQnhcdp, fvm(ie)%dp_fvm(1-nhc:nc+nhc,1-nhc:nc+nhc,kmin:kmax)   , kblk      ,kptr,ie)
       do k=kmin,kmax
         call compute_displacements_for_swept_areas (fvm(ie),fvm(ie)%dp_fvm(:,:,k),k,gsweights,gspts)
       end do
@@ -157,6 +166,22 @@ contains
     enddo
 
     if(FVM_TIMERS) call t_stopf('fvm:orthogonal_swept_areas')
+    !
+    ! complete the tracer halo exchange and unpack (first consumer is the
+    ! reconstruction below)
+    !
+    if(FVM_TIMERS) call t_startf('fvm:ghost_exchange:Qnhc')
+    call bndry_exchange_finish(hybridnew,ghostbufQnhc,location='ghostbufQnhc')
+    if(FVM_TIMERS) call t_stopf('fvm:ghost_exchange:Qnhc')
+    if(FVM_TIMERS) call t_startf('fvm:unpack_Qnhc_tracers')
+    do ie=nets,nete
+       kptr = kmin-1
+       do q=1,ntrac
+          call ghostunpack(ghostbufQnhc, fvm(ie)%c(1-nhc:nc+nhc,1-nhc:nc+nhc,kmin:kmax,q),kblk,kptr,ie)
+          kptr = kptr + nlev
+       enddo
+    enddo
+    if(FVM_TIMERS) call t_stopf('fvm:unpack_Qnhc_tracers')
     do ie=nets,nete
        ! Intel compiler version 2023.0.0 on derecho had significant slowdown on subroutine interface without
        ! these pointers.

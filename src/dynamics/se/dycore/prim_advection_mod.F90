@@ -131,7 +131,7 @@ contains
   ! fvm driver
   !
   subroutine Prim_Advec_Tracers_fvm(elem,fvm,hvcoord,hybrid,&
-        dt,tl,nets,nete,ghostbufQnhc,ghostBufQ1, ghostBufFlux,kmin,kmax)
+        dt,tl,nets,nete,ghostbufQnhc,ghostbufQnhcdp,ghostBufQ1, ghostBufFlux,kmin,kmax)
     use fvm_consistent_se_cslam, only: run_consistent_se_cslam
     use edgetype_mod,            only: edgebuffer_t
     implicit none
@@ -143,7 +143,7 @@ contains
 
     real(kind=r8) , intent(in) :: dt
     integer,intent(in)                :: nets,nete,kmin,kmax
-    type (EdgeBuffer_t), intent(inout):: ghostbufQnhc,ghostBufQ1, ghostBufFlux
+    type (EdgeBuffer_t), intent(inout):: ghostbufQnhc,ghostbufQnhcdp,ghostBufQ1, ghostBufFlux
 
     call t_barrierf('sync_prim_advec_tracers_fvm', hybrid%par%comm)
     call t_startf('prim_advec_tracers_fvm')
@@ -155,7 +155,7 @@ contains
     !
     !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
     call run_consistent_se_cslam(elem,fvm,hybrid,dt,tl,nets,nete,hvcoord,&
-           ghostbufQnhc,ghostBufQ1, ghostBufFlux,kmin,kmax)
+           ghostbufQnhc,ghostbufQnhcdp,ghostBufQ1, ghostBufFlux,kmin,kmax)
     call t_stopf('prim_advec_tracers_fvm')
   end subroutine Prim_Advec_Tracers_fvm
 

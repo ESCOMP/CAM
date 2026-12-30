@@ -47,7 +47,7 @@ module edge_mod
   public :: freeEdgeBuffer
 
   public :: initGhostBuffer
-  public :: ghostpack, ghostunpack
+  public :: ghostpack, ghostunpack, ghostpack_wide, ghostunpack_wide
   public :: freeGhostBuffer
 
   !---------------------------------------------------------
@@ -1743,6 +1743,23 @@ contains
 
 
 subroutine ghostpack(edge,v,vlyr,kptr,ielem)
+  !
+  ! thin wrapper for arrays dimensioned exactly (edge%lb:edge%ub); arrays
+  ! with a wider halo than the buffer depth should call ghostpack_wide
+  ! directly with their own bounds to avoid compiler copy-in temporaries
+  !
+  implicit none
+
+  type (Edgebuffer_t),  intent(inout):: edge
+  integer,              intent(in)   :: vlyr
+  integer,              intent(in)   :: kptr
+  real (kind=r8),intent(in)   :: v(edge%lb:edge%ub,edge%lb:edge%ub,vlyr)
+  integer,              intent(in)   :: ielem
+
+  call ghostpack_wide(edge,v,edge%lb,edge%ub,vlyr,kptr,ielem)
+end subroutine ghostpack
+
+subroutine ghostpack_wide(edge,v,alb,aub,vlyr,kptr,ielem)
 
   use dimensions_mod, only : max_corner_elem
   use control_mod, only : north, south, east, west, neast, nwest, seast, swest
@@ -1750,11 +1767,13 @@ subroutine ghostpack(edge,v,vlyr,kptr,ielem)
 
   implicit none
 
-  type (Edgebuffer_t)                :: edge
+  type (Edgebuffer_t),  intent(inout):: edge
+  integer,              intent(in)   :: alb
+  integer,              intent(in)   :: aub
   integer,              intent(in)   :: vlyr
   integer,              intent(in)   :: kptr
 
-  real (kind=r8),intent(in)   :: v(edge%lb:edge%ub,edge%lb:edge%ub,vlyr)
+  real (kind=r8),intent(in)   :: v(alb:aub,alb:aub,vlyr)
   integer,              intent(in)   :: ielem
 
   ! Local variables
@@ -1924,11 +1943,15 @@ subroutine ghostpack(edge,v,vlyr,kptr,ielem)
      end if
   end do
 
-end subroutine ghostpack
+end subroutine ghostpack_wide
 
 subroutine ghostunpack(edge,v,vlyr,kptr,ielem)
-  use dimensions_mod, only : max_corner_elem
-  use control_mod, only : north, south, east, west, neast, nwest, seast, swest
+  !
+  ! thin wrapper for arrays dimensioned exactly (edge%lb:edge%ub); arrays
+  ! with a wider halo than the buffer depth should call ghostunpack_wide
+  ! directly with their own bounds to avoid compiler copy-in/copy-out
+  ! temporaries
+  !
   type (Edgebuffer_t),         intent(in)  :: edge
 
   integer,               intent(in)  :: vlyr
@@ -1936,6 +1959,22 @@ subroutine ghostunpack(edge,v,vlyr,kptr,ielem)
   integer,               intent(in)  :: ielem
 
   real (kind=r8), intent(inout) :: v(edge%lb:edge%ub,edge%lb:edge%ub,vlyr)
+
+  call ghostunpack_wide(edge,v,edge%lb,edge%ub,vlyr,kptr,ielem)
+end subroutine ghostunpack
+
+subroutine ghostunpack_wide(edge,v,alb,aub,vlyr,kptr,ielem)
+  use dimensions_mod, only : max_corner_elem
+  use control_mod, only : north, south, east, west, neast, nwest, seast, swest
+  type (Edgebuffer_t),         intent(in)  :: edge
+
+  integer,               intent(in)  :: alb
+  integer,               intent(in)  :: aub
+  integer,               intent(in)  :: vlyr
+  integer,               intent(in)  :: kptr
+  integer,               intent(in)  :: ielem
+
+  real (kind=r8), intent(inout) :: v(alb:aub,alb:aub,vlyr)
 
 
   ! Local
@@ -2120,7 +2159,7 @@ subroutine ghostunpack(edge,v,vlyr,kptr,ielem)
      endif
   end do
 
-end subroutine ghostunpack
+end subroutine ghostunpack_wide
 
   ! =========================================
   ! initGhostBuffer3d:

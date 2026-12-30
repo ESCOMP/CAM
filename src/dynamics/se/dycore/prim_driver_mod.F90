@@ -416,7 +416,7 @@ contains
     use prim_advance_mod,       only: hypervis_Qdp
     use hybrid_mod,             only: set_region_num_threads, config_thread_region, get_loop_ranges
     use dimensions_mod,         only: use_cslam,fvm_supercycling
-    use fvm_mod,                only: ghostBufQnhc_vh,ghostBufQ1_vh, ghostBufFlux_vh
+    use fvm_mod,                only: ghostBufQnhc_vh,ghostBufQnhcdp_vh,ghostBufQ1_vh, ghostBufFlux_vh
     use se_dyn_time_mod,        only: timelevel_qdp
     use fvm_mapping,            only: cslam2gll
 #ifdef waccm_debug
@@ -572,7 +572,7 @@ contains
 !        hybridnew2 = config_thread_region(hybrid,'vertical')
 !        call get_loop_ranges(hybridnew2,kbeg=kbeg,kend=kend)
         call Prim_Advec_Tracers_fvm(elem,fvm,hvcoord,hybrid,&
-             dt_q,tl,nets,nete,ghostBufQnhc_vh,ghostBufQ1_vh, ghostBufFlux_vh,1,nlev)
+             dt_q,tl,nets,nete,ghostBufQnhc_vh,ghostBufQnhcdp_vh,ghostBufQ1_vh, ghostBufFlux_vh,1,nlev)
 !        !$OMP END PARALLEL
 !        call omp_set_nested(.false.)
         !
