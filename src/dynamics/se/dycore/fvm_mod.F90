@@ -170,16 +170,10 @@ subroutine fill_halo_fvm_prealloc(cellghostbuf,elem,fvm,hybrid,nets,nete,ndepth,
   end subroutine fill_halo_fvm_prealloc
 
   subroutine fill_halo_fvm_levmask(cellghostbuf,elem,fvm,hybrid,nets,nete,lmask,kmin,kmax,active)
-    !
-    ! halo exchange of dp_fvm and all tracers restricted to the levels where
-    ! lmask == 1 (used by the level-masked large-Courant fill); the exchange
-    ! depth is set by cellghostbuf. lmask must be identical on all ranks and
-    ! threads (it comes from an Allreduce), so the packed buffer offsets agree
-    ! pairwise without any extra negotiation.
-    ! Masked levels are processed in chunks of at most lc_mask_cap levels (the
-    ! buffer's capacity); in practice one chunk, since the largest observed
-    ! mask is well below the capacity.
-    !
+    ! Level-masked (where lmask == 1) halo exchange of dp_fvm and tracers.
+    ! The exchange depth is set from cellghostbuf. 
+    ! lmask must match across ranks/threads (from an allreduce) so packed offsets align. 
+    ! Processed in lc_mask_cap chunks.
     use dimensions_mod, only: nc, nhc, ntrac, nlev
     implicit none
     type (EdgeBuffer_t), intent(inout)        :: cellghostbuf
