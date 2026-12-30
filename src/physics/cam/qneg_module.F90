@@ -265,8 +265,7 @@ contains
        nvals = 0
        found = .false.
        worst = worst_reset
-       ! badvals is only consumed by the outfld calls below, which are
-       ! guarded by cnst_outfld, so only clear it when it may be output
+        ! only clear badvals (only used by outfld) when it might be output
        if (cnst_outfld(m) .or. cnst_outfld(pcnst+m)) then
           badvals(:,:) = 0.0_r8
        end if
