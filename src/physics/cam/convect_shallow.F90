@@ -388,7 +388,6 @@
    real(r8) :: t_preCu(pcols,pver)                                       ! Temperature after shallow Cu convection
    real(r8) :: tten(pcols,pver)                                          ! Temperature tendency after shallow Cu convection
    real(r8) :: rhten(pcols,pver)                                         ! RH tendency after shallow Cu convection
-   real(r8) :: iccmr_UW(pcols,pver)                                      ! In-cloud Cumulus LWC+IWC [ kg/m2 ]
    real(r8) :: icwmr_UW(pcols,pver)                                      ! In-cloud Cumulus LWC     [ kg/m2 ]
    real(r8) :: icimr_UW(pcols,pver)                                      ! In-cloud Cumulus IWC     [ kg/m2 ]
    real(r8) :: ptend_tracer(pcols,pver,pcnst)                            ! Tendencies of tracers
@@ -582,7 +581,7 @@
            evapc_inv      = evapcsh,                         &
            rliq           = rliq2,                           &
            cufrc_inv      = shfrc,                           &
-           qcu_inv        = iccmr_UW,                        &
+           qcu_inv        = icwmr,                           &
            qlu_inv        = icwmr_UW,                        &
            qiu_inv        = icimr_UW,                        &
            cbmf           = cbmf,                            &
@@ -593,11 +592,6 @@
            dpdry0_inv     = state%pdeldry,                   &
            sh_e_ed_ratio  = sh_e_ed_ratio)
 
-      ! --------------------------------------------------------------------- !
-      ! In addition, define 'icwmr' which includes both liquid and ice.       !
-      ! --------------------------------------------------------------------- !
-
-      icwmr(:ncol,:)  = iccmr_UW(:ncol,:)
       do m = 1, pcnst
          ptend_loc%q(:ncol,:pver,m) = ptend_tracer(:ncol,:pver,m)
       enddo
