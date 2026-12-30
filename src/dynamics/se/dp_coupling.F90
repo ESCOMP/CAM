@@ -398,6 +398,10 @@ subroutine p_d_coupling(phys_state, phys_tend, dyn_in, tl_f, tl_qdp)
    allocate(uv_tmp(nphys_pts,2,pver,nelemd))
    allocate(dp_phys(nphys_pts,pver,nelemd))
 
+   ! dq_tmp and the zero initialization are kept only for physics on the GLL
+   ! grid. On a physics grid every point of every element is a physics column,
+   ! so pd_copy assigns all of T_tmp and uv_tmp (as it does dp_phys), and the
+   ! tracer increment is written directly into fvm%fc_phys.
    if (fv_nphys == 0) then
       allocate(dq_tmp(nphys_pts,pver,pcnst,nelemd))
       T_tmp  = 0.0_r8
@@ -453,6 +457,9 @@ subroutine p_d_coupling(phys_state, phys_tend, dyn_in, tl_f, tl_qdp)
          uv_tmp(blk_ind(1),2,ilyr,ie) = phys_tend(lchnk)%dvdt(icol,ilyr)
       end do
       if (fv_nphys > 0) then
+         ! Write the tracer increment directly into fvm%fc_phys. No
+         ! iam < par%nprocs guard is needed: tasks without elements have
+         ! phys_columns_on_task = 0, so this loop does not execute there.
          j = (blk_ind(1)-1)/fv_nphys + 1
          i = blk_ind(1) - (j-1)*fv_nphys
          do m = 1, num_trac
@@ -477,7 +484,6 @@ subroutine p_d_coupling(phys_state, phys_tend, dyn_in, tl_f, tl_qdp)
       if (fv_nphys > 0) then
 
          ! put forcings into fvm structure
-         ! (fc_phys was already filled directly in the pd_copy loop above)
          do ie = 1, nelemd
             do j = 1, fv_nphys
                do i = 1, fv_nphys
