@@ -1,3 +1,136 @@
+===============================================================
+
+Tag name: cam6_4_236
+Originator(s): pel
+Date: Dec 29, 2026
+One-line Summary: SE/CSLAM and coupling performance optimizations (bit-for-bit)
+Github PR URL: https://github.com/ESCOMP/CAM/pull/1806
+
+Purpose of changes (include the issue number and title text for each relevant GitHub issue):
+  - SE/CSLAM and coupling performance optimizations (bit-for-bit) -
+    https://github.com/ESCOMP/CAM/issues/1805
+
+  Nine bit-for-bit optimizations in the SE dycore, CSLAM, dp_coupling, and
+  qneg3, from a profiled timing study at ne30pg3 (CAM7 MT) on Derecho.
+  Whole package at 2700 ranks, 1-month runs: ATM -55 s/month (~ -3.7%) and
+  CSLAM -15.7 s (-3.8%) in FHISTC_MTt4s (141 tracers); ATM-neutral in
+  FHISTC_MTso (41 tracers); ~85-105 MB/rank freed. Larger relative gains at
+  lower rank counts (CSLAM -4.2% at 1350 ranks). The level-masked
+  large-Courant halo fill is selected once at initialization for
+  ntrac >= 80 (lc_mask_ntrac_min); below that the original full-level fill
+  is used, so low-tracer configurations are unaffected. The package was
+  adversarially reviewed; that pass also fixed a latent hang in the new
+  fill when dynamics runs on a rank subset (se_npes) and a pre-existing use
+  of undefined ncols in the pd_copy debug hook.
+  These changes were discovered and implemented with AI assistance
+  (Claude); all measurements and validations were executed on Derecho and
+  human-reviewed per CAM policy.
+
+Describe any changes made to build system: N/A
+
+Describe any changes made to the namelist: N/A
+
+List any changes to the defaults for the boundary datasets: N/A
+
+Describe any substantial timing or memory changes:
+  FHISTC_MTt4s ne30pg3 (-pcols 9), 2700 ranks, 1-month January runs,
+  run-phase timers from cesm.ESMF_Profile.summary:
+    [ATM] RunPhase1          1473 -> 1417.6 s/month  (-55 s, ~ -3.7%)
+    dyn_run                   594 ->  561.3 s/month  (-33 s)
+    prim_advec_tracers_fvm  413.7 ->  398.1 s/month  (-15.7 s, -3.8%)
+  FHISTC_MTso (41 tracers): ATM and CSLAM neutral (CSLAM 125.1 vs 124.6).
+  Memory: ~85-105 MB/rank freed (dead ghost buffers, halo-free forcing
+  arrays, ghostpack temporaries, large-Courant exchange buffer shrunk from
+  nlev to 8 levels per field).
+
+Code reviewed by: TBD
+
+List all files eliminated: N/A
+
+List all files added and what they do: N/A
+
+List all existing files that have been modified, and describe the changes:
+M       src/physics/cam/qneg_module.F90
+          - skip badvals zeroing unless a QNEG history field is active
+
+M       src/dynamics/se/dycore/prim_advection_mod.F90
+          - chunk CSLAM remap1 tracer calls (16 at a time); dp exchanged on
+            its own buffer so the tracer exchange overlaps trajectory work
+
+M       src/dynamics/se/dycore/prim_advance_mod.F90
+          - diagnostics-only work in the RK loop runs only when the fields
+            are requested
+
+M       src/dynamics/se/dycore/derivative_mod.F90
+          - transposed derivative/boundary matrices precomputed at init
+
+M       src/dynamics/se/dp_coupling.F90
+          - wet<->dry conversion factor computed once per column, with
+            constituent-outer (contiguous) q updates; tracer forcing written
+            directly into fc_phys; dead arrays removed; fix pre-existing use
+            of undefined ncols in the pd_copy debug hook
+
+M       src/dynamics/se/gravity_waves_sources.F90
+          - remove redundant work in the frontogenesis source calculation
+
+M       src/dynamics/se/dycore/fvm_mapping.F90
+          - constituent-outer (unit-stride) tracer copy in dyn2phys_all_vars
+
+M       src/dynamics/se/dycore/fvm_consistent_se_cslam.F90
+          - tracer-outer swept-flux accumulation; element-outer
+            end-of-reconstruct loops; level-masked large-Courant halo fill
+            with tracer-count gate (original full-level fill below
+            lc_mask_ntrac_min); side stencil tables shared at module scope
+
+M       src/dynamics/se/dycore/fvm_mod.F90
+          - skip initialization of unused ghost buffers; fill_halo_fvm_levmask
+            (masked levels exchanged in 8-level cycles); tracer-count gate
+            set in fvm_init1; exchange buffer sized to the selected fill
+
+M       src/dynamics/se/dycore/fvm_control_volume_mod.F90
+          - physics forcing arrays allocated without their unused halo
+
+M       src/dynamics/se/dycore/edge_mod.F90
+          - ring-aware ghostpack packs directly from fvm arrays (no copy
+            temporaries)
+
+M       src/dynamics/se/dycore/fvm_filter_mod.F90
+          - adapt to ring-aware ghostpack interfaces
+
+M       src/dynamics/se/dycore/prim_driver_mod.F90
+          - buffer plumbing for the dedicated dp exchange
+
+If there were any failures reported from running test_driver.sh on any test
+platform, and checkin with these failures has been OK'd by the gatekeeper,
+then copy the lines from the td.*.status files for the failed tests to the
+appropriate machine below.  All failed tests must be justified.
+
+derecho/intel/aux_cam: full suite to be run as part of PR review.
+  Development testing (all PASS, bit-for-bit vs unmodified code):
+  SMS_D_Ln9 and SMS_Ln9 ne16_ne16_mt233.QPX2000 (GLL physics grid, incl.
+  DEBUG), ERS_Lh3_P1536x1 ne0CONUSne30x8_mt12.FCHIST (variable resolution,
+  exact restart), ERC_D_Ln9 ne30pg2_ne30pg2_mt233.QPC7 (pg2 physics grid,
+  DEBUG, exact restart), ERC_D_Ln9_P128x4 and PET_Ln9_P128x4
+  ne30pg3_ne30pg3_mt233.F1850C_LTso (SE dycore threaded test, 128x4,
+  low-top 58 levels; PET verifies 4-thread vs 1-thread bit-for-bit)
+  - BASELINE and TPUTCOMP PASS against the unmodified code.
+
+derecho/nvhpc/aux_cam:
+
+izumi/nag/aux_cam:
+
+izumi/gnu/aux_cam:
+
+CAM tag used for the baseline comparison tests if different than previous
+tag:
+
+Summarize any changes to answers, i.e.,
+- what code configurations: all
+- what platforms/compilers: all
+- nature of change (roundoff; larger than roundoff but same climate; new
+  climate): bit-for-bit
+
+===============================================================
 
 ===============================================================
 
