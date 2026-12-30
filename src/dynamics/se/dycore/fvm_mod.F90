@@ -44,14 +44,9 @@ module fvm_mod
   ! Each exchange cycle uses the buffer's full capacity, so a small cap reduces padding.
   integer, parameter, public :: lc_mask_cap = 8
 
-  !
-  ! the level-masked fill pays a fixed per-call cost (trigger scan, nlev-integer
-  ! Allreduce, chunked pack) that its wire savings must amortize, and the savings
-  ! scale with ntrac+1: measured January months on Derecho at 2700 ranks give
-  ! -6.7 s with ntrac=141 (FHISTC_MTt4s) and +3.3 s with ntrac=41 (FHISTC_MTso),
-  ! placing break-even near ntrac=75. Below the threshold fvm_init1 selects the
-  ! original full-level fill; both paths are month-proven bit-for-bit
-  !
+  ! Minimum tracer count to enable level-masked halo fill.
+  ! Below this, full-level fill avoids Allreduce/packing overhead.
+  ! Both paths are bit-identical.
   integer, parameter, public :: lc_mask_ntrac_min = 80
   logical, protected, public :: use_lc_levmask = .true.
 
