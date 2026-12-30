@@ -18,6 +18,16 @@ module fvm_consistent_se_cslam
   save
 
   real (kind=r8),parameter       , private :: eps=1.0e-14_r8
+  !
+  ! halo-cell stencil visited on each element side by large_courant_number_increment;
+  ! shared with swept_flux and with the level-trigger scan in run_consistent_se_cslam,
+  ! which must test exactly the cells the increment visits for the level mask to be
+  ! bit-for-bit
+  !
+  integer, dimension(4), parameter, private :: imin_side = (/1   ,0   ,1   ,1   /)
+  integer, dimension(4), parameter, private :: imax_side = (/nc  ,nc  ,nc  ,nc+1/)
+  integer, dimension(4), parameter, private :: jmin_side = (/1   ,1   ,0   ,1   /)
+  integer, dimension(4), parameter, private :: jmax_side = (/nc+1,nc  ,nc  ,nc  /)
   public :: run_consistent_se_cslam
 contains
   !
@@ -34,8 +44,9 @@ contains
   subroutine run_consistent_se_cslam(elem,fvm,hybrid,dt_fvm,tl,nets,nete,hvcoord,&
        ghostbufQnhc,ghostbufQnhcdp,ghostBufQ1, ghostBufFlux,kminp,kmaxp)
     ! ---------------------------------------------------------------------------------
-    use fvm_mod               , only: fill_halo_fvm
+    use fvm_mod               , only: fill_halo_fvm, fill_halo_fvm_levmask, use_lc_levmask
     use fvm_reconstruction_mod, only: reconstruction
+    use spmd_utils            , only: mpi_integer, mpi_max
     use fvm_analytic_mod      , only: gauss_points
     use edge_mod              , only: ghostpack, ghostunpack
     use edgetype_mod          , only: edgebuffer_t
@@ -74,6 +85,14 @@ contains
     logical :: inJetCall
     logical :: ActiveJetThread
 
+    !
+    ! level-masked large-Courant fill: lev_trig/lev_mask are shared across the
+    ! vertical threads (each thread writes its own disjoint level range)
+    !
+    integer :: lev_trig(nlev)
+    integer :: lev_mask(nlev)
+    integer :: iside_lc, nmask_lc, ierr_lc
+
     real(r8), pointer :: fcube(:,:,:,:)
     real(r8), pointer :: spherecentroid(:,:,:)
 
@@ -92,7 +111,7 @@ contains
     !$OMP PARALLEL NUM_THREADS(region_num_threads), DEFAULT(SHARED), &
     !$OMP PRIVATE(hybridnew,kblk,ie,k,kmin,gspts,inv_dp_area,itr), &
     !$OMP PRIVATE(kmin_jet_local,kmax,kmax_jet_local,kptr,q,ctracer,ActiveJetThread), &
-    !$OMP PRIVATE(i,j,fcube,spherecentroid,gsweights,klev)
+    !$OMP PRIVATE(i,j,fcube,spherecentroid,gsweights,klev,iside_lc,nmask_lc,ierr_lc)
 
     call gauss_points(ngpc,gsweights,gspts) !set gauss points/weights
     gspts = 0.5_r8*(gspts+1.0_r8) !shift location so in [0:1] instead of [-1:1]
@@ -229,16 +248,76 @@ contains
       kmin_jet_local = max(1,kmin)
       kmax_jet_local = min(nlev,kmax)
       klev = nlev
-      call fill_halo_fvm(ghostbufQ1,elem,fvm,hybridnew,nets,nete,1,kmin_jet_local,kmax_jet_local,klev,active=ActiveJetThread)
+      if (use_lc_levmask) then
+        !
+        ! Restrict the halo fill and the increment to levels with leftover
+        ! se_flux > eps anywhere on the globe (in the 93-level MT
+        ! configurations typically ~16 levels: the mesospheric and
+        ! tropospheric jets). Bit-for-bit: the increment is an exact no-op
+        ! on every other level, and nothing else reads this 1-ring refresh
+        ! before the next full exchange. The mask must be global so packed
+        ! buffer offsets agree pairwise (nlev-integer Allreduce).
+        !
+!$OMP BARRIER
+!$OMP MASTER
+        lev_trig(:) = 0
+!$OMP END MASTER
+!$OMP BARRIER
+        do ie=nets,nete
+          do k=kmin_jet_local,kmax_jet_local
+            levscan: do iside_lc=1,4
+              do j=jmin_side(iside_lc),jmax_side(iside_lc)
+                do i=imin_side(iside_lc),imax_side(iside_lc)
+                  if (fvm(ie)%se_flux(i,j,iside_lc,k)>eps) then
+                    ! each vertical thread owns a disjoint level range, so
+                    ! no two threads ever write the same k
+                    lev_trig(k) = 1
+                    exit levscan
+                  end if
+                end do
+              end do
+            end do levscan
+          end do
+        end do
+!$OMP BARRIER
+!$OMP MASTER
+        ! the dynamics communicator: dynamics may run on a subset of ranks (se_npes)
+        call mpi_allreduce(lev_trig,lev_mask,nlev,mpi_integer,mpi_max,hybrid%par%comm,ierr_lc)
+!$OMP END MASTER
+!$OMP BARRIER
+        nmask_lc = sum(lev_mask)
+        if (nmask_lc > 0) then
+          call fill_halo_fvm_levmask(ghostbufQ1,elem,fvm,hybridnew,nets,nete,lev_mask,&
+               kmin_jet_local,kmax_jet_local,active=ActiveJetThread)
+        end if
+      else
+        !
+        ! Below lc_mask_ntrac_min tracers the masked fill's fixed per-call cost
+        ! (trigger scan, Allreduce, chunked pack) exceeds its wire savings (see
+        ! fvm_mod): exchange all levels, exactly as before the level-masked fill
+        ! was added.
+        !
+        call fill_halo_fvm(ghostbufQ1,elem,fvm,hybridnew,nets,nete,1,kmin_jet_local,kmax_jet_local,klev,active=ActiveJetThread)
+      end if
       if(FVM_TIMERS) call t_stopf('fvm:fill_halo_fvm:large_Courant')
       if(FVM_TIMERS) call t_startf('fvm:large_Courant_number_increment')
-      if(ActiveJetThread) then
-        do k=kmin_jet_local,kmax_jet_local !1,nlev
+      if (use_lc_levmask) then
+        if (ActiveJetThread .and. nmask_lc > 0) then
+          do k=kmin_jet_local,kmax_jet_local
+            if (lev_mask(k) == 1) then
+              do ie=nets,nete
+                call large_courant_number_increment(fvm(ie),k)
+              end do
+            end if
+          end do
+        end if
+      else if (ActiveJetThread) then
+        do k=kmin_jet_local,kmax_jet_local
           do ie=nets,nete
             call large_courant_number_increment(fvm(ie),k)
           end do
         end do
-      endif
+      end if
       if(FVM_TIMERS) call t_stopf('fvm:large_Courant_number_increment')
     end if
 
@@ -327,10 +406,6 @@ contains
 
     logical :: tl1,tl2,tr1,tr2
 
-    integer, dimension(4), parameter :: imin_side = (/1   ,0   ,1   ,1   /)
-    integer, dimension(4), parameter :: imax_side = (/nc  ,nc  ,nc  ,nc+1/)
-    integer, dimension(4), parameter :: jmin_side = (/1   ,1   ,0   ,1   /)
-    integer, dimension(4), parameter :: jmax_side = (/nc+1,nc  ,nc  ,nc  /)
 
     integer :: iseg, iseg_tmp,flowcase,ii,jj,itr
 
@@ -666,10 +741,6 @@ contains
 
     integer, parameter :: num_sides=4, imin= 0, imax=nc+1
 
-    integer, dimension(4), parameter :: imin_side = (/1   ,0   ,1   ,1   /)
-    integer, dimension(4), parameter :: imax_side = (/nc  ,nc  ,nc  ,nc+1/)
-    integer, dimension(4), parameter :: jmin_side = (/1   ,1   ,0   ,1   /)
-    integer, dimension(4), parameter :: jmax_side = (/nc+1,nc  ,nc  ,nc  /)
 
     integer :: i,j,iside,itr
     logical :: init_done
@@ -1344,10 +1415,6 @@ contains
     integer, dimension(4), parameter :: iside_p2 = (/3,4,1,2/)
     integer, dimension(4), parameter :: iside_p3 = (/4,1,2,3/)
 
-    integer, dimension(4), parameter :: imin_side = (/1   ,0   ,1   ,1   /)
-    integer, dimension(4), parameter :: imax_side = (/nc  ,nc  ,nc  ,nc+1/)
-    integer, dimension(4), parameter :: jmin_side = (/1   ,1   ,0   ,1   /)
-    integer, dimension(4), parameter :: jmax_side = (/nc+1,nc  ,nc  ,nc  /)
 
 
 
