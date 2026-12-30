@@ -40,13 +40,8 @@ module fvm_mod
      module procedure fill_halo_fvm_prealloc
   end interface
 
-  !
-  ! capacity (in levels) of ghostBufQ1_vh, used only for the level-masked
-  ! large-Courant halo fill; fill_halo_fvm_levmask processes larger masks in
-  ! chunks of this size, so any value is correct. Each exchange cycle ships
-  ! the buffer's full capacity, so a small cap minimizes padding: the typical
-  ! ~16-level mask ships in two 8-level cycles.
-  !
+  ! Max levels per chunk for ghostBufQ1_vh in fill_halo_fvm_levmask.
+  ! Each exchange cycle uses the buffer's full capacity, so a small cap reduces padding.
   integer, parameter, public :: lc_mask_cap = 8
 
   !
