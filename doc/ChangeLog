@@ -2,32 +2,31 @@
 
 Tag name: cam6_4_236
 Originator(s): pel
-Date: Dec 29, 2026
+Date: Dec 31, 2026
 One-line Summary: SE/CSLAM and coupling performance optimizations (bit-for-bit)
 Github PR URL: https://github.com/ESCOMP/CAM/pull/1806
 
 Purpose of changes (include the issue number and title text for each relevant GitHub issue):
-  - SE/CSLAM and coupling performance optimizations (bit-for-bit) -
+  - SE/CSLAM and coupling performance optimizations (bit-for-bit)
+    Optimize SE dycore, CSLAM, dp_coupling, qneg3
     https://github.com/ESCOMP/CAM/issues/1805
 
-  Nine bit-for-bit optimizations in the SE dycore, CSLAM, dp_coupling, and
-  qneg3, from a profiled timing study at ne30pg3 (CAM7 MT) on Derecho.
-  Whole package at 2700 ranks, 1-month runs: ATM -55 s/month (~ -3.7%) and
-  CSLAM -15.7 s (-3.8%) in FHISTC_MTt4s (141 tracers); ATM-neutral in
-  FHISTC_MTso (41 tracers); ~85-105 MB/rank freed. Larger relative gains at
-  lower rank counts (CSLAM -4.2% at 1350 ranks). The level-masked
-  large-Courant halo fill is selected once at initialization for
-  ntrac >= 80 (lc_mask_ntrac_min) without horizontal threading
-  (se_horz_num_threads = 1, the default); otherwise the original full-level
-  fill is used, so low-tracer configurations are unaffected. Horizontal
-  threading (se_horz_num_threads > 1) is not a tested configuration. The
-  package was
-  adversarially reviewed; that pass also fixed a latent hang in the new
-  fill when dynamics runs on a rank subset (se_npes) and a pre-existing use
-  of undefined ncols in the pd_copy debug hook.
-  These changes were discovered and implemented with AI assistance
-  (Claude); all measurements and validations were executed on Derecho and
-  human-reviewed per CAM policy.
+    Implement 9 bit-for-bit optimizations from a profiled ne30pg3 (CAM7 MT)
+    timing study on Derecho.
+
+    Performance (1-month runs, 2700 ranks):
+    - FHISTC_MTt4s (141 tracers): ATM -55 s (-3.7%), CSLAM -15.7 s (-3.8%)
+    - FHISTC_MTso (41 tracers): ATM-neutral
+    - Memory: ~85-105 MB/rank freed
+    - Scaling: larger relative gains at lower ranks (CSLAM -4.2% at 1350)
+
+    Details:
+    - Level-masked large-Courant halo fill activates at init when
+      ntrac >= 80 (lc_mask_ntrac_min) and se_horz_num_threads = 1 (default);
+      otherwise falls back to full-level fill. se_horz_num_threads > 1 is
+      untested.
+    - Review fixes: resolved latent hang in new fill on rank subsets
+      (se_npes) and pre-existing undefined ncols in pd_copy debug hook.
 
 Describe any changes made to build system: N/A
 
@@ -115,31 +114,27 @@ platform, and checkin with these failures has been OK'd by the gatekeeper,
 then copy the lines from the td.*.status files for the failed tests to the
 appropriate machine below.  All failed tests must be justified.
 
-derecho/intel/aux_cam: full suite to be run as part of PR review.
-  Development testing (all PASS, bit-for-bit vs unmodified code):
-  SMS_D_Ln9 and SMS_Ln9 ne16_ne16_mt233.QPX2000 (GLL physics grid, incl.
-  DEBUG), ERS_Lh3_P1536x1 ne0CONUSne30x8_mt12.FCHIST (variable resolution,
-  exact restart), ERC_D_Ln9 ne30pg2_ne30pg2_mt233.QPC7 (pg2 physics grid,
-  DEBUG, exact restart), ERC_D_Ln9_P128x4 and PET_Ln9_P128x4
-  ne30pg3_ne30pg3_mt233.F1850C_LTso (SE dycore threaded test, 128x4,
-  low-top 58 levels; PET verifies 4-thread vs 1-thread bit-for-bit),
-  ERS_Ln3, SMS_D_Ln3, SMS_D_Ln3_P512x4 and PET_Ln9_P512x4
-  ne30pg3_ne30pg3_mt233.FX2000 (WACCM-X, 100 tracers: level-masked fill
-  selected; exact restart, DEBUG, 512x4 threaded)
-  - BASELINE and TPUTCOMP PASS against the unmodified code.
+derecho/intel/aux_cam: All PASS
 
-derecho/nvhpc/aux_cam:
+derecho/nvhpc/aux_cam: All PASS
 
 izumi/nag/aux_cam:
 
 izumi/gnu/aux_cam:
 
+  - See summary below.
+
 CAM tag used for the baseline comparison tests if different than previous
 tag:
 
-Summarize any changes to answers: bit-for-bit
+Summarize any changes to answers: bit-for-bit for production runs
+  Roundoff in GNU Izumi tests with debug on due to changing derivative_mod.F90 in SE
+  MATMUL(val,TRANSPOSE(M)) with MATMUL(val,M_T).
+  These are mathematically identical but at -O0/-Og gfortran does not inline MATMUL
+  and calls libgfortran runtime which gives roundoff diffs for a TRANSPOSE() vs stored input.
 
-===============================================================
+  The diff propagates to 1 ulp in PHIS after dyn2phys and grows to roundoff level diffs.
+  There is no diff in -O2 or in other compiler combinations.
 
 ===============================================================
 
