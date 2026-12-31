@@ -2265,6 +2265,15 @@ yearly, or never.  Valid values: 'NONE', '6-HOURLY', 'DAILY', 'MONTHLY',
 Default: 'YEARLY'
 </entry>
 
+<entry id="write_camiop" type="logical"  category="history"
+       group="cam_history_nl" valid_values="" >
+If true, write CAMIOP output (the fields that drive SCAM) on history tape 2. inithist = 'CAMIOP'
+also sets it; with write_camiop, inithist can set the frequency of initial files. For an exact
+SCAM replay tape 2 must be instantaneous, double precision and written every step; unless set,
+build-namelist uses ndens = 1,1, mfilt = 1,10 and nhtfrq = 0,1.
+Default: FALSE
+</entry>
+
 <entry id="inithist_all" type="logical"  category="history"
        group="cam_history_nl" valid_values="" >
 If false then include only REQUIRED fields on IC file.  If true then
@@ -6548,7 +6557,7 @@ Default: 0.
 
 <!-- Single column mode -->
 
-<entry id="iopfile" type="char*128" input_pathname="abs" category="scam"
+<entry id="iopfile" type="char*256" input_pathname="abs" category="scam"
        group="scam_nl" valid_values="" >
 Full pathname of IOP dataset.
 Default: set by build-namelist.

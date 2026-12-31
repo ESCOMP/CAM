@@ -188,7 +188,12 @@ CONTAINS
       use cam_grid_support, only: horiz_coord_t, horiz_coord_create
       use cam_grid_support, only: cam_grid_attribute_copy, cam_grid_attr_exists
       use shr_const_mod,    only: PI => SHR_CONST_PI
-      use scamMod,          only: scmlon,scmlat,single_column,closeioplatidx,closeioplonidx
+      use scamMod,          only: scmlon,scmlat,single_column
+      use scamMod,          only: have_iop_geometry
+      use scamMod,          only: scm_grid_ncol, scm_col_idx
+      use scol_nearest_mod, only: scol_nearest
+      use scamMod,          only: scm_col_lat, scm_col_lon, scm_col_area
+      use scamMod,          only: iop_lat_rad, iop_lon_rad, iop_area
 
       ! Local variables
       integer                             :: index
@@ -216,9 +221,8 @@ CONTAINS
       character(len=hclen)                :: copy_gridname
       character(len=*),       parameter   :: subname = 'phys_grid_init: '
       real(r8),               parameter   :: rarea_sphere = 1.0_r8 / (4.0_r8*PI)
-      real (r8),              allocatable :: dynlats(:),dynlons(:),pos_dynlons(:)
-      real (r8)                           :: pos_scmlon,minpoint,testpoint
-      integer                             :: scm_col_index, i, num_lev
+      real (r8),              allocatable :: dynlats(:),dynlons(:)
+      integer                             :: scm_col_index, model_ncol, num_lev
 
       nullify(lonvals)
       nullify(latvals)
@@ -245,27 +249,16 @@ CONTAINS
       columns_on_task = size(dyn_columns)
 
       if (single_column) then
-         allocate(dynlats(columns_on_task),dynlons(columns_on_task),pos_dynlons(columns_on_task))
+         allocate(dynlats(columns_on_task),dynlons(columns_on_task))
          dynlats(:) = dyn_columns(:)%lat_deg
          dynlons(:) = dyn_columns(:)%lon_deg
-
-         pos_dynlons(:)= mod(dynlons(:) + 360._r8,360._r8)
-         pos_scmlon = mod(scmlon  + 360._r8,360._r8)
-
-         if (unstructured) then
-            minpoint=1000.0_r8
-            do i=1,columns_on_task
-               testpoint=abs(pos_dynlons(i)-pos_scmlon)+abs(dynlats(i)-scmlat)
-               if (testpoint < minpoint) then
-                  minpoint=testpoint
-                  scm_col_index=i
-               endif
-            enddo
-         end if
+         ! the same great-circle search as the configured-grid column (scamMod)
+         if (unstructured) scm_col_index = scol_nearest(dynlats, dynlons, scmlat, scmlon)
+         model_ncol = hdim1_d * hdim2_d
          hdim1_d = 1
          hdim2_d = 1
          phys_columns_on_task = 1
-         deallocate(dynlats,dynlons,pos_dynlons)
+         deallocate(dynlats,dynlons)
       else
          phys_columns_on_task = columns_on_task
       end if
@@ -310,7 +303,29 @@ CONTAINS
             ! Copy information supplied by the dycore
             if (single_column) then
                phys_columns(col_index) = dyn_columns(scm_col_index)
-!              !scm physics only has 1 global column
+               if (have_iop_geometry) then
+                  ! exact geometry of the IOP column
+                  phys_columns(col_index)%lat_rad = iop_lat_rad
+                  phys_columns(col_index)%lon_rad = iop_lon_rad
+                  ! degrees as dyn_grid computes them
+                  phys_columns(col_index)%lat_deg = iop_lat_rad * (180.0_r8 / PI)
+                  phys_columns(col_index)%lon_deg = iop_lon_rad * (180.0_r8 / PI)
+                  phys_columns(col_index)%area    = iop_area
+                  phys_columns(col_index)%weight  = iop_area
+               else if (scm_grid_ncol /= model_ncol) then
+                  ! no IOP geometry: the configured-grid column
+                  phys_columns(col_index)%lat_deg = scm_col_lat
+                  phys_columns(col_index)%lon_deg = scm_col_lon
+                  phys_columns(col_index)%lat_rad = scm_col_lat * (PI / 180.0_r8)
+                  phys_columns(col_index)%lon_rad = scm_col_lon * (PI / 180.0_r8)
+                  if (scm_col_area <= 0._r8) then
+                     call endrun(subname//'SCAM: no area for the configured-grid '// &
+                          'column (area_d in ncdata, or area in radians^2)')
+                  end if
+                  phys_columns(col_index)%area   = scm_col_area
+                  phys_columns(col_index)%weight = scm_col_area
+               end if
+               !scm physics only has 1 global column
                phys_columns(col_index)%global_col_num = 1
                phys_columns(col_index)%coord_indices(:)=scm_col_index
             else
@@ -338,7 +353,7 @@ CONTAINS
          if (single_column) allocate(grid_map_scm(3, pcols * (endchunk - begchunk + 1)))
       else
          allocate(grid_map(4, pcols * (endchunk - begchunk + 1)))
-         if (single_column) allocate(grid_map_scm(4, pcols * (endchunk - begchunk + 1)))
+         if (single_column) call endrun(subname//'SCAM requires an unstructured physics grid')
       end if
       grid_map = 0_iMap
       if (single_column) grid_map_scm = 0_iMap
@@ -378,20 +393,18 @@ CONTAINS
                   gcol = phys_columns(col_index)%global_col_num
                   if (gcol > 0) then
                     grid_map(3, index) = int(gcol, iMap)
-                    if (single_column) grid_map_scm(3, index) = closeioplonidx
+                    if (single_column) grid_map_scm(3, index) = scm_col_idx
                   end if ! else entry remains 0
                else
                   ! lon
                   gcol = phys_columns(col_index)%coord_indices(1)
                   if (gcol > 0) then
                      grid_map(3, index) = int(gcol, iMap)
-                     if (single_column) grid_map_scm(3, index) = closeioplonidx
                   end if ! else entry remains 0
                   ! lat
                   gcol = phys_columns(col_index)%coord_indices(2)
                   if (gcol > 0) then
                      grid_map(4, index) = gcol
-                     if (single_column) grid_map_scm(4, index) = closeioplatidx
                   end if ! else entry remains 0
                end if
             end if ! Else entry remains 0

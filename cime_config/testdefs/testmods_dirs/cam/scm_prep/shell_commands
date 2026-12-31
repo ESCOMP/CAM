@@ -1,4 +1,4 @@
-./xmlchange -append CAM_CONFIG_OPTS="-camiop -debug"
+./xmlchange -append CAM_CONFIG_OPTS="-debug"
 ./xmlchange ROF_NCPL=\$ATM_NCPL
 ./xmlchange GLC_NCPL=\$ATM_NCPL
 ./xmlchange RUN_STARTDATE="0001-09-01"

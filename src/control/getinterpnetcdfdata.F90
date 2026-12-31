@@ -10,6 +10,7 @@ module getinterpnetcdfdata
   use cam_abortutils, only: endrun
   use pmgrid,         only: plev
   use cam_logfile,    only: iulog
+  use shr_kind_mod,   only: r8_mod => shr_kind_r8
 
   implicit none
   private
@@ -17,6 +18,7 @@ module getinterpnetcdfdata
 ! Public Methods:
 !
   public getinterpncdata
+
 
 contains
 
@@ -30,7 +32,7 @@ subroutine getinterpncdata( NCID, camlat, camlon, TimeIdx, &
 !     result in outData, and the error status inx STATUS
 
    use shr_kind_mod, only: r8 => shr_kind_r8, i8 => shr_kind_i8
-   use shr_scam_mod, only: shr_scam_GetCloseLatLon
+   use scam_column_mod, only: scam_start_count
    use netcdf
    implicit none
 !-----------------------------------------------------------------------
@@ -59,27 +61,20 @@ subroutine getinterpncdata( NCID, camlat, camlon, TimeIdx, &
 
    real(r8)  surfdat       ! surface value to be added before interpolation
    integer nlev          ! number of levels in dataset
-   integer     latIdx        ! latitude index
-   integer     lonIdx        ! longitude index
    real(r8),allocatable :: tmp(:)
-   real(r8)        closelat,closelon
    real(r8)        dx, dy, m             ! slope for interpolation of surfdat
    integer     varID
    integer     var_ndims
-   integer     dims_set
    integer     i
-   integer     var_dimIDs( NF90_MAX_VAR_DIMS )
    integer     start( NF90_MAX_VAR_DIMS )
    integer     count( NF90_MAX_VAR_DIMS )
 
    character   varName*(*)
-   character   dim_name*( 256 )
    real(r8)        missing_val
    logical     usable_var
 
 !     -------  code ---------
 
-   call shr_scam_GetCloseLatLon(ncid,camlat,camlon,closelat,closelon,latidx,lonidx)
 
 !
 ! Check mode: double or single precision
@@ -102,6 +97,7 @@ subroutine getinterpncdata( NCID, camlat, camlon, TimeIdx, &
       write(iulog,* ) 'ERROR - extractdata.F: The input var',varName, &
          'has', var_ndims, 'dimensions'
       STATUS = -1
+      return
    endif
 
 !
@@ -112,69 +108,10 @@ subroutine getinterpncdata( NCID, camlat, camlon, TimeIdx, &
       return
    endif
 
-   STATUS = NF90_INQUIRE_VARIABLE( NCID, varID, dimids=var_dimIDs )
-   if ( STATUS .NE. NF90_NOERR ) then
-      write(iulog,* ) 'ERROR - extractdata.F:Cant get dimension IDs for', varName
-      return
-   endif
-!
-!     Initialize the start and count arrays
-!
-   dims_set = 0
-   nlev = 1
-   do i =  var_ndims, 1, -1
 
-      usable_var = .false.
-      STATUS = NF90_INQUIRE_DIMENSION( NCID, var_dimIDs( i ), dim_name )
-
-      if ( dim_name .EQ. 'lat' ) then
-         start( i ) =  latIdx
-         count( i ) = 1           ! Extract a single value
-         dims_set = dims_set + 1
-         usable_var = .true.
-      endif
-
-      if ( dim_name .EQ. 'lon' .or. dim_name .EQ. 'ncol' .or. dim_name .EQ. 'ncol_d' ) then
-         start( i ) = lonIdx
-         count( i ) = 1           ! Extract a single value
-         dims_set = dims_set + 1
-         usable_var = .true.
-      endif
-
-      if ( dim_name .EQ. 'lev' ) then
-         STATUS = NF90_INQUIRE_DIMENSION( NCID, var_dimIDs( i ), len=nlev )
-         start( i ) = 1
-         count( i ) = nlev       ! Extract all levels
-         dims_set = dims_set + 1
-         usable_var = .true.
-      endif
-
-      if ( dim_name .EQ. 'ilev' ) then
-         STATUS = NF90_INQUIRE_DIMENSION( NCID, var_dimIDs( i ), len=nlev )
-         start( i ) = 1
-         count( i ) = nlev        ! Extract all levels
-         dims_set = dims_set + 1
-         usable_var = .true.
-      endif
-
-      if ( dim_name .EQ. 'time' .OR. dim_name .EQ. 'tsec' ) then
-         start( i ) = TimeIdx
-         count( i ) = 1           ! Extract a single value
-         dims_set = dims_set + 1
-         usable_var = .true.
-      endif
-
-      if ( usable_var .EQV. .false. ) then
-         write(iulog,* )'ERROR - extractdata.F: The input var ',varName, &
-            ' has an unusable dimension ', dim_name
-         STATUS = 1
-      endif
-   end do
-
-   if ( dims_set .NE. var_ndims ) then
-      write(iulog,* )'ERROR - extractdata.F: Could not find all the', &
-         ' dimensions for input var ', varName
-      write(iulog,* )'Found ',dims_set, ' of ',var_ndims
+   call scam_start_count(ncid, varID, camlat, camlon, TimeIdx, start, count, nlev=nlev, ok=usable_var)
+   if (.not. usable_var) then
+      write(iulog,* )'ERROR - extractdata.F: The input var ',varName,' has an unusable dimension'
       STATUS = 1
    endif
 
@@ -232,7 +169,7 @@ subroutine getinterpncdata( NCID, camlat, camlon, TimeIdx, &
       do i=1, npress
          if ( tmp(i) .eq. missing_val ) then
             write(iulog,*) 'ERROR - missing value found in ', varname
-            write(iulog,*) 'time,lat,lon,lev = ' ,timeidx, latidx, lonidx, i
+            write(iulog,*) 'time,lev = ' ,timeidx, i
             stop
          endif
       enddo
