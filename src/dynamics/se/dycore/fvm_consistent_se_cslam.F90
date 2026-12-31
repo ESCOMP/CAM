@@ -292,10 +292,8 @@ contains
         end if
       else
         !
-        ! Below lc_mask_ntrac_min tracers the masked fill's fixed per-call cost
-        ! (trigger scan, Allreduce, chunked pack) exceeds its wire savings (see
-        ! fvm_mod): exchange all levels, exactly as before the level-masked fill
-        ! was added.
+        ! Masked fill not selected (fewer than lc_mask_ntrac_min tracers, or
+        ! horizontal threading; see fvm_init1): exchange all levels.
         !
         call fill_halo_fvm(ghostbufQ1,elem,fvm,hybridnew,nets,nete,1,kmin_jet_local,kmax_jet_local,klev,active=ActiveJetThread)
       end if

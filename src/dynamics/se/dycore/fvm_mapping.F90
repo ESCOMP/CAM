@@ -1466,6 +1466,11 @@ contains
      logical, allocatable :: llimiter(:)
      call t_startf('cslam2gll')
      nflds = thermodynamic_active_species_num
+     ! ghostBuf_cslam2gll is only initialized in fvm_init2 when this routine is
+     ! used (and it is not allocated when there are no fields to exchange)
+     if (nflds > 0 .and. .not. allocated(ghostBuf_cslam2gll%buf)) then
+         call endrun('cslam2gll: ghostBuf_cslam2gll is not initialized (see fvm_init2)')
+     end if
 
      !Allocate variables
      !------------------

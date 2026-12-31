@@ -47,6 +47,7 @@ module fvm_mod
   ! Minimum tracer count to enable level-masked halo fill.
   ! Below this, full-level fill avoids Allreduce/packing overhead.
   ! Both paths are bit-identical.
+  ! The masked fill also requires se_horz_num_threads = 1 (see fvm_init1).
   integer, parameter, public :: lc_mask_ntrac_min = 80
   logical, protected, public :: use_lc_levmask = .true.
 
@@ -176,9 +177,9 @@ subroutine fill_halo_fvm_prealloc(cellghostbuf,elem,fvm,hybrid,nets,nete,ndepth,
 
   subroutine fill_halo_fvm_levmask(cellghostbuf,elem,fvm,hybrid,nets,nete,lmask,kmin,kmax,active)
     ! Level-masked (where lmask == 1) halo exchange of dp_fvm and tracers.
-    ! The exchange depth is set from cellghostbuf. 
-    ! lmask must match across ranks/threads (from an allreduce) so packed offsets align. 
-    ! Processed in lc_mask_cap chunks.
+    ! The exchange depth is set from cellghostbuf.
+    ! lmask must match across ranks/threads (from an allreduce) so packed offsets align.
+    ! Processed in chunks of at most lc_mask_cap masked levels.
     use dimensions_mod, only: nc, nhc, ntrac, nlev
     implicit none
     type (EdgeBuffer_t), intent(inout)        :: cellghostbuf
@@ -608,18 +609,14 @@ subroutine fill_halo_fvm_prealloc(cellghostbuf,elem,fvm,hybrid,nets,nete,ndepth,
        call initghostbuffer(hybrid%par,ghostBufQnhc_h,elem,nlev*(ntrac+1),nhc,nc,nthreads=horz_num_threads)
     end if
 #endif
-    ! dp is exchanged on its own buffer (overlapped with the tracer exchange
-    ! in run_consistent_se_cslam), so the tracer buffer holds ntrac fields
+    ! dp is exchanged on its own buffer so that the tracer exchange can overlap
+    ! the swept-area work in run_consistent_se_cslam; the tracer buffer
+    ! therefore holds ntrac fields
     call initghostbuffer(hybrid%par,ghostBufQnhc_vh,elem,nlev*ntrac,nhc,nc,nthreads=vert_num_threads*horz_num_threads)
     call initghostbuffer(hybrid%par,ghostBufQnhcdp_vh,elem,nlev,nhc,nc,nthreads=vert_num_threads*horz_num_threads)
     klev = nlev
-    !
-    ! ghostBufQ1_vh is only used by the large-Courant fill. With the level-masked
-    ! fill it holds at most lc_mask_cap levels per field instead of nlev (the
-    ! exchange always sends the buffer's full capacity, so the capacity sets the
-    ! wire volume as well as the memory footprint); below lc_mask_ntrac_min
-    ! tracers the original full-level fill is used and needs all nlev levels
-    !
+    ! ghostBufQ1_vh is only used by the large-Courant fill: lc_mask_cap levels
+    ! per field for the level-masked fill, nlev for the full-level fill
     if (use_lc_levmask) then
        call initghostbuffer(hybrid%par,ghostBufQ1_vh,elem,lc_mask_cap*(ntrac+1),1,nc,nthreads=vert_num_threads*horz_num_threads)
     else
@@ -629,7 +626,9 @@ subroutine fill_halo_fvm_prealloc(cellghostbuf,elem,fvm,hybrid,nets,nete,ndepth,
     call initghostbuffer(hybrid%par,ghostBufFlux_vh,elem,4*nlev,nhe,nc,nthreads=vert_num_threads*horz_num_threads)
     if (.not. gll_advect_q) then
        ! cslam2gll (the only user of this buffer) only runs when the GLL
-       ! tracers are not advected on the GLL grid
+       ! tracers are not advected on the GLL grid. The buffer is set up for
+       ! one thread although cslam2gll is called from the horizontally
+       ! threaded region: not tested with se_horz_num_threads > 1
        call initghostbuffer(hybrid%par,ghostBuf_cslam2gll,elem,nlev*thermodynamic_active_species_num,nhc,nc,nthreads=1)
     end if
     !

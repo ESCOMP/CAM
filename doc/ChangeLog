@@ -17,8 +17,11 @@ Purpose of changes (include the issue number and title text for each relevant Gi
   FHISTC_MTso (41 tracers); ~85-105 MB/rank freed. Larger relative gains at
   lower rank counts (CSLAM -4.2% at 1350 ranks). The level-masked
   large-Courant halo fill is selected once at initialization for
-  ntrac >= 80 (lc_mask_ntrac_min); below that the original full-level fill
-  is used, so low-tracer configurations are unaffected. The package was
+  ntrac >= 80 (lc_mask_ntrac_min) without horizontal threading
+  (se_horz_num_threads = 1, the default); otherwise the original full-level
+  fill is used, so low-tracer configurations are unaffected. Horizontal
+  threading (se_horz_num_threads > 1) is not a tested configuration. The
+  package was
   adversarially reviewed; that pass also fixed a latent hang in the new
   fill when dynamics runs on a rank subset (se_npes) and a pre-existing use
   of undefined ncols in the pd_copy debug hook.
@@ -43,7 +46,7 @@ Describe any substantial timing or memory changes:
   arrays, ghostpack temporaries, large-Courant exchange buffer shrunk from
   nlev to 8 levels per field).
 
-Code reviewed by: TBD
+Code reviewed by: jimmielin
 
 List all files eliminated: N/A
 
@@ -54,38 +57,45 @@ M       src/physics/cam/qneg_module.F90
           - skip badvals zeroing unless a QNEG history field is active
 
 M       src/dynamics/se/dycore/prim_advection_mod.F90
-          - chunk CSLAM remap1 tracer calls (16 at a time); dp exchanged on
-            its own buffer so the tracer exchange overlaps trajectory work
+          - chunk CSLAM remap1 tracer calls (16 at a time); pass the dp ghost
+            buffer through to run_consistent_se_cslam
 
 M       src/dynamics/se/dycore/prim_advance_mod.F90
-          - diagnostics-only work in the RK loop runs only when the fields
-            are requested
+          - PDC diagnostic work (ftmp_fvm) only when a *_PDC history field is
+            active; corners filled only when it is used
 
 M       src/dynamics/se/dycore/derivative_mod.F90
-          - transposed derivative/boundary matrices precomputed at init
+          - transposes of the subcell integration and boundary interpolation
+            matrices precomputed at init
 
 M       src/dynamics/se/dp_coupling.F90
           - wet<->dry conversion factor computed once per column, with
             constituent-outer (contiguous) q updates; tracer forcing written
-            directly into fc_phys; dead arrays removed; fix pre-existing use
-            of undefined ncols in the pd_copy debug hook
+            directly into fc_phys; unused array and redundant zero
+            initializations removed; fix pre-existing use of undefined ncols
+            in the pd_copy debug hook
 
 M       src/dynamics/se/gravity_waves_sources.F90
           - remove redundant work in the frontogenesis source calculation
 
 M       src/dynamics/se/dycore/fvm_mapping.F90
-          - constituent-outer (unit-stride) tracer copy in dyn2phys_all_vars
+          - constituent-outer (unit-stride) tracer copy in dyn2phys_all_vars;
+            cslam2gll aborts if its ghost buffer is not initialized
 
 M       src/dynamics/se/dycore/fvm_consistent_se_cslam.F90
           - tracer-outer swept-flux accumulation; element-outer
-            end-of-reconstruct loops; level-masked large-Courant halo fill
-            with tracer-count gate (original full-level fill below
-            lc_mask_ntrac_min); side stencil tables shared at module scope
+            end-of-reconstruct loops; dp exchanged on its own buffer so the
+            tracer halo exchange overlaps the swept-area work; level-masked
+            large-Courant halo fill (original full-level fill below
+            lc_mask_ntrac_min tracers or with horizontal threading); side
+            stencil tables shared at module scope
 
 M       src/dynamics/se/dycore/fvm_mod.F90
           - skip initialization of unused ghost buffers; fill_halo_fvm_levmask
-            (masked levels exchanged in 8-level cycles); tracer-count gate
-            set in fvm_init1; exchange buffer sized to the selected fill
+            (masked levels exchanged in 8-level cycles); fill selected in
+            fvm_init1 (tracer count, no horizontal threading); exchange
+            buffer sized to the selected fill; fill_halo_fvm_prealloc aborts
+            if handed an uninitialized ghost buffer
 
 M       src/dynamics/se/dycore/fvm_control_volume_mod.F90
           - physics forcing arrays allocated without their unused halo
@@ -112,7 +122,10 @@ derecho/intel/aux_cam: full suite to be run as part of PR review.
   exact restart), ERC_D_Ln9 ne30pg2_ne30pg2_mt233.QPC7 (pg2 physics grid,
   DEBUG, exact restart), ERC_D_Ln9_P128x4 and PET_Ln9_P128x4
   ne30pg3_ne30pg3_mt233.F1850C_LTso (SE dycore threaded test, 128x4,
-  low-top 58 levels; PET verifies 4-thread vs 1-thread bit-for-bit)
+  low-top 58 levels; PET verifies 4-thread vs 1-thread bit-for-bit),
+  ERS_Ln3, SMS_D_Ln3, SMS_D_Ln3_P512x4 and PET_Ln9_P512x4
+  ne30pg3_ne30pg3_mt233.FX2000 (WACCM-X, 100 tracers: level-masked fill
+  selected; exact restart, DEBUG, 512x4 threaded)
   - BASELINE and TPUTCOMP PASS against the unmodified code.
 
 derecho/nvhpc/aux_cam:
@@ -124,11 +137,7 @@ izumi/gnu/aux_cam:
 CAM tag used for the baseline comparison tests if different than previous
 tag:
 
-Summarize any changes to answers, i.e.,
-- what code configurations: all
-- what platforms/compilers: all
-- nature of change (roundoff; larger than roundoff but same climate; new
-  climate): bit-for-bit
+Summarize any changes to answers: bit-for-bit
 
 ===============================================================
 
