@@ -1,3 +1,148 @@
+===============================================================
+
+Tag name: cam6_4_236
+Originator(s): pel
+Date: Dec 31, 2026
+One-line Summary: SE/CSLAM and coupling performance optimizations (bit-for-bit)
+Github PR URL: https://github.com/ESCOMP/CAM/pull/1806
+
+Purpose of changes (include the issue number and title text for each relevant GitHub issue):
+  - SE/CSLAM and coupling performance optimizations (bit-for-bit)
+    Optimize SE dycore, CSLAM, dp_coupling, qneg3
+    https://github.com/ESCOMP/CAM/issues/1805
+
+    Implement 9 bit-for-bit optimizations from a profiled ne30pg3 (CAM7 MT)
+    timing study on Derecho.
+
+    Performance (1-month runs, 2700 ranks):
+    - FHISTC_MTt4s (141 tracers): ATM -55 s (-3.7%), CSLAM -15.7 s (-3.8%)
+    - FHISTC_MTso (41 tracers): ATM-neutral
+    - Memory: ~85-105 MB/rank freed
+    - Scaling: larger relative gains at lower ranks (CSLAM -4.2% at 1350)
+
+    Details:
+    - Level-masked large-Courant halo fill activates at init when
+      ntrac >= 80 (lc_mask_ntrac_min) and se_horz_num_threads = 1 (default);
+      otherwise falls back to full-level fill. se_horz_num_threads > 1 is
+      untested.
+    - Review fixes: resolved latent hang in new fill on rank subsets
+      (se_npes) and pre-existing undefined ncols in pd_copy debug hook.
+
+Describe any changes made to build system: N/A
+
+Describe any changes made to the namelist: N/A
+
+List any changes to the defaults for the boundary datasets: N/A
+
+Describe any substantial timing or memory changes:
+  FHISTC_MTt4s ne30pg3 (-pcols 9), 2700 ranks, 1-month January runs,
+  run-phase timers from cesm.ESMF_Profile.summary:
+    [ATM] RunPhase1          1473 -> 1417.6 s/month  (-55 s, ~ -3.7%)
+    dyn_run                   594 ->  561.3 s/month  (-33 s)
+    prim_advec_tracers_fvm  413.7 ->  398.1 s/month  (-15.7 s, -3.8%)
+  FHISTC_MTso (41 tracers): ATM and CSLAM neutral (CSLAM 125.1 vs 124.6).
+  Memory: ~85-105 MB/rank freed (dead ghost buffers, halo-free forcing
+  arrays, ghostpack temporaries, large-Courant exchange buffer shrunk from
+  nlev to 8 levels per field).
+
+Code reviewed by: jimmielin
+
+List all files eliminated: N/A
+
+List all files added and what they do: N/A
+
+List all existing files that have been modified, and describe the changes:
+M       src/physics/cam/qneg_module.F90
+          - skip badvals zeroing unless a QNEG history field is active
+
+M       src/dynamics/se/dycore/prim_advection_mod.F90
+          - chunk CSLAM remap1 tracer calls (16 at a time); pass the dp ghost
+            buffer through to run_consistent_se_cslam
+
+M       src/dynamics/se/dycore/prim_advance_mod.F90
+          - PDC diagnostic work (ftmp_fvm) only when a *_PDC history field is
+            active; corners filled only when it is used
+
+M       src/dynamics/se/dycore/derivative_mod.F90
+          - transposes of the subcell integration and boundary interpolation
+            matrices precomputed at init
+
+M       src/dynamics/se/dp_coupling.F90
+          - wet<->dry conversion factor computed once per column, with
+            constituent-outer (contiguous) q updates; tracer forcing written
+            directly into fc_phys; unused array and redundant zero
+            initializations removed; fix pre-existing use of undefined ncols
+            in the pd_copy debug hook
+
+M       src/dynamics/se/gravity_waves_sources.F90
+          - remove redundant work in the frontogenesis source calculation
+
+M       src/dynamics/se/dycore/fvm_mapping.F90
+          - constituent-outer (unit-stride) tracer copy in dyn2phys_all_vars;
+            cslam2gll aborts if its ghost buffer is not initialized
+
+M       src/dynamics/se/dycore/fvm_consistent_se_cslam.F90
+          - tracer-outer swept-flux accumulation; element-outer
+            end-of-reconstruct loops; dp exchanged on its own buffer so the
+            tracer halo exchange overlaps the swept-area work; level-masked
+            large-Courant halo fill (original full-level fill below
+            lc_mask_ntrac_min tracers or with horizontal threading); side
+            stencil tables shared at module scope
+
+M       src/dynamics/se/dycore/fvm_mod.F90
+          - skip initialization of unused ghost buffers; fill_halo_fvm_levmask
+            (masked levels exchanged in 8-level cycles); fill selected in
+            fvm_init1 (tracer count, no horizontal threading); exchange
+            buffer sized to the selected fill; fill_halo_fvm_prealloc aborts
+            if handed an uninitialized ghost buffer
+
+M       src/dynamics/se/dycore/fvm_control_volume_mod.F90
+          - physics forcing arrays allocated without their unused halo
+
+M       src/dynamics/se/dycore/edge_mod.F90
+          - ring-aware ghostpack packs directly from fvm arrays (no copy
+            temporaries)
+
+M       src/dynamics/se/dycore/fvm_filter_mod.F90
+          - adapt to ring-aware ghostpack interfaces
+
+M       src/dynamics/se/dycore/prim_driver_mod.F90
+          - buffer plumbing for the dedicated dp exchange
+
+If there were any failures reported from running test_driver.sh on any test
+platform, and checkin with these failures has been OK'd by the gatekeeper,
+then copy the lines from the td.*.status files for the failed tests to the
+appropriate machine below.  All failed tests must be justified.
+
+derecho/intel/aux_cam: All PASS
+
+derecho/nvhpc/aux_cam: All PASS
+
+izumi/nag/aux_cam: All PASS
+
+izumi/gnu/aux_cam:
+  ERC_D_Ln9.ne3pg3_ne3pg3_mt233.F1850_C4.izumi_gnu.cam-co2rmp (Overall: DIFF) details:
+  ERC_D_Ln9.ne3pg3_ne3pg3_mt233.FGRAYRAD.izumi_gnu.cam-outfrq9s (Overall: DIFF) details:
+  ERC_D_Ln9.ne3pg3_ne3pg3_mt233.FHIST_C5.izumi_gnu.cam-carma_cosp_rad_diag_mam (Overall: DIFF) details:
+  ERC_D_Ln9.ne3pg3_ne3pg3_mt233.FHISTC_LTso.izumi_gnu.cam-nochem_clubbmf (Overall: DIFF) details:
+  ERC_D_Ln9.ne3pg3_ne3pg3_mt233.FHISTC_LTso.izumi_gnu.cam-sat_lcltod (Overall: DIFF) details:
+  ERC_D_Ln9.ne3pg3_ne3pg3_mt233.FTJ16.izumi_gnu.cam-outfrq9s (Overall: DIFF) details:
+  ERC_D_Ln9.ne3pg3_ne3pg3_mt233.QPC5.izumi_gnu.cam-outfrq9s (Overall: DIFF) details:
+  ERC_D_Ln9.ne3pg3_ne3pg3_mt233.QPC7.izumi_gnu.cam-outfrq9s (Overall: DIFF) details:
+  SUB_D_Ln9.ne3pg3_ne3pg3_mt233.FHIST.izumi_gnu.cam-outfrq9s (Overall: DIFF) details:
+  - See analysis below.
+
+CAM tag used for the baseline comparison tests if different than previous
+tag:
+
+Summarize any changes to answers: bit-for-bit for production runs
+  Roundoff in GNU Izumi tests with debug on due to changing derivative_mod.F90 in SE
+  MATMUL(val,TRANSPOSE(M)) with MATMUL(val,M_T).
+  These are mathematically identical but at -O0/-Og gfortran does not inline MATMUL
+  and calls libgfortran runtime which gives roundoff diffs for a TRANSPOSE() vs stored input.
+
+  The diff propagates to 1 ulp in PHIS after dyn2phys and grows to roundoff level diffs.
+  There is no diff in -O2 or in other compiler combinations.
 
 ===============================================================
 

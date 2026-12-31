@@ -72,7 +72,6 @@ subroutine d_p_coupling(phys_state, phys_tend,  pbuf2d, dyn_out)
 
    real (kind=r8),  allocatable :: ps_tmp(:,:)         ! temp array to hold ps
    real (kind=r8),  allocatable :: dp3d_tmp(:,:,:)     ! temp array to hold dp3d
-   real (kind=r8),  allocatable :: dp3d_tmp_tmp(:,:)
    real (kind=r8),  allocatable :: phis_tmp(:,:)       ! temp array to hold phis
    real (kind=r8),  allocatable :: T_tmp(:,:,:)        ! temp array to hold T
    real (kind=r8),  allocatable :: uv_tmp(:,:,:,:)     ! temp array to hold u and v
@@ -131,7 +130,6 @@ subroutine d_p_coupling(phys_state, phys_tend,  pbuf2d, dyn_out)
    ! Allocate temporary arrays to hold data for physics decomposition
    allocate(ps_tmp(nphys_pts,nelemd))
    allocate(dp3d_tmp(nphys_pts,pver,nelemd))
-   allocate(dp3d_tmp_tmp(nphys_pts,pver))
    allocate(phis_tmp(nphys_pts,nelemd))
    allocate(T_tmp(nphys_pts,pver,nelemd))
    allocate(uv_tmp(nphys_pts,2,pver,nelemd))
@@ -153,10 +151,14 @@ subroutine d_p_coupling(phys_state, phys_tend,  pbuf2d, dyn_out)
 
    if (iam < par%nprocs) then
       if (use_gw_front .or. use_gw_front_igw ) then
+         call t_startf('gws_src_fnct')
          call gws_src_fnct(elem, tl_f, tl_qdp_np0, frontgf, frontga, nphys)
+         call t_stopf('gws_src_fnct')
       end if
       if (use_gw_movmtn ) then
+         call t_startf('gws_src_vort')
          call gws_src_vort(elem, tl_f, tl_qdp_np0, vort4gw, nphys)
+         call t_stopf('gws_src_vort')
       end if
 
       if (fv_nphys > 0) then
@@ -232,11 +234,12 @@ subroutine d_p_coupling(phys_state, phys_tend,  pbuf2d, dyn_out)
       deallocate(qgll)
    end if
 
-   ! q_prev is for saving the tracer fields for calculating tendencies
+   ! q_prev is for saving the tracer fields for calculating tendencies;
+   ! it is fully overwritten below for all active columns before any use,
+   ! and the pcols padding columns are never read, so it is not zeroed here
    if (.not. allocated(q_prev)) then
       allocate(q_prev(pcols,pver,pcnst,begchunk:endchunk))
    end if
-   q_prev = 0.0_R8
 
    call t_startf('dpcopy')
    if (use_gw_front .or. use_gw_front_igw) then
@@ -375,7 +378,7 @@ subroutine p_d_coupling(phys_state, phys_tend, dyn_in, tl_f, tl_qdp)
    real (kind=r8),  allocatable :: uv_tmp(:,:,:,:)   ! temp array to hold uv
    integer                      :: m, i, j, k
 
-   real (kind=r8)               :: factor
+   real (kind=r8)               :: factor_tmp(pcols,pver)
    integer                      :: num_trac
    integer                      :: nets, nete
    integer                      :: kptr, ii
@@ -393,12 +396,18 @@ subroutine p_d_coupling(phys_state, phys_tend, dyn_in, tl_f, tl_qdp)
 
    allocate(T_tmp(nphys_pts,pver,nelemd))
    allocate(uv_tmp(nphys_pts,2,pver,nelemd))
-   allocate(dq_tmp(nphys_pts,pver,pcnst,nelemd))
    allocate(dp_phys(nphys_pts,pver,nelemd))
 
-   T_tmp  = 0.0_r8
-   uv_tmp = 0.0_r8
-   dq_tmp = 0.0_r8
+   ! dq_tmp and the zero initialization are kept only for physics on the GLL
+   ! grid. On a physics grid every point of every element is a physics column,
+   ! so pd_copy assigns all of T_tmp and uv_tmp (as it does dp_phys), and the
+   ! tracer increment is written directly into fvm%fc_phys.
+   if (fv_nphys == 0) then
+      allocate(dq_tmp(nphys_pts,pver,pcnst,nelemd))
+      T_tmp  = 0.0_r8
+      uv_tmp = 0.0_r8
+      dq_tmp = 0.0_r8
+   end if
 
    if (.not. allocated(q_prev)) then
       call endrun('p_d_coupling: q_prev not allocated')
@@ -406,27 +415,35 @@ subroutine p_d_coupling(phys_state, phys_tend, dyn_in, tl_f, tl_qdp)
 
    ! Convert wet to dry mixing ratios and modify the physics temperature
    ! tendency to be thermodynamically consistent with the dycore.
-   !$omp parallel do num_threads(max_num_threads) private (lchnk, ncols, icol, ilyr, m, factor)
+   ! The conversion factor is computed once per column and the constituent
+   ! loop is outermost so q is walked contiguously.
+   !$omp parallel do num_threads(max_num_threads) private (lchnk, ncols, icol, ilyr, m, factor_tmp)
    do lchnk = begchunk, endchunk
       ncols = get_ncols_p(lchnk)
-      do icol = 1, ncols
-         do ilyr = 1, pver
-            ! convert wet mixing ratios to dry
-            factor = phys_state(lchnk)%pdel(icol,ilyr)/phys_state(lchnk)%pdeldry(icol,ilyr)
-            do m = 1, pcnst
-               if (cnst_type(m) == 'wet') then
-                  phys_state(lchnk)%q(icol,ilyr,m) = factor*phys_state(lchnk)%q(icol,ilyr,m)
-               end if
-            end do
+      do ilyr = 1, pver
+         do icol = 1, ncols
+            ! conversion factor from wet to dry mixing ratio
+            factor_tmp(icol,ilyr) = phys_state(lchnk)%pdel(icol,ilyr)/phys_state(lchnk)%pdeldry(icol,ilyr)
          end do
+      end do
+      do m = 1, pcnst
+         if (cnst_type(m) == 'wet') then
+            do ilyr = 1, pver
+               do icol = 1, ncols
+                  phys_state(lchnk)%q(icol,ilyr,m) = factor_tmp(icol,ilyr)*phys_state(lchnk)%q(icol,ilyr,m)
+               end do
+            end do
+         end if
       end do
     end do
 
    call t_startf('pd_copy')
-   !$omp parallel do num_threads(max_num_threads) private (col_ind, lchnk, icol, ie, blk_ind, ilyr, m)
+   num_trac = max(qsize,ntrac)
+   !$omp parallel do num_threads(max_num_threads) private (col_ind, lchnk, ncols, icol, ie, blk_ind, ilyr, m, i, j)
    do col_ind = 1, phys_columns_on_task
       call get_dyn_col_p(col_ind, ie, blk_ind)
       call get_chunk_info_p(col_ind, lchnk, icol)
+      ncols = get_ncols_p(lchnk)
 
       ! test code -- does nothing unless cpp macro debug_coupling is defined.
       call test_mapping_overwrite_tendencies(phys_state(lchnk),            &
@@ -438,11 +455,27 @@ subroutine p_d_coupling(phys_state, phys_tend, dyn_in, tl_f, tl_qdp)
          T_tmp(blk_ind(1),ilyr,ie)    = phys_tend(lchnk)%dtdt(icol,ilyr)
          uv_tmp(blk_ind(1),1,ilyr,ie) = phys_tend(lchnk)%dudt(icol,ilyr)
          uv_tmp(blk_ind(1),2,ilyr,ie) = phys_tend(lchnk)%dvdt(icol,ilyr)
-         do m = 1, pcnst
-            dq_tmp(blk_ind(1),ilyr,m,ie) =                                    &
-                 (phys_state(lchnk)%q(icol,ilyr,m) - q_prev(icol,ilyr,m,lchnk))
-         end do
       end do
+      if (fv_nphys > 0) then
+         ! Write the tracer increment directly into fvm%fc_phys. No
+         ! iam < par%nprocs guard is needed: tasks without elements have
+         ! phys_columns_on_task = 0, so this loop does not execute there.
+         j = (blk_ind(1)-1)/fv_nphys + 1
+         i = blk_ind(1) - (j-1)*fv_nphys
+         do m = 1, num_trac
+            do ilyr = 1, pver
+               dyn_in%fvm(ie)%fc_phys(i,j,ilyr,m) =                           &
+                    (phys_state(lchnk)%q(icol,ilyr,m) - q_prev(icol,ilyr,m,lchnk))
+            end do
+         end do
+      else
+         do ilyr = 1, pver
+            do m = 1, pcnst
+               dq_tmp(blk_ind(1),ilyr,m,ie) =                                 &
+                    (phys_state(lchnk)%q(icol,ilyr,m) - q_prev(icol,ilyr,m,lchnk))
+            end do
+         end do
+      end if
    end do
    call t_stopf('pd_copy')
 
@@ -451,14 +484,12 @@ subroutine p_d_coupling(phys_state, phys_tend, dyn_in, tl_f, tl_qdp)
       if (fv_nphys > 0) then
 
          ! put forcings into fvm structure
-         num_trac = max(qsize,ntrac)
          do ie = 1, nelemd
             do j = 1, fv_nphys
                do i = 1, fv_nphys
                   ii = i + (j-1)*fv_nphys
                   dyn_in%fvm(ie)%ft(i,j,1:pver)                 = T_tmp(ii,1:pver,ie)
                   dyn_in%fvm(ie)%fm(i,j,1:2,1:pver)             = uv_tmp(ii,1:2,1:pver,ie)
-                  dyn_in%fvm(ie)%fc_phys(i,j,1:pver,1:num_trac) = dq_tmp(ii,1:pver,1:num_trac,ie)
                   dyn_in%fvm(ie)%dp_phys(i,j,1:pver)            = dp_phys(ii,1:pver,ie)
                end do
             end do
@@ -494,7 +525,7 @@ subroutine p_d_coupling(phys_state, phys_tend, dyn_in, tl_f, tl_qdp)
 
    deallocate(T_tmp)
    deallocate(uv_tmp)
-   deallocate(dq_tmp)
+   if (allocated(dq_tmp)) deallocate(dq_tmp)
 
    ! Boundary exchange for physics forcing terms.
    ! For physics on GLL grid, for points with duplicate degrees of freedom,

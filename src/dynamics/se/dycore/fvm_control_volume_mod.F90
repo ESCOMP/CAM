@@ -307,10 +307,15 @@ contains
       allocate(fvm(ie)%Dinv_physgrid           (  1-nhc_phys:fv_nphys+nhc_phys,1-nhc_phys:fv_nphys+nhc_phys,2,2))
       
       allocate(fvm(ie)%fc(nc,nc,nlev,max(ntrac_d,qsize_d)))
-      allocate(fvm(ie)%fc_phys(1-nhc_phys:fv_nphys+nhc_phys,1-nhc_phys:fv_nphys+nhc_phys,nlev,max(ntrac_d,qsize_d)))
-      allocate(fvm(ie)%ft(1-nhc_phys:fv_nphys+nhc_phys,1-nhc_phys:fv_nphys+nhc_phys,nlev))
-      allocate(fvm(ie)%fm(1-nhc_phys:fv_nphys+nhc_phys,1-nhc_phys:fv_nphys+nhc_phys,2,nlev))
-      allocate(fvm(ie)%dp_phys(1-nhc_phys:fv_nphys+nhc_phys,1-nhc_phys:fv_nphys+nhc_phys,nlev))
+      !
+      ! the physics forcing arrays are only ever referenced on the interior
+      ! points 1:fv_nphys (halos are exchanged through separate buffers), so
+      ! they are allocated without halo
+      !
+      allocate(fvm(ie)%fc_phys(fv_nphys,fv_nphys,nlev,max(ntrac_d,qsize_d)))
+      allocate(fvm(ie)%ft(fv_nphys,fv_nphys,nlev))
+      allocate(fvm(ie)%fm(fv_nphys,fv_nphys,2,nlev))
+      allocate(fvm(ie)%dp_phys(fv_nphys,fv_nphys,nlev))
     end do
   end subroutine allocate_physgrid_vars
 end module fvm_control_volume_mod

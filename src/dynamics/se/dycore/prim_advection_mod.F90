@@ -131,7 +131,7 @@ contains
   ! fvm driver
   !
   subroutine Prim_Advec_Tracers_fvm(elem,fvm,hvcoord,hybrid,&
-        dt,tl,nets,nete,ghostbufQnhc,ghostBufQ1, ghostBufFlux,kmin,kmax)
+        dt,tl,nets,nete,ghostbufQnhc,ghostbufQnhcdp,ghostBufQ1, ghostBufFlux,kmin,kmax)
     use fvm_consistent_se_cslam, only: run_consistent_se_cslam
     use edgetype_mod,            only: edgebuffer_t
     implicit none
@@ -143,7 +143,7 @@ contains
 
     real(kind=r8) , intent(in) :: dt
     integer,intent(in)                :: nets,nete,kmin,kmax
-    type (EdgeBuffer_t), intent(inout):: ghostbufQnhc,ghostBufQ1, ghostBufFlux
+    type (EdgeBuffer_t), intent(inout):: ghostbufQnhc,ghostbufQnhcdp,ghostBufQ1, ghostBufFlux
 
     call t_barrierf('sync_prim_advec_tracers_fvm', hybrid%par%comm)
     call t_startf('prim_advec_tracers_fvm')
@@ -155,7 +155,7 @@ contains
     !
     !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
     call run_consistent_se_cslam(elem,fvm,hybrid,dt,tl,nets,nete,hvcoord,&
-           ghostbufQnhc,ghostBufQ1, ghostBufFlux,kmin,kmax)
+           ghostbufQnhc,ghostbufQnhcdp,ghostBufQ1, ghostBufFlux,kmin,kmax)
     call t_stopf('prim_advec_tracers_fvm')
   end subroutine Prim_Advec_Tracers_fvm
 
@@ -969,6 +969,10 @@ contains
     real (kind=r8), dimension(np,np,nlev,2):: ttmp
     real(r8), parameter                    :: rad2deg = 180.0_r8/pi
     integer :: region_num_threads,qbeg,qend,kord_uvT(1)
+    integer :: qlo,qhi
+    ! chunk the CSLAM tracer remap so the compiler-generated contiguous copy
+    ! of the non-contiguous fvm%c section stays cache-resident per call
+    integer, parameter :: qchunk = 16
     type (hybrid_t) :: hybridnew,hybridnew2
     real (kind=r8)  :: ptop
 
@@ -1095,16 +1099,22 @@ contains
         end do
         if(ntrac>tracer_num_threads) then
           call omp_set_max_active_levels(2)
-          !$OMP PARALLEL NUM_THREADS(tracer_num_threads), DEFAULT(SHARED), PRIVATE(hybridnew2,qbeg,qend)
+          !$OMP PARALLEL NUM_THREADS(tracer_num_threads), DEFAULT(SHARED), PRIVATE(hybridnew2,qbeg,qend,qlo,qhi)
           hybridnew2 = config_thread_region(hybrid,'ctracer')
           call get_loop_ranges(hybridnew2, qbeg=qbeg, qend=qend)
-          call remap1(fvm(ie)%c(1:nc,1:nc,:,qbeg:qend),nc,1,qend-qbeg+1,qend-qbeg+1,dpc_star, &
-                      fvm(ie)%dp_fvm(1:nc,1:nc,:),ptop,0,.false.,kord_tr_cslam(qbeg:qend))
+          do qlo = qbeg, qend, qchunk
+            qhi = min(qlo+qchunk-1,qend)
+            call remap1(fvm(ie)%c(1:nc,1:nc,:,qlo:qhi),nc,1,qhi-qlo+1,qhi-qlo+1,dpc_star, &
+                        fvm(ie)%dp_fvm(1:nc,1:nc,:),ptop,0,.false.,kord_tr_cslam(qlo:qhi))
+          end do
           !$OMP END PARALLEL
           call omp_set_max_active_levels(1)
         else
-          call remap1(fvm(ie)%c(1:nc,1:nc,:,1:ntrac),nc,1,ntrac,ntrac,dpc_star, &
-                      fvm(ie)%dp_fvm(1:nc,1:nc,:),ptop,0,.false.,kord_tr_cslam)
+          do qlo = 1, ntrac, qchunk
+            qhi = min(qlo+qchunk-1,ntrac)
+            call remap1(fvm(ie)%c(1:nc,1:nc,:,qlo:qhi),nc,1,qhi-qlo+1,qhi-qlo+1,dpc_star, &
+                        fvm(ie)%dp_fvm(1:nc,1:nc,:),ptop,0,.false.,kord_tr_cslam(qlo:qhi))
+          end do
         endif
       enddo
     end if

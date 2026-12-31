@@ -11,7 +11,7 @@
 
 module fvm_mod
   use shr_kind_mod,           only: r8=>shr_kind_r8
-  use edge_mod,               only: initghostbuffer, freeghostbuffer, ghostpack, ghostunpack
+  use edge_mod,               only: initghostbuffer, freeghostbuffer, ghostpack, ghostunpack, ghostpack_wide, ghostunpack_wide
   use edgetype_mod,           only: edgebuffer_t
   use bndry_mod,              only: ghost_exchange
   use thread_mod,             only: horz_num_threads, vert_num_threads
@@ -28,8 +28,8 @@ module fvm_mod
   type (EdgeBuffer_t), public  :: ghostBufQnhc_s
   type (EdgeBuffer_t), public  :: ghostBufQnhc_t1
   type (EdgeBuffer_t), public  :: ghostBufQnhc_vh
+  type (EdgeBuffer_t), public  :: ghostBufQnhcdp_vh ! dp-only exchange so tracer exchange can overlap trajectory work
   type (EdgeBuffer_t), public  :: ghostBufQnhc_h
-  type (EdgeBuffer_t), public  :: ghostBufQ1_h
   type (EdgeBuffer_t), public  :: ghostBufQ1_vh
   type (EdgeBuffer_t), public  :: ghostBufFlux_vh
   type (EdgeBuffer_t), public  :: ghostBufPG_s
@@ -40,14 +40,25 @@ module fvm_mod
      module procedure fill_halo_fvm_prealloc
   end interface
 
+  ! Max levels per chunk for ghostBufQ1_vh in fill_halo_fvm_levmask.
+  ! Each exchange cycle uses the buffer's full capacity, so a small cap reduces padding.
+  integer, parameter, public :: lc_mask_cap = 8
+
+  ! Minimum tracer count to enable level-masked halo fill.
+  ! Below this, full-level fill avoids Allreduce/packing overhead.
+  ! Both paths are bit-identical.
+  ! The masked fill also requires se_horz_num_threads = 1 (see fvm_init1).
+  integer, parameter, public :: lc_mask_ntrac_min = 80
+  logical, protected, public :: use_lc_levmask = .true.
 
   public :: edgeveloc, fvm_init1,fvm_init2, fill_halo_fvm, fvm_pg_init,fvm_init3,fill_halo_and_extend_panel
+  public :: fill_halo_fvm_levmask
 
 contains
 
   subroutine fill_halo_fvm_noprealloc(elem,fvm,hybrid,nets,nete,ndepth,kmin,kmax,ksize)
     use perf_mod, only : t_startf, t_stopf ! _EXTERNAL
-    use dimensions_mod, only: nc, ntrac, nlev
+    use dimensions_mod, only: nc, nhc, ntrac, nlev
     implicit none
     type (element_t),intent(inout)            :: elem(:)
     type (fvm_struct),intent(inout)           :: fvm(:)
@@ -60,7 +71,7 @@ contains
     integer,intent(in)                        :: kmin,kmax  ! min and max vertical level
     integer,intent(in)                        :: ksize      ! the total number of vertical
 
-    integer                                   :: ie,i1,i2,kblk,kptr,q
+    integer                                   :: ie,kblk,kptr,q
     !
     !
 
@@ -69,18 +80,16 @@ contains
        print *,'WARNING:   incorrect answers are likely'
     endif
     if(FVM_TIMERS) call t_startf('FVM:initbuf')
-    i1=1-ndepth
-    i2=nc+ndepth
     kblk = kmax-kmin+1
     call initghostbuffer(hybrid%par,cellghostbuf,elem,kblk*(ntrac+1),ndepth,nc)
     if(FVM_TIMERS) call t_stopf('FVM:initbuf')
     if(FVM_TIMERS) call t_startf('FVM:pack')
     do ie=nets,nete
        kptr = kmin-1
-       call ghostpack(cellghostbuf, fvm(ie)%dp_fvm(i1:i2,i1:i2,kmin:kmax),kblk,   kptr,ie)
+       call ghostpack_wide(cellghostbuf, fvm(ie)%dp_fvm(:,:,kmin:kmax),1-nhc,nc+nhc,kblk,   kptr,ie)
        do q=1,ntrac
           kptr = kptr + ksize
-          call ghostpack(cellghostbuf, fvm(ie)%c(i1:i2,i1:i2,kmin:kmax,q)   ,kblk,kptr,ie)
+          call ghostpack_wide(cellghostbuf, fvm(ie)%c(:,:,kmin:kmax,q),1-nhc,nc+nhc   ,kblk,kptr,ie)
        enddo
     end do
     if(FVM_TIMERS) call t_stopf('FVM:pack')
@@ -91,10 +100,10 @@ contains
     if(FVM_TIMERS) call t_startf('FVM:Unpack')
     do ie=nets,nete
        kptr = kmin-1
-       call ghostunpack(cellghostbuf, fvm(ie)%dp_fvm(i1:i2,i1:i2,kmin:kmax),kblk   ,kptr,ie)
+       call ghostunpack_wide(cellghostbuf, fvm(ie)%dp_fvm(:,:,kmin:kmax),1-nhc,nc+nhc,kblk   ,kptr,ie)
        do q=1,ntrac
           kptr = kptr + ksize
-          call ghostunpack(cellghostbuf, fvm(ie)%c(i1:i2,i1:i2,kmin:kmax,q),   kblk,kptr,ie)
+          call ghostunpack_wide(cellghostbuf, fvm(ie)%c(:,:,kmin:kmax,q),1-nhc,nc+nhc,   kblk,kptr,ie)
        enddo
     enddo
     if(FVM_TIMERS) call t_stopf('FVM:Unpack')
@@ -105,7 +114,8 @@ contains
 
 subroutine fill_halo_fvm_prealloc(cellghostbuf,elem,fvm,hybrid,nets,nete,ndepth,kmin,kmax,ksize,active)
     use perf_mod, only : t_startf, t_stopf ! _EXTERNAL
-    use dimensions_mod, only: nc, ntrac, nlev
+    use dimensions_mod, only: nc, nhc, ntrac, nlev
+    use cam_abortutils, only: endrun
     implicit none
     type (EdgeBuffer_t), intent(inout)       :: cellghostbuf
     type (element_t),intent(inout)            :: elem(:)
@@ -118,28 +128,30 @@ subroutine fill_halo_fvm_prealloc(cellghostbuf,elem,fvm,hybrid,nets,nete,ndepth,
     integer,intent(in)                        :: kmin,kmax  ! min and max vertical level
     integer,intent(in)                        :: ksize      ! the total number of vertical
     logical, optional                         :: active     ! indicates if te current thread is active
-    integer                                   :: ie,i1,i2,kblk,q,kptr
+    integer                                   :: ie,kblk,q,kptr
     !
     !
     logical :: lactive
 
+    ! some buffers are only initialized in fvm_init2 for the configurations that use them
+    if (.not. allocated(cellghostbuf%buf)) then
+       call endrun('fill_halo_fvm_prealloc: ghost buffer is not initialized (see fvm_init2)')
+    end if
     if(present(active)) then
        lactive = active
     else
        lactive = .true.
     endif
 !    call t_startf('FVM:initbuf')
-    i1=1-ndepth
-    i2=nc+ndepth
     kblk = kmax-kmin+1
     if(FVM_TIMERS) call t_startf('FVM:pack')
     if(lactive) then
     do ie=nets,nete
        kptr = kmin-1
-       call ghostpack(cellghostbuf, fvm(ie)%dp_fvm(i1:i2,i1:i2,kmin:kmax),kblk, kptr,ie)
+       call ghostpack_wide(cellghostbuf, fvm(ie)%dp_fvm(:,:,kmin:kmax),1-nhc,nc+nhc,kblk, kptr,ie)
        do q=1, ntrac
           kptr = kptr + ksize
-          call ghostpack(cellghostbuf, fvm(ie)%c(i1:i2,i1:i2,kmin:kmax,q) ,kblk,kptr,ie)
+          call ghostpack_wide(cellghostbuf, fvm(ie)%c(:,:,kmin:kmax,q),1-nhc,nc+nhc ,kblk,kptr,ie)
        enddo
     end do
     endif
@@ -152,16 +164,123 @@ subroutine fill_halo_fvm_prealloc(cellghostbuf,elem,fvm,hybrid,nets,nete,ndepth,
     if(lactive) then
     do ie=nets,nete
        kptr = kmin-1
-       call ghostunpack(cellghostbuf, fvm(ie)%dp_fvm(i1:i2,i1:i2,kmin:kmax),kblk, kptr,ie)
+       call ghostunpack_wide(cellghostbuf, fvm(ie)%dp_fvm(:,:,kmin:kmax),1-nhc,nc+nhc,kblk, kptr,ie)
        do q=1, ntrac
           kptr = kptr + ksize
-          call ghostunpack(cellghostbuf, fvm(ie)%c(i1:i2,i1:i2,kmin:kmax,q), kblk,kptr,ie)
+          call ghostunpack_wide(cellghostbuf, fvm(ie)%c(:,:,kmin:kmax,q),1-nhc,nc+nhc, kblk,kptr,ie)
        enddo
     enddo
     endif
     if(FVM_TIMERS) call t_stopf('FVM:Unpack')
 
   end subroutine fill_halo_fvm_prealloc
+
+  subroutine fill_halo_fvm_levmask(cellghostbuf,elem,fvm,hybrid,nets,nete,lmask,kmin,kmax,active)
+    ! Level-masked (where lmask == 1) halo exchange of dp_fvm and tracers.
+    ! The exchange depth is set from cellghostbuf.
+    ! lmask must match across ranks/threads (from an allreduce) so packed offsets align.
+    ! Processed in chunks of at most lc_mask_cap masked levels.
+    use dimensions_mod, only: nc, nhc, ntrac, nlev
+    implicit none
+    type (EdgeBuffer_t), intent(inout)        :: cellghostbuf
+    type (element_t), intent(inout)           :: elem(:)
+    type (fvm_struct), intent(inout)          :: fvm(:)
+    type (hybrid_t), intent(in)               :: hybrid
+    integer, intent(in)                       :: nets
+    integer, intent(in)                       :: nete
+    integer, intent(in)                       :: lmask(nlev) ! global level mask (0/1)
+    integer, intent(in)                       :: kmin        ! level range owned by this thread
+    integer, intent(in)                       :: kmax
+    logical, optional, intent(in)             :: active      ! indicates if the current thread is active
+
+    integer :: bufpos(nlev)
+    integer :: ie,q,k,kc1,kc2,kr1,kr2,klo,khi,nm_chunk
+    logical :: lactive
+
+    if (present(active)) then
+       lactive = active
+    else
+       lactive = .true.
+    endif
+    !
+    ! chunk loop; chunk boundaries depend only on the global lmask, so every
+    ! rank and thread executes the same sequence of exchanges
+    !
+    kc1 = 1
+    do while (kc1 <= nlev)
+       if (lmask(kc1) == 0) then
+          kc1 = kc1+1
+          cycle
+       end if
+       !
+       ! extend the chunk [kc1,kc2] to at most lc_mask_cap masked levels and
+       ! record each masked level's slot within the chunk
+       !
+       nm_chunk = 0
+       kc2 = kc1-1
+       do k = kc1, nlev
+          if (lmask(k) == 1) then
+             if (nm_chunk == lc_mask_cap) exit
+             bufpos(k) = nm_chunk
+             nm_chunk = nm_chunk+1
+             kc2 = k
+          end if
+       end do
+       !
+       ! pack contiguous masked runs of this chunk that overlap [kmin,kmax];
+       ! field layout in the buffer: dp_fvm in slots 0..nm_chunk-1, tracer q
+       ! in slots q*nm_chunk..(q+1)*nm_chunk-1
+       !
+       klo = max(kc1,kmin)
+       khi = min(kc2,kmax)
+       if (lactive) then
+          do ie = nets, nete
+             k = klo
+             do while (k <= khi)
+                if (lmask(k) == 1) then
+                   kr1 = k
+                   do while (k < khi)
+                      if (lmask(k+1) /= 1) exit
+                      k = k+1
+                   end do
+                   kr2 = k
+                   call ghostpack_wide(cellghostbuf, fvm(ie)%dp_fvm(:,:,kr1:kr2), 1-nhc, nc+nhc, &
+                        kr2-kr1+1, bufpos(kr1), ie)
+                   do q = 1, ntrac
+                      call ghostpack_wide(cellghostbuf, fvm(ie)%c(:,:,kr1:kr2,q), 1-nhc, nc+nhc, &
+                           kr2-kr1+1, q*nm_chunk+bufpos(kr1), ie)
+                   end do
+                end if
+                k = k+1
+             end do
+          end do
+       end if
+       call ghost_exchange(hybrid,cellghostbuf,location='fill_halo_fvm_levmask')
+       if (lactive) then
+          do ie = nets, nete
+             k = klo
+             do while (k <= khi)
+                if (lmask(k) == 1) then
+                   kr1 = k
+                   do while (k < khi)
+                      if (lmask(k+1) /= 1) exit
+                      k = k+1
+                   end do
+                   kr2 = k
+                   call ghostunpack_wide(cellghostbuf, fvm(ie)%dp_fvm(:,:,kr1:kr2), 1-nhc, nc+nhc, &
+                        kr2-kr1+1, bufpos(kr1), ie)
+                   do q = 1, ntrac
+                      call ghostunpack_wide(cellghostbuf, fvm(ie)%c(:,:,kr1:kr2,q), 1-nhc, nc+nhc, &
+                           kr2-kr1+1, q*nm_chunk+bufpos(kr1), ie)
+                   end do
+                end if
+                k = k+1
+             end do
+          end do
+       end if
+       kc1 = kc2+1
+    end do
+  end subroutine fill_halo_fvm_levmask
 
  subroutine PrintArray(i1,i2,array)
    ! debug routine potentially called from any MPI rank
@@ -336,6 +455,21 @@ subroutine fill_halo_fvm_prealloc(cellghostbuf,elem,fvm,hybrid,nets,nete,ndepth,
       if (par%masterproc) write(iulog,*)'ntrac,ntrac_d=',ntrac,ntrac_d
       if (par%masterproc) write(iulog,*)'qsize,qsize_d=',qsize,qsize_d
 
+      ! The masked fill's level-mask reduction binds to the vertical thread
+      ! team: with more than one horizontal thread per rank, each team would
+      ! reduce a mask covering only its own elements and issue concurrent
+      ! collectives on the dynamics communicator, so horizontally threaded
+      ! runs use the original full-level fill.
+      use_lc_levmask = (ntrac >= lc_mask_ntrac_min) .and. (horz_num_threads == 1)
+      if (par%masterproc) then
+        if (use_lc_levmask) then
+          write(iulog,*) 'large-Courant halo fill: level-masked (ntrac >=',lc_mask_ntrac_min,')'
+        else
+          write(iulog,*) 'large-Courant halo fill: all levels (ntrac <',lc_mask_ntrac_min, &
+               ' or se_horz_num_threads > 1)'
+        end if
+      end if
+
       if (nc.ne.3) then
         if (par%masterproc) then
           write(iulog,*) "Only nc==3 is supported for CSLAM"
@@ -465,14 +599,38 @@ subroutine fill_halo_fvm_prealloc(cellghostbuf,elem,fvm,hybrid,nets,nete,ndepth,
 
     call initghostbuffer(hybrid%par,ghostBufQnhc_s,elem,nlev*(ntrac+1),nhc,nc,nthreads=1)
     call initghostbuffer(hybrid%par,ghostBufQnhc_t1,elem,nlev, nhc,nc,nthreads=1)
+    ! ghostBufQnhc_h is only needed for the fvm2phys halo fills in
+    ! prim_driver_mod when the physics grid differs from the fvm grid;
+    ! test_fvm_mapping (debug_coupling builds) uses it on any physics grid
+#ifdef debug_coupling
     call initghostbuffer(hybrid%par,ghostBufQnhc_h,elem,nlev*(ntrac+1),nhc,nc,nthreads=horz_num_threads)
-    call initghostbuffer(hybrid%par,ghostBufQnhc_vh,elem,nlev*(ntrac+1),nhc,nc,nthreads=vert_num_threads*horz_num_threads)
+#else
+    if (fv_nphys > 0 .and. nc /= fv_nphys) then
+       call initghostbuffer(hybrid%par,ghostBufQnhc_h,elem,nlev*(ntrac+1),nhc,nc,nthreads=horz_num_threads)
+    end if
+#endif
+    ! dp is exchanged on its own buffer so that the tracer exchange can overlap
+    ! the swept-area work in run_consistent_se_cslam; the tracer buffer
+    ! therefore holds ntrac fields
+    call initghostbuffer(hybrid%par,ghostBufQnhc_vh,elem,nlev*ntrac,nhc,nc,nthreads=vert_num_threads*horz_num_threads)
+    call initghostbuffer(hybrid%par,ghostBufQnhcdp_vh,elem,nlev,nhc,nc,nthreads=vert_num_threads*horz_num_threads)
     klev = nlev
-    call initghostbuffer(hybrid%par,ghostBufQ1_h,elem,klev*(ntrac+1),1,nc,nthreads=horz_num_threads)
-    call initghostbuffer(hybrid%par,ghostBufQ1_vh,elem,klev*(ntrac+1),1,nc,nthreads=vert_num_threads*horz_num_threads)
+    ! ghostBufQ1_vh is only used by the large-Courant fill: lc_mask_cap levels
+    ! per field for the level-masked fill, nlev for the full-level fill
+    if (use_lc_levmask) then
+       call initghostbuffer(hybrid%par,ghostBufQ1_vh,elem,lc_mask_cap*(ntrac+1),1,nc,nthreads=vert_num_threads*horz_num_threads)
+    else
+       call initghostbuffer(hybrid%par,ghostBufQ1_vh,elem,nlev*(ntrac+1),1,nc,nthreads=vert_num_threads*horz_num_threads)
+    end if
 !    call initghostbuffer(hybrid%par,ghostBufFlux_h,elem,4*nlev,nhe,nc,nthreads=horz_num_threads)
     call initghostbuffer(hybrid%par,ghostBufFlux_vh,elem,4*nlev,nhe,nc,nthreads=vert_num_threads*horz_num_threads)
-    call initghostbuffer(hybrid%par,ghostBuf_cslam2gll,elem,nlev*thermodynamic_active_species_num,nhc,nc,nthreads=1)
+    if (.not. gll_advect_q) then
+       ! cslam2gll (the only user of this buffer) only runs when the GLL
+       ! tracers are not advected on the GLL grid. The buffer is set up for
+       ! one thread although cslam2gll is called from the horizontally
+       ! threaded region: not tested with se_horz_num_threads > 1
+       call initghostbuffer(hybrid%par,ghostBuf_cslam2gll,elem,nlev*thermodynamic_active_species_num,nhc,nc,nthreads=1)
+    end if
     !
     ! preallocate buffers for physics-dynamics coupling
     !
